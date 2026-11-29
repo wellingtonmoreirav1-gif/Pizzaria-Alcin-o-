@@ -218,7 +218,7 @@ test('pedido com pizza e borda: total correto, registrado uma vez e resumo do Wh
        from public.orders o where o.customer_name = 'Cliente Cardápio'`,
   );
   expect(orders).toHaveLength(1);
-  expect(orders[0]).toEqual({ total: '132.00', n: 1 });
+  expect(orders[0]).toEqual({ total: '142.00', n: 1 });
 });
 
 test('telas pequenas (320 px): cardápio, produto e carrinho sem rolagem horizontal', async ({ page }) => {

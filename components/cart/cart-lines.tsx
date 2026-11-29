@@ -46,7 +46,7 @@ export function CartLines({ lineErrors, onNavigate, compact }: { lineErrors: Rec
                 </span>
               </p>
             </div>
-            <div className="mt-3 flex items-center justify-between gap-2">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
               <QuantityStepper
                 size="sm"
                 value={line.quantity}
