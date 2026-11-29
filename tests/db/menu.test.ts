@@ -75,7 +75,7 @@ describe('cardápio oficial', () => {
     }
     expect(rows).toHaveLength(51);
     const cats = await client.query(`select slug, section_type from public.categories where is_active order by sort_order`);
-    expect(cats.rows.slice(0, 12).map((c) => c.slug)).toEqual([
+    expect(cats.rows.slice(0, 13).map((c) => c.slug)).toEqual([
       'pizzas-tradicionais',
       'pizzas-especiais',
       'pizzas-premium',
@@ -131,7 +131,7 @@ describe('cardápio oficial', () => {
     });
     expect(rows.find((r) => r.name === 'Alcinão — Especial da Casa')?.is_featured).toBe(true);
     expect(rows.every((r) => r.image_url === `/images/products/${r.image_url.split('/').pop()}` && r.image_url.endsWith('.svg'))).toBe(true);
-    expect(new Set(rows.map((r) => r.image_url)).size).toBe(46);
+    expect(new Set(rows.map((r) => r.image_url)).size).toBe(51);
   });
 
   it('bordas: tabela por tamanho ligada a todas as pizzas; molhos grátis e liberados', async () => {
