@@ -138,7 +138,7 @@ Siga na ordem. Não é preciso saber programar; é preciso atenção ao copiar v
 3. **Segurança (RLS):** em **Table Editor**, confira que todas as tabelas aparecem com o selo *RLS enabled*. As políticas já foram criadas pelo passo 2.
 4. **Imagens:** em **Storage** deve existir o bucket público `catalog` (criado pela migration `...001100_storage.sql`), com limite de 5 MB e tipos JPG/PNG/WebP/AVIF.
 5. **Login (Authentication):**
-   - **Authentication → URL Configuration**: *Site URL* = endereço do site (ex.: `https://alcinao.com.br`; antes do domínio, use o endereço `https://SEU-PROJETO.vercel.app`). Em *Redirect URLs* adicione `https://SEU-ENDERECO/auth/callback` (e `http://localhost:3000/auth/callback` para testes).
+   - **Authentication → URL Configuration**: *Site URL* = endereço do site (hoje `https://pizzaria-alcinao.vercel.app`; se um dia usar domínio próprio, troque pelo novo endereço). Em *Redirect URLs* adicione `https://pizzaria-alcinao.vercel.app/auth/callback` (e `http://localhost:3000/auth/callback` para testes).
    - **Authentication → Providers → Email**: deixe *Confirm email* **ligado** (recomendado). Ative a proteção contra senhas vazadas se estiver disponível no seu plano.
    - Os limites de tentativas de login do Supabase Auth já ficam ativos por padrão.
    - Para e-mails em produção (confirmação/recuperação de senha), o envio padrão do Supabase tem limite baixo; configure um SMTP próprio em **Authentication → SMTP** quando o volume crescer.
@@ -166,7 +166,7 @@ Siga na ordem. Não é preciso saber programar; é preciso atenção ao copiar v
 
    | Nome | Valor |
    |---|---|
-   | `NEXT_PUBLIC_SITE_URL` | endereço do site, sem barra no final (ex.: `https://alcinao.com.br`) |
+   | `NEXT_PUBLIC_SITE_URL` | endereço do site, sem barra no final (ex.: `https://pizzaria-alcinao.vercel.app`) |
    | `NEXT_PUBLIC_SUPABASE_URL` | Project URL do Supabase |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | chave publicável |
    | `SUPABASE_SECRET_KEY` | chave secreta (marque como *Sensitive*) |
