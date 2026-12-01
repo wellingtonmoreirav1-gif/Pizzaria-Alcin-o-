@@ -1,9 +1,9 @@
 /**
- * Grupos do cardápio com página própria (/pizzas, /lanches, /petiscos, /pratos, pedido passo a
- * passo) e um catálogo na página inicial. As categorias de cada grupo seguem a ordem do cardápio.
+ * Grupos do cardápio com página própria (/pizzas, /lanches, /petiscos, /pratos, /calzones, pedido
+ * passo a passo). A página inicial mostra as categorias de cada grupo e leva a esse passo a passo. As categorias de cada grupo seguem a ordem do cardápio.
  */
 export interface MenuGroup {
-  key: 'pizzas' | 'lanches' | 'petiscos' | 'pratos';
+  key: 'pizzas' | 'lanches' | 'petiscos' | 'pratos' | 'calzones';
   path: string;
   title: string;
   description: string;
@@ -38,6 +38,13 @@ export const MENU_GROUPS: MenuGroup[] = [
     title: 'Pratos',
     description: 'Pratos da casa e lasanhas.',
     slugs: ['pratos-da-casa', 'lasanhas'],
+  },
+  {
+    key: 'calzones',
+    path: '/calzones',
+    title: 'Calzones',
+    description: 'Massa fechada e recheada, nos tamanhos P, M e G.',
+    slugs: ['calzones'],
   },
 ];
 

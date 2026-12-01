@@ -114,6 +114,16 @@ export const reviewSchema = z.object({
   comment: optionalText(1000),
 });
 
+/**
+ * Comentário de cliente logado (página inicial). Sem pedido ligado: fica pendente até a
+ * moderação da equipe (Painel → Avaliações) e não é marcado como compra verificada.
+ */
+export const commentSchema = z.object({
+  authorName: trimmed(60).min(2, 'Informe como quer ser identificado.'),
+  rating: z.number().int().min(1, 'Escolha de 1 a 5 estrelas.').max(5, 'Escolha de 1 a 5 estrelas.'),
+  comment: trimmed(500).min(5, 'Escreva um comentário um pouco maior.'),
+});
+
 /** Converte erros do Zod em mensagens simples para a interface. */
 export function zodMessages(error: z.ZodError): string[] {
   return [...new Set(error.issues.map((i) => i.message))];

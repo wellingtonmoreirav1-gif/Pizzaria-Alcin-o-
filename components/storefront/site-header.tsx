@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { getCatalog, getOperation } from '@/lib/catalog/queries';
+import { MessageCircle } from 'lucide-react';
+import { formatBrazilPhone } from '@/lib/phone';
 import { BrandLogo } from './brand-logo';
 import { HeaderActions } from './header-actions';
 import { MENU_GROUPS, MENU_HIDDEN_CATEGORIES, groupOfCategory } from '@/lib/catalog/groups';
@@ -57,6 +59,25 @@ export async function SiteHeader() {
             ))}
           </ul>
         </nav>
+        {/* "Ligue e peça" (como na referência): o WhatsApp da pizzaria, só em telas largas. */}
+        <a
+          href={`https://wa.me/${operation.settings.whatsappNumber}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-2 hidden h-11 shrink-0 items-center gap-2 rounded-full bg-whatsapp-700 py-1 pl-1.5 pr-4 text-white shadow-sm transition-colors hover:bg-whatsapp-800 xl:inline-flex"
+        >
+          <span className="grid size-8 place-items-center rounded-full bg-white text-whatsapp-800">
+            <MessageCircle className="size-4" aria-hidden />
+          </span>
+          <span className="flex flex-col text-left leading-none">
+            <span className="text-[0.7rem] font-semibold">Ligue e peça</span>
+            <span className="mt-0.5 text-sm font-bold tabular-nums">
+              {formatBrazilPhone(
+                operation.settings.whatsappNumber.startsWith('55') ? operation.settings.whatsappNumber.slice(2) : operation.settings.whatsappNumber,
+              )}
+            </span>
+          </span>
+        </a>
         <div className="ml-auto md:ml-2">
           <HeaderActions />
         </div>

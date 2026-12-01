@@ -8,47 +8,87 @@ test.beforeEach(async ({ page }) => {
   await clearClientState(page);
 });
 
-test('página inicial: capa, destaque da semana e catálogos com os produtos', async ({ page }) => {
+test('página inicial: capa, todas as categorias (sem o cardápio inteiro), promoção e comentários', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/Pizzaria Alcinão — pizzaria e churrascaria em/i);
-  // Capa: logo à esquerda e o personagem à direita, apontando para ele, no fundo preto.
+  // Capa centralizada: logo e, sem foto principal cadastrada, o personagem logo abaixo.
   const hero = page.getByTestId('hero');
   await expect(hero).toHaveAttribute('data-ready', 'true');
   const logo = await hero.getByRole('img', { name: 'Pizzaria Alcinão' }).boundingBox();
   const character = await hero.locator('img[src*="personagem"]').boundingBox();
-  expect(character!.x).toBeGreaterThan(logo!.x + logo!.width / 2);
+  expect(character!.y).toBeGreaterThan(logo!.y + logo!.height);
   await expect(hero.getByRole('link', { name: /Pedir agora/ })).toBeVisible();
   await expect(hero.getByRole('link', { name: 'Falar no WhatsApp' })).toHaveAttribute('href', /wa\.me\/\d+/);
   await expect(page.getByRole('heading', { name: 'Peça agora pelo WhatsApp' })).toBeVisible();
   await expect(page.getByTestId('store-status').first()).toContainText('Aberto');
   await expect(page.getByRole('heading', { name: /Destaque da semana:\s*X Frango Assado/ })).toBeVisible();
-  // Logo depois do destaque: os catálogos, cada um com os seus produtos.
+  // Todas as categorias, sem os produtos (o cardápio completo fica em /cardapio).
   const cardapio = page.locator('#cardapio');
   await expect(cardapio.getByRole('heading', { name: 'O que você quer hoje?' })).toBeVisible();
-  const atalhos = cardapio.getByRole('navigation', { name: 'Catálogos' });
-  for (const name of ['Pizzas', 'Lanches', 'Petiscos da casa', 'Pratos']) {
-    await expect(atalhos.getByRole('link', { name, exact: true })).toBeVisible();
+  const categorias = cardapio.getByRole('navigation', { name: 'Categorias do cardápio' });
+  for (const name of ['Pizzas tradicionais', 'Pizzas especiais', 'Lanches tradicionais', 'Petiscos', 'Pratos da casa', 'Lasanhas']) {
+    await expect(categorias.getByRole('link', { name, exact: true })).toBeVisible();
   }
-  const pizzas = page.locator('#catalogo-pizzas');
-  await expect(pizzas.getByRole('heading', { name: 'Pizzas tradicionais' })).toBeVisible();
-  await expect(pizzas.getByTestId('product-card').filter({ hasText: 'Pizza Calabresa' }).first()).toBeVisible();
-  await expect(page.locator('#catalogo-pratos').getByTestId('product-card').filter({ hasText: 'Lasanha de Carne' })).toHaveCount(1);
+  await expect(page.getByTestId('product-card')).toHaveCount(0);
   // Bebidas ficam no carrinho; bordas e molhos não se pedem sozinhos.
   await expect(cardapio).not.toContainText('Bebidas');
   await expect(cardapio).not.toContainText('Bordas recheadas');
-  // Fim da página: história → "Bom saber" (entrega, rodízio, fechado às terças) → WhatsApp.
+  await expect(cardapio.getByRole('link', { name: 'Abrir o cardápio completo' })).toHaveAttribute('href', '/cardapio');
+  // "Bom saber" (entrega, rodízio; o dia de folga vem do horário cadastrado) e os comentários.
   const fechamento = page.getByRole('region', { name: 'Bom saber' });
   await expect(fechamento).toContainText('Fazemos entrega');
   await expect(fechamento).toContainText('Rodízio de churrasco');
   await expect(fechamento).toContainText('A partir de R$ 49,90. Presencial, no restaurante.');
-  // O dia de folga vem do horário cadastrado: com todos os dias abertos, não aparece.
   await expect(fechamento).not.toContainText('Fechamos');
-  // "Pedir agora" desce até os catálogos; "Escolher" abre o produto.
+  await expect(page.getByRole('region', { name: 'O que dizem do Alcinão' })).toBeVisible();
+  // "Pedir agora" desce até as categorias; a categoria leva ao tamanho e depois ao sabor.
   await hero.getByRole('link', { name: /Pedir agora/ }).click();
   await expect(page).toHaveURL(/#cardapio$/);
   await expect(cardapio.getByRole('heading', { name: 'O que você quer hoje?' })).toBeInViewport();
-  await pizzas.getByRole('button', { name: 'Escolher opções de Pizza Calabresa', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Pizza Calabresa' })).toBeVisible();
+  await categorias.getByRole('link', { name: 'Pizzas tradicionais', exact: true }).click();
+  await expect(page).toHaveURL(/\/pizzas\?tipo=pizzas-tradicionais/);
+  await expect(page.getByRole('heading', { name: 'Qual tamanho?' })).toBeVisible();
+  // Pratos da casa não têm tamanho: as opções aparecem direto.
+  await page.goto('/');
+  await page.locator('#cardapio').getByRole('link', { name: 'Pratos da casa', exact: true }).click();
+  await expect(page).toHaveURL(/\/pratos\?tipo=pratos-da-casa/);
+  await expect(page.getByRole('heading', { name: 'O que vai ser?' })).toBeVisible();
+});
+
+test('comentários: sem login pede para entrar; logado envia e aguarda a aprovação da equipe', async ({ page }) => {
+  await page.goto('/');
+  const secao = page.getByRole('region', { name: 'O que dizem do Alcinão' });
+  await secao.getByLabel('Seu comentário sobre o Alcinão').click();
+  await expect(secao.getByRole('link', { name: /Entrar para comentar/ })).toHaveAttribute('href', '/conta');
+  // Sem login, a API também recusa.
+  const semLogin = await page.request.post('/api/reviews', { data: { authorName: 'Ana', rating: 5, comment: 'Muito bom!' } });
+  expect(semLogin.status()).toBe(401);
+
+  const email = `comenta-${Date.now()}@alcinao.test`;
+  await page.goto('/conta');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('tab', { name: 'Criar conta' }).click();
+  await page.getByLabel('Nome').fill('Rita Comenta');
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill('senha-forte-123');
+  await page.getByRole('button', { name: 'Criar conta' }).click();
+  await expect(page.getByRole('heading', { name: 'Olá, Rita!' })).toBeVisible();
+
+  await page.goto('/');
+  const caixa = page.getByRole('region', { name: 'O que dizem do Alcinão' });
+  await caixa.getByLabel('Seu comentário sobre o Alcinão').fill('Pizza chegou quentinha e muito saborosa!');
+  await expect(caixa.getByLabel('Como quer aparecer')).toHaveValue('Rita');
+  await caixa.getByRole('radio', { name: '4 estrelas' }).check({ force: true });
+  await caixa.getByRole('button', { name: 'Comentar' }).click();
+  await expect(caixa.getByRole('status')).toContainText('depois que a equipe aprovar');
+  const [review] = await sql<{ status: string; rating: number; is_verified: boolean; author_name: string }>(
+    'select r.status, r.rating, r.is_verified, r.author_name from public.reviews r join auth.users u on u.id = r.customer_id where u.email = $1',
+    [email],
+  );
+  expect(review).toEqual({ status: 'pending', rating: 4, is_verified: false, author_name: 'Rita' });
+  // Um comentário por dia.
+  const deNovo = await page.request.post('/api/reviews', { data: { authorName: 'Rita', rating: 5, comment: 'Outro comentário!' } });
+  expect(deNovo.status()).toBe(429);
 });
 
 test('destaque da semana abre o lanche para pedir', async ({ page }) => {

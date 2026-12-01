@@ -1,13 +1,18 @@
 import { getActiveBanners, getApprovedReviews, getCatalog, getOperation } from '@/lib/catalog/queries';
 import { Hero } from '@/components/storefront/hero';
-import { HomeShowcase } from '@/components/storefront/home-showcase';
-import { ReviewsSection } from '@/components/storefront/info-sections';
+import { HomeCategories, HomePromos } from '@/components/storefront/home-showcase';
+import { Testimonials } from '@/components/storefront/testimonials';
 import { StoryTimeline } from '@/components/storefront/story-timeline';
 import { ClosingInfo } from '@/components/storefront/closing-info';
 import { EmptyState, Notice } from '@/components/ui/feedback';
 import { RestaurantJsonLd } from '@/components/storefront/json-ld';
 import { WhatsAppCta } from '@/components/storefront/whatsapp-cta';
 
+/**
+ * Página inicial: capa → categorias (levam ao pedido passo a passo; o cardápio completo fica
+ * em /cardapio) → "Bom saber" → promoção (destaque da semana e banners) → comentários →
+ * história → WhatsApp.
+ */
 export default async function HomePage() {
   const [{ data: catalog, error }, { data: operation }, banners, reviews] = await Promise.all([
     getCatalog(),
@@ -15,6 +20,7 @@ export default async function HomePage() {
     getActiveBanners(),
     getApprovedReviews(),
   ]);
+  const empty = catalog.products.length === 0 && !error;
   return (
     <>
       <RestaurantJsonLd settings={operation.settings} hours={operation.hours.hours} />
@@ -26,17 +32,17 @@ export default async function HomePage() {
           </Notice>
         </div>
       ) : null}
-      {catalog.products.length === 0 && !error ? (
+      {empty ? (
         <div className="mx-auto max-w-3xl px-4 py-16">
           <EmptyState title="Cardápio em preparação">O cardápio completo será publicado em breve.</EmptyState>
         </div>
       ) : (
-        <HomeShowcase catalog={catalog} banners={banners} />
+        <HomeCategories catalog={catalog} />
       )}
-      <ReviewsSection reviews={reviews} />
-      {/* Fim da página: história → o que é bom saber → WhatsApp. */}
-      <StoryTimeline />
       <ClosingInfo delivery={operation.settings.deliveryEnabled} hours={operation.hours.hours} />
+      {empty ? null : <HomePromos catalog={catalog} banners={banners} />}
+      <Testimonials reviews={reviews} />
+      <StoryTimeline />
       <WhatsAppCta settings={operation.settings} />
     </>
   );
