@@ -5,6 +5,7 @@ import { menuGroup, type MenuGroup } from '@/lib/catalog/groups';
 import { Notice, Skeleton } from '@/components/ui/feedback';
 import Link from 'next/link';
 import { EasyOrder } from './easy-order';
+import { PageHero } from './page-hero';
 
 export function groupMetadata(key: MenuGroup['key']): Metadata {
   const g = menuGroup(key);
@@ -21,12 +22,7 @@ export async function GroupMenuPage({ groupKey }: { groupKey: MenuGroup['key'] }
   const { data: catalog, error } = await getCatalog();
   return (
     <>
-      <div className="bg-wine border-b border-line text-white">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-          <h1 className="font-display text-4xl font-semibold sm:text-5xl">{group.title}</h1>
-          <p className="mt-2 max-w-xl text-white/70">{group.description}</p>
-        </div>
-      </div>
+      <PageHero title={group.title}>{group.description}</PageHero>
       {error ? (
         <div className="mx-auto max-w-3xl px-4 pt-6">
           <Notice tone="warning">{error}</Notice>

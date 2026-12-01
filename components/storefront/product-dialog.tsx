@@ -102,7 +102,15 @@ export function ProductDialogProvider({ children, drinks = [], pizzas = [] }: { 
     <ProductDialogContext value={value}>
       {children}
       {state ? (
-        <Dialog open onClose={() => setState(null)} title={state.product.name} description={state.product.categoryName} side="bottom">
+        <Dialog
+          open
+          onClose={() => setState(null)}
+          title={state.product.name}
+          description={state.product.categoryName}
+          side="bottom"
+          bare
+          className="ring-1 ring-white/8 sm:max-w-3xl"
+        >
           <ProductCustomizer
             key={`${state.product.id}-${state.editLine?.lineId ?? 'new'}`}
             product={state.product}

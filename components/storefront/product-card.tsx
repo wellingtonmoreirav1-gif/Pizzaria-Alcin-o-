@@ -47,22 +47,23 @@ export function ProductCard({
   return (
     <article
       className={cn(
-        'group @container relative flex flex-col overflow-hidden rounded-[var(--radius-card)] bg-surface shadow-[var(--shadow-card)] ring-1 ring-line transition-shadow hover:shadow-[var(--shadow-float)]',
-        houseSpecial && 'ring-2 ring-gold/70',
+        'group glass-card @container relative flex flex-col rounded-[1.6rem] p-2 ring-1 ring-transparent transition-[transform,box-shadow] duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-0.5 hover:shadow-[0_26px_50px_-28px_rgb(0_0_0/0.95)]',
+        houseSpecial && 'ring-gold/45',
+        !orderable && 'opacity-80',
         className,
       )}
       data-testid="product-card"
     >
       <div className="relative">
-        <ProductImage src={product.imageUrl} alt={product.imageAlt} name={product.name} priority={priority} />
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        <ProductImage src={product.imageUrl} alt={product.imageAlt} name={product.name} priority={priority} className="rounded-[1.2rem]" />
+        <div className="absolute left-2 top-2 flex max-w-[calc(100%-3.5rem)] flex-wrap gap-1 [&>span]:whitespace-nowrap [&>span]:px-2 [&>span]:text-[0.7rem]">
           {reason === 'soldout' ? <Badge tone="dark">Esgotado</Badge> : null}
           {reason === 'period' ? <Badge tone="dark">Fora do período</Badge> : null}
           {/* Sem valor nenhum, o "Preço a definir" embaixo já diz tudo; o selo fica para o valor de referência. */}
           {reason === 'price' && price ? <Badge className="bg-ink-950/90 text-gold ring-1 ring-gold/40">Preço em conferência</Badge> : null}
           {houseSpecial ? <Badge className="bg-gold text-ink-950">Especial da casa</Badge> : null}
-          {orderable && promo ? <Badge tone="brand">Promoção</Badge> : null}
-          {badge && orderable ? <Badge className="bg-white/95 text-ink-900">{badge}</Badge> : null}
+          {orderable && promo ? <Badge className="bg-brand-600 text-white shadow-[0_6px_16px_-6px_rgb(200_16_46/0.9)]">Promoção</Badge> : null}
+          {badge && orderable ? <Badge className="bg-ink-950/80 text-gold ring-1 ring-gold/35 backdrop-blur-sm">{badge}</Badge> : null}
         </div>
         <button
           type="button"
@@ -70,50 +71,49 @@ export function ProductCard({
             const added = await favorites.toggle(product.id);
             toast(added ? 'Salvo nos favoritos' : 'Removido dos favoritos');
           }}
-          className="absolute right-3 top-3 grid size-11 place-items-center rounded-full bg-white/95 text-ink-900 shadow-sm transition-transform hover:scale-105"
+          className="glass absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-full text-white transition-transform duration-150 active:scale-90"
           aria-pressed={fav}
           aria-label={fav ? `Remover ${product.name} dos favoritos` : `Salvar ${product.name} nos favoritos`}
         >
-          <Heart className={cn('size-5', fav && 'fill-brand-600 text-brand-600')} aria-hidden />
+          <Heart className={cn('size-5', fav && 'fill-brand-500 text-brand-500')} aria-hidden />
         </button>
       </div>
-      {/* Cartão estreito (2 por linha no celular): preço em cima e botão inteiro embaixo. */}
-      <div className="flex flex-1 flex-col gap-1.5 p-3 @[15rem]:p-4">
-        <Heading className="font-display text-base font-semibold leading-snug @[15rem]:text-lg">
+      <div className="flex flex-1 flex-col gap-1 px-1.5 pb-1 pt-3 @[15rem]:px-2.5">
+        <Heading className="font-display text-[0.98rem] font-bold leading-snug text-white @[15rem]:text-lg">
           <Link
             href={`/produto/${product.slug}`}
-            className="after:absolute after:inset-0 after:rounded-[var(--radius-card)] after:content-[''] focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-gold"
+            className="after:absolute after:inset-0 after:rounded-[1.6rem] after:content-[''] focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-gold"
           >
             {product.name}
           </Link>
         </Heading>
-        {product.shortDescription ? <p className="line-clamp-3 text-sm text-muted">{product.shortDescription}</p> : null}
-        {product.serves ? <p className="text-xs font-semibold text-gold">{product.serves}</p> : null}
-        <div className="mt-auto flex flex-col gap-2 pt-3 @[15rem]:flex-row @[15rem]:items-end @[15rem]:justify-between">
-          <div className="leading-tight">
+        {product.shortDescription ? (
+          <p className="line-clamp-2 text-[0.82rem] leading-snug text-white/60 @[15rem]:text-sm">{product.shortDescription}</p>
+        ) : null}
+        {product.serves ? <p className="text-xs font-semibold text-gold/90">{product.serves}</p> : null}
+        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+          <div className="min-w-0 leading-tight">
             {price ? (
               <>
-                {fromLabel ? <span className="block text-[0.7rem] uppercase tracking-wide text-muted">{fromLabel}</span> : null}
-                {onSale ? <s className="mr-1.5 text-sm text-muted">{formatBRL(price.regular)}</s> : null}
-                <span className="text-lg font-bold tabular-nums text-gold">{formatBRL(price.current)}</span>
-                {reason === 'price' ? <span className="block text-[0.7rem] text-muted">valor de referência</span> : null}
+                {fromLabel ? <span className="block text-[0.68rem] font-medium uppercase tracking-wide text-white/50">{fromLabel}</span> : null}
+                {onSale ? <s className="mr-1.5 text-xs text-white/45">{formatBRL(price.regular)}</s> : null}
+                <span className="text-[1.05rem] font-extrabold tabular-nums text-gold @[15rem]:text-xl">{formatBRL(price.current)}</span>
+                {reason === 'price' ? <span className="block text-[0.68rem] text-white/50">valor de referência</span> : null}
               </>
             ) : (
-              <span className="text-sm text-muted">Preço a definir</span>
+              <span className="text-sm text-white/55">Preço a definir</span>
             )}
           </div>
           <button
             type="button"
             disabled={!orderable || !price}
             onClick={() => dialog.quickAdd(product, fetchedAt)}
-            // Contorno dourado: com 40 cartões, o vermelho cheio fica só para as ações principais (Pedir agora, Adicionar ao pedido, carrinho).
-            className="relative z-10 inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-gold/70 px-4 text-sm font-semibold text-gold transition-colors hover:bg-gold hover:text-ink-950 disabled:border-line disabled:text-muted disabled:hover:bg-transparent"
+            className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full bg-brand-600 text-white shadow-[0_10px_22px_-10px_rgb(200_16_46/0.95)] transition-[transform,background-color] duration-150 hover:bg-brand-500 active:scale-90 disabled:bg-white/10 disabled:text-white/40 disabled:shadow-none"
             aria-label={
               reason === 'price' ? `Em breve: ${product.name}` : `${needsCustomization(product) ? 'Escolher opções de' : 'Adicionar'} ${product.name}`
             }
           >
-            <Plus className="size-4" aria-hidden />
-            {reason === 'price' ? 'Em breve' : needsCustomization(product) ? 'Escolher' : 'Adicionar'}
+            <Plus className="size-5" strokeWidth={2.6} aria-hidden />
           </button>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { getOperation } from '@/lib/catalog/queries';
 import { cn } from '@/lib/utils';
 
 /** Indicador de funcionamento calculado no servidor no momento da requisição. */
-export async function StoreStatusPill({ className, showMessage }: { className?: string; showMessage?: boolean }) {
+export async function StoreStatusPill({ className, showMessage, compact }: { className?: string; showMessage?: boolean; compact?: boolean }) {
   await connection();
   const { data } = await getOperation();
   const status = computeStoreStatus(data.hours, new Date());
@@ -14,7 +14,17 @@ export async function StoreStatusPill({ className, showMessage }: { className?: 
       <span className={cn('relative flex size-2.5')} aria-hidden>
         <span className={cn('relative inline-flex size-2.5 rounded-full', open ? 'bg-success-600' : 'bg-brand-600')} />
       </span>
-      <span>{open ? (status.closesAtLabel ? `Aberto · ${status.closesAtLabel}` : 'Aberto agora') : status.reason === 'paused' ? 'Pausado' : 'Fechado'}</span>
+      <span>
+        {open
+          ? status.closesAtLabel && !compact
+            ? `Aberto · ${status.closesAtLabel}`
+            : compact
+              ? 'Aberto'
+              : 'Aberto agora'
+          : status.reason === 'paused'
+            ? 'Pausado'
+            : 'Fechado'}
+      </span>
       {showMessage && !open ? <span className="font-normal opacity-80">— {status.message}</span> : null}
     </span>
   );
@@ -40,7 +50,7 @@ export async function ClosedBanner() {
   return (
     // Curta (uma linha no celular): a página pula menos quando a faixa aparece. Na finalização
     // do pedido ela some, porque o aviso já está na própria página (ver globals.css).
-    <div className="border-b border-line bg-mist px-4 py-2 text-center text-sm text-fg" role="status" data-closed-banner>
+    <div className="border-b border-white/5 bg-brand-800/40 px-4 py-2 text-center text-sm text-fg" role="status" data-closed-banner>
       <strong className="font-semibold">{error ? 'Aviso:' : status.reason === 'paused' ? 'Pedidos pausados.' : 'Fechado agora.'}</strong>{' '}
       <span className="text-muted-strong">{error ? 'Alguns dados podem estar desatualizados.' : shortMessage(status.message)} Seu carrinho fica salvo.</span>
     </div>

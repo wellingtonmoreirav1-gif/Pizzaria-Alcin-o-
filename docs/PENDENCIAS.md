@@ -23,11 +23,12 @@ Tudo abaixo é preenchido **pelo painel**, sem mexer no código.
 | E-mail para pedidos de privacidade | Configurações | pendente |
 | Número no endereço / coordenadas do restaurante | Configurações | não informado (opcional) |
 | Instagram e outros contatos | Configurações | opcional |
+| **Banners do carrossel** (promoções, combos, churrasco, pratos) | **Painel → Gerenciar banners** | **upload manual pela equipe** — computador 1920 × 700 px e, opcional, celular 1080 × 1350 px. Sem banner no ar, aparece o banner da marca. Exige a migration `20261201000100_banners_carrossel.sql` aplicada no banco |
 | Revisão jurídica dos textos de privacidade e termos | `/privacidade`, `/termos` | pendente |
 
 ### Página inicial (decisões em aberto)
 
-- [ ] **Bebidas:** ficam fora do cardápio e são oferecidas no carrinho ("Vai uma bebida gelada?") e logo depois de adicionar um lanche ou uma pizza. Só aparecem as que têm preço cadastrado (Painel → Conferência de preços).
+- [ ] **Bebidas:** ficam fora do cardápio principal (aparecem pelo atalho **Bebidas** da página inicial, em `/cardapio?categoria=bebidas`) e são oferecidas no carrinho ("Vai uma bebida gelada?") e logo depois de adicionar um lanche ou uma pizza. Só aparecem as que têm preço cadastrado (Painel → Conferência de preços).
 - [ ] **Telefone para ligação:** só há o número de WhatsApp cadastrado. Se ele também atende ligações, dá para incluir um botão "Ligar".
 - [ ] **Primeiro destaque:** hoje é o lanche "Alcinão — Especial da Casa" (marcado como destaque no cadastro). Para abrir com uma pizza, ajustar em Painel → Cardápio.
 - [ ] **Churrasco:** a vitrine "Pratos da casa" mostra os pratos na chapa. Itens de churrasco de verdade (ex.: espetinhos) precisam ser cadastrados para aparecer.

@@ -9,24 +9,24 @@ import { Skeleton } from '@/components/ui/feedback';
 export const instant = false;
 
 const ITEMS: (NavItem & { area: keyof typeof PERMISSIONS })[] = [
-  { href: '/admin', label: 'Início', icon: 'dashboard', area: 'orders' },
-  { href: '/admin/pedidos', label: 'Pedidos', icon: 'orders', area: 'orders' },
-  { href: '/admin/operacao', label: 'Operação do dia', icon: 'operation', area: 'operation' },
-  { href: '/admin/cardapio', label: 'Cardápio', icon: 'catalog', area: 'catalog' },
-  { href: '/admin/categorias', label: 'Categorias', icon: 'categories', area: 'catalog' },
-  { href: '/admin/fotos', label: 'Fotos e logo', icon: 'photos', area: 'catalog' },
-  { href: '/admin/opcoes', label: 'Bordas e molhos', icon: 'options', area: 'catalog' },
-  { href: '/admin/precos', label: 'Conferência de preços', icon: 'prices', area: 'catalog' },
-  { href: '/admin/promocoes', label: 'Promoções', icon: 'promotions', area: 'catalog' },
-  { href: '/admin/banners', label: 'Banners', icon: 'banners', area: 'banners' },
-  { href: '/admin/horarios', label: 'Horários', icon: 'hours', area: 'hours' },
-  { href: '/admin/entrega', label: 'Entrega e pagamento', icon: 'delivery', area: 'delivery' },
-  { href: '/admin/relatorios', label: 'Relatórios', icon: 'reports', area: 'reports' },
-  { href: '/admin/clientes', label: 'Clientes', icon: 'customers', area: 'customers' },
-  { href: '/admin/avaliacoes', label: 'Avaliações', icon: 'reviews', area: 'reviews' },
-  { href: '/admin/configuracoes', label: 'Configurações', icon: 'settings', area: 'settings' },
-  { href: '/admin/equipe', label: 'Equipe', icon: 'team', area: 'team' },
-  { href: '/admin/auditoria', label: 'Auditoria', icon: 'audit', area: 'audit' },
+  { href: '/admin', label: 'Início', icon: 'dashboard', section: 'Pedidos', area: 'orders' },
+  { href: '/admin/pedidos', label: 'Pedidos', icon: 'orders', section: 'Pedidos', area: 'orders' },
+  { href: '/admin/operacao', label: 'Operação do dia', icon: 'operation', section: 'Pedidos', area: 'operation' },
+  { href: '/admin/cardapio', label: 'Cardápio', icon: 'catalog', section: 'Cardápio', area: 'catalog' },
+  { href: '/admin/categorias', label: 'Categorias', icon: 'categories', section: 'Cardápio', area: 'catalog' },
+  { href: '/admin/fotos', label: 'Fotos e logo', icon: 'photos', section: 'Cardápio', area: 'catalog' },
+  { href: '/admin/opcoes', label: 'Bordas e molhos', icon: 'options', section: 'Cardápio', area: 'catalog' },
+  { href: '/admin/precos', label: 'Conferência de preços', icon: 'prices', section: 'Cardápio', area: 'catalog' },
+  { href: '/admin/promocoes', label: 'Promoções', icon: 'promotions', section: 'Cardápio', area: 'catalog' },
+  { href: '/admin/banners', label: 'Gerenciar banners', icon: 'banners', section: 'Loja', area: 'banners' },
+  { href: '/admin/horarios', label: 'Horários', icon: 'hours', section: 'Loja', area: 'hours' },
+  { href: '/admin/entrega', label: 'Entrega e pagamento', icon: 'delivery', section: 'Loja', area: 'delivery' },
+  { href: '/admin/configuracoes', label: 'Configurações', icon: 'settings', section: 'Loja', area: 'settings' },
+  { href: '/admin/relatorios', label: 'Relatórios', icon: 'reports', section: 'Gestão', area: 'reports' },
+  { href: '/admin/clientes', label: 'Clientes', icon: 'customers', section: 'Gestão', area: 'customers' },
+  { href: '/admin/avaliacoes', label: 'Avaliações', icon: 'reviews', section: 'Gestão', area: 'reviews' },
+  { href: '/admin/equipe', label: 'Equipe', icon: 'team', section: 'Gestão', area: 'team' },
+  { href: '/admin/auditoria', label: 'Auditoria', icon: 'audit', section: 'Gestão', area: 'audit' },
 ];
 
 async function signOut() {
@@ -39,10 +39,10 @@ async function signOut() {
 export default function PanelLayout({ children }: LayoutProps<'/admin'>) {
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
-      <Suspense fallback={<div className="hidden h-screen w-64 bg-ink-950 lg:block" />}>
+      <Suspense fallback={<div className="hidden h-screen w-72 bg-ink-950 lg:block" />}>
         <Shell />
       </Suspense>
-      <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+      <main id="conteudo" className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8 lg:px-10">
         <Suspense fallback={<Skeleton className="h-96" />}>{children}</Suspense>
       </main>
     </div>

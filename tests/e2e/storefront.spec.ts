@@ -8,21 +8,28 @@ test.beforeEach(async ({ page }) => {
   await clearClientState(page);
 });
 
-test('página inicial: capa, destaque da semana e catálogos com os produtos', async ({ page }) => {
+test('página inicial: carrossel, atalhos, destaque da semana e catálogos com os produtos', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/Pizzaria Alcinão — pizzaria e churrascaria em/i);
-  // Capa: logo à esquerda e o personagem à direita, apontando para ele, no fundo preto.
-  const hero = page.getByTestId('hero');
-  await expect(hero).toHaveAttribute('data-ready', 'true');
-  const logo = await hero.getByRole('img', { name: 'Pizzaria Alcinão' }).boundingBox();
-  const character = await hero.locator('img[src*="personagem"]').boundingBox();
-  expect(character!.x).toBeGreaterThan(logo!.x + logo!.width / 2);
-  await expect(hero.getByRole('link', { name: /Pedir agora/ })).toBeVisible();
-  await expect(hero.getByRole('link', { name: 'Falar no WhatsApp' })).toHaveAttribute('href', /wa\.me\/\d+/);
+  // Cabeçalho com a logo oficial completa (letreiro + personagem).
+  await expect(page.locator('header').getByRole('img', { name: 'Pizzaria Alcinão' })).toHaveAttribute('src', /logo-alcinao-completa/);
+  // Carrossel: sem banner cadastrado no painel, mostra o banner da marca (logo oficial) que leva ao cardápio.
+  const carousel = page.getByTestId('hero-carousel');
+  await expect(carousel).toHaveAttribute('data-ready', 'true');
+  await expect(carousel).toHaveAttribute('aria-roledescription', 'carrossel');
+  await expect(carousel.getByRole('img', { name: 'Pizzaria Alcinão' })).toBeVisible();
+  await expect(carousel.getByRole('link').first()).toHaveAttribute('href', '/cardapio');
+  // Atalhos com ícones, na ordem pedida pelo dono.
+  const atalhosTopo = page.getByRole('navigation', { name: 'Categorias do cardápio' });
+  await expect(atalhosTopo.getByRole('link')).toHaveText(['Pizzas', 'Lanches', 'Petiscos da casa', 'Pratos', 'Bebidas', 'Promoções', 'Mais vendidos']);
+  await expect(atalhosTopo.getByRole('link', { name: 'Bebidas' })).toHaveAttribute('href', '/cardapio?categoria=bebidas');
+  // Navegação de baixo, como num app (perfil de celular).
+  const appNav = page.getByRole('navigation', { name: 'Navegação do aplicativo' });
+  for (const name of ['Início', 'Cardápio', 'Favoritos', 'Pedidos']) await expect(appNav.getByRole('link', { name })).toBeVisible();
+  await expect(appNav.getByRole('button', { name: /Abrir carrinho/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Peça agora pelo WhatsApp' })).toBeVisible();
   await expect(page.getByTestId('store-status').first()).toContainText('Aberto');
   await expect(page.getByRole('heading', { name: /Destaque da semana:\s*X Frango Assado/ })).toBeVisible();
-  // Logo depois do destaque: os catálogos, cada um com os seus produtos.
   const cardapio = page.locator('#cardapio');
   await expect(cardapio.getByRole('heading', { name: 'O que você quer hoje?' })).toBeVisible();
   const atalhos = cardapio.getByRole('navigation', { name: 'Catálogos' });
@@ -33,7 +40,7 @@ test('página inicial: capa, destaque da semana e catálogos com os produtos', a
   await expect(pizzas.getByRole('heading', { name: 'Pizzas tradicionais' })).toBeVisible();
   await expect(pizzas.getByTestId('product-card').filter({ hasText: 'Pizza Calabresa' }).first()).toBeVisible();
   await expect(page.locator('#catalogo-pratos').getByTestId('product-card').filter({ hasText: 'Lasanha de Carne' })).toHaveCount(1);
-  // Bebidas ficam no carrinho; bordas e molhos não se pedem sozinhos.
+  // Bebidas ficam no carrinho e no atalho "Bebidas"; bordas e molhos não se pedem sozinhos.
   await expect(cardapio).not.toContainText('Bebidas');
   await expect(cardapio).not.toContainText('Bordas recheadas');
   // Fim da página: história → "Bom saber" (entrega, rodízio, fechado às terças) → WhatsApp.
@@ -43,17 +50,21 @@ test('página inicial: capa, destaque da semana e catálogos com os produtos', a
   await expect(fechamento).toContainText('A partir de R$ 49,90. Presencial, no restaurante.');
   // O dia de folga vem do horário cadastrado: com todos os dias abertos, não aparece.
   await expect(fechamento).not.toContainText('Fechamos');
-  // "Pedir agora" desce até os catálogos; "Escolher" abre o produto.
-  await hero.getByRole('link', { name: /Pedir agora/ }).click();
-  await expect(page).toHaveURL(/#cardapio$/);
-  await expect(cardapio.getByRole('heading', { name: 'O que você quer hoje?' })).toBeInViewport();
+  // O atalho do catálogo desce até as pizzas; o "+" do cartão abre o produto.
+  await atalhos.getByRole('link', { name: 'Pizzas', exact: true }).click();
+  await expect(page).toHaveURL(/#catalogo-pizzas$/);
   await pizzas.getByRole('button', { name: 'Escolher opções de Pizza Calabresa', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Pizza Calabresa' })).toBeVisible();
 });
 
+test('atalho Bebidas mostra as bebidas no cardápio', async ({ page }) => {
+  await page.goto('/cardapio?categoria=bebidas');
+  await expect(page.getByTestId('product-card').filter({ hasText: 'Refrigerante' }).first()).toBeVisible();
+});
+
 test('destaque da semana abre o lanche para pedir', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('hero')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  await expect(page.getByTestId('hero-carousel')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   const weekly = page.locator('#em-alta');
   // Vídeo em loop, sem som, que só começa perto da tela.
   await weekly.scrollIntoViewIfNeeded();
@@ -137,7 +148,7 @@ test('Pedir pratos reúne pratos da casa e lasanhas (lasanha tem tamanho)', asyn
 
 test('história da Alcinão: vídeo com capa, carrossel e Instagram', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('hero')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  await expect(page.getByTestId('hero-carousel')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   const story = page.locator('#historia');
   await story.scrollIntoViewIfNeeded();
   await expect(story.getByText('No início, a Alcinão era um restaurante de sucesso.')).toBeVisible();
@@ -168,7 +179,7 @@ test('busca e filtros do cardápio funcionam (bebidas ficam fora do cardápio)',
 
 test('depois de adicionar um lanche, sugere uma bebida; o carrinho também oferece', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('hero')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  await expect(page.getByTestId('hero-carousel')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
   await page
     .locator('#em-alta')
     .getByRole('link', { name: /Pedir agora/ })

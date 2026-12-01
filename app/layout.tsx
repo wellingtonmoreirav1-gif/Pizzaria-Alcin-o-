@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
-import { Inter, Playfair_Display } from 'next/font/google';
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import { SITE_URL } from '@/config/business';
 import { getOperation } from '@/lib/catalog/queries';
 import './globals.css';
 
-// Títulos em Playfair Display (com itálico para destaques) e textos em Inter.
-const playfair = Playfair_Display({ variable: '--font-playfair', subsets: ['latin'], style: ['normal', 'italic'] });
+// Títulos em Plus Jakarta Sans (forte e arredondada, conversa com o letreiro da logo) e textos em Inter.
+const jakarta = Plus_Jakarta_Sans({ variable: '--font-jakarta', subsets: ['latin'], style: ['normal', 'italic'], weight: ['600', '700', '800'] });
 const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0f0b0b',
+  themeColor: '#0c0b0b',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -49,7 +49,7 @@ const VIEWPORT_SCRIPT = `(function(){var d=document.documentElement,s=0,w=0,p=do
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     // suppressHydrationWarning: o script abaixo grava as alturas no style do <html> antes do React.
-    <html lang="pt-BR" className={`${playfair.variable} ${inter.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${jakarta.variable} ${inter.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
         <Script id="altura-da-tela" strategy="beforeInteractive">
           {VIEWPORT_SCRIPT}

@@ -5,7 +5,7 @@ import { SiteHeader } from '@/components/storefront/site-header';
 import { SiteFooter } from '@/components/storefront/site-footer';
 import { ClosedBanner } from '@/components/storefront/store-status';
 import { CartDrawer } from '@/components/cart/cart-drawer';
-import { MobileCartBar } from '@/components/cart/mobile-cart-bar';
+import { BottomNav } from '@/components/cart/bottom-nav';
 import { DRINK_CATEGORY } from '@/lib/catalog/groups';
 
 export default async function SiteLayout({ children }: LayoutProps<'/'>) {
@@ -19,7 +19,9 @@ export default async function SiteLayout({ children }: LayoutProps<'/'>) {
     .map((p) => ({ ...p, groups: [], description: null, shortDescription: null, images: [], imageUrl: null, imageAlt: null, comboItems: [] }));
   return (
     // O tema escuro envolve também as janelas (escolher produto), que ficam no provedor.
-    <div className="theme-dark flex min-h-screen flex-col">
+    // No celular, o espaço de baixo fica livre para a barra de navegação (BottomNav).
+    <div className="theme-dark relative isolate flex min-h-screen flex-col max-md:has-[[data-bottom-nav]]:pb-[calc(5.75rem+env(safe-area-inset-bottom))]">
+      <div className="ambient" aria-hidden />
       <StoreProviders drinks={drinks} pizzas={pizzas}>
         <Suspense fallback={null}>
           <ClosedBanner />
@@ -32,7 +34,7 @@ export default async function SiteLayout({ children }: LayoutProps<'/'>) {
         {/* Leem a URL atual (usePathname): ficam fora do HTML estático e carregam no cliente. */}
         <Suspense fallback={null}>
           <CartDrawer suggestions={drinks} fetchedAt={catalog.fetchedAt} />
-          <MobileCartBar />
+          <BottomNav />
         </Suspense>
       </StoreProviders>
     </div>

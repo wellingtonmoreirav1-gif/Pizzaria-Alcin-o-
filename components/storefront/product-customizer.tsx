@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Clock, ShoppingBag } from 'lucide-react';
 import type { CatalogOptionGroup, CatalogOptionValue, CatalogProduct, CatalogVariant, LineSelection } from '@/types/catalog';
-import { canBeHalved, flavorLimitsFor, flavorPriceFor, isOptionOfferedFor, optionPriceFor, isProductOrderable, priceLine } from '@/lib/pricing';
+import { canBeHalved, flavorLimitsFor, flavorPriceFor, isOptionOfferedFor, optionPriceFor, isProductOrderable, priceLine, startingPrice } from '@/lib/pricing';
 import { findBestPromotion } from '@/lib/pricing/promotions';
 import { formatBRL } from '@/lib/money';
 import { cn } from '@/lib/utils';
@@ -178,41 +178,62 @@ export function ProductCustomizer({
       <QuantityStepper value={quantity} onChange={setQuantity} max={product.maxQuantity} />
       <Button
         size="lg"
-        className="h-auto min-h-14 min-w-[12rem] flex-1 whitespace-normal py-2"
+        className="h-auto min-h-14 min-w-[12rem] flex-1 whitespace-normal rounded-full py-2 pl-6 pr-5 shadow-[0_14px_30px_-12px_rgb(200_16_46/0.95)]"
         onClick={submit}
         disabled={!orderable}
         data-testid="add-to-cart"
       >
         <ShoppingBag className="size-5" aria-hidden />
-        {!orderable ? 'Indisponível' : editLine ? 'Salvar alterações' : 'Adicionar'}
-        {result.ok ? <span className="ml-auto tabular-nums">{formatBRL(result.line.lineTotal)}</span> : null}
+        {!orderable ? (
+          'Indisponível'
+        ) : editLine ? (
+          'Salvar alterações'
+        ) : (
+          <span>
+            Adicionar<span className="hidden min-[480px]:inline"> ao carrinho</span>
+          </span>
+        )}
+        {result.ok ? (
+          <span className="ml-auto flex items-center gap-3 tabular-nums">
+            <span className="h-6 w-px bg-white/35" aria-hidden />
+            {formatBRL(result.line.lineTotal)}
+          </span>
+        ) : null}
       </Button>
     </div>
   );
 
   return (
     <div className={cn('flex flex-col', layout === 'page' ? 'gap-8 lg:flex-row' : 'gap-5')}>
-      <div className={cn(layout === 'page' ? 'lg:w-[44%]' : '', 'flex flex-col gap-4')}>
-        {product.kind === 'pizza' && flavorGroup ? (
-          <div className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] bg-surface p-6 ring-1 ring-line">
-            <PizzaVisual
-              flavors={chosenFlavorNames}
-              maxFlavors={variant?.maxFlavors ?? 1}
-              hasCrust={Boolean(crustGroup && (options[crustGroup.id] ?? []).length)}
+      <div className={cn(layout === 'page' ? 'lg:sticky lg:top-28 lg:w-[44%] lg:self-start' : '', 'flex flex-col gap-4')}>
+        {/* Foto grande de ponta a ponta na janela (como nos apps); na página, foto com cantos arredondados. */}
+        <div className={cn('relative', layout === 'dialog' && '-mx-5')}>
+          {product.kind === 'pizza' && flavorGroup ? (
+            <div
+              className={cn(
+                'flex flex-col items-center gap-3 bg-[radial-gradient(70%_70%_at_50%_40%,rgb(200_16_46/0.35),transparent_70%)] p-6',
+                layout === 'dialog' ? 'pb-16 pt-12' : 'rounded-[1.75rem] ring-1 ring-white/8',
+              )}
+            >
+              <PizzaVisual
+                flavors={chosenFlavorNames}
+                maxFlavors={variant?.maxFlavors ?? 1}
+                hasCrust={Boolean(crustGroup && (options[crustGroup.id] ?? []).length)}
+              />
+            </div>
+          ) : (
+            <ProductImage
+              src={product.imageUrl}
+              alt={product.imageAlt}
+              name={product.name}
+              sizes="(max-width: 1024px) 100vw, 40vw"
+              className={layout === 'dialog' ? 'aspect-[4/3] rounded-none sm:aspect-[16/9]' : 'rounded-[1.75rem] ring-1 ring-white/8'}
+              priority={layout === 'page'}
             />
-          </div>
-        ) : (
-          <ProductImage
-            src={product.imageUrl}
-            alt={product.imageAlt}
-            name={product.name}
-            sizes="(max-width: 1024px) 100vw, 40vw"
-            className="rounded-[var(--radius-card)]"
-            priority={layout === 'page'}
-          />
-        )}
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-2">
+          )}
+        </div>
+        <div className={cn('space-y-3', layout === 'dialog' && 'glass-card relative z-10 -mt-14 rounded-[1.5rem] p-4 sm:p-5')}>
+          <div className="flex flex-wrap gap-2 empty:hidden">
             {!product.priceConfirmed ? (
               <Badge className="bg-gold-soft text-gold">Preço em conferência</Badge>
             ) : !orderable ? (
@@ -227,15 +248,25 @@ export function ProductCustomizer({
             ) : null}
             {product.serves ? <Badge className="bg-gold-soft text-gold">{product.serves}</Badge> : null}
           </div>
-          {layout === 'page' ? <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">{product.name}</h1> : null}
+          <div className="flex items-start justify-between gap-3">
+            {layout === 'page' ? (
+              <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{product.name}</h1>
+            ) : (
+              // O nome da janela já é lido pelo título dela (oculto); aqui é só o visual.
+              <p className="font-display text-2xl font-extrabold leading-tight tracking-tight" aria-hidden>
+                {product.name}
+              </p>
+            )}
+            <HeaderPrice product={product} now={now} unitPrice={result.ok ? result.line.unitPrice : null} />
+          </div>
           {!product.priceConfirmed ? (
             <Notice tone="warning">Os valores deste item estão em conferência pelo restaurante. Ele poderá ser pedido assim que forem confirmados.</Notice>
           ) : null}
           {product.description || product.shortDescription ? (
-            <p className="text-[0.95rem] leading-relaxed text-muted-strong">{product.description ?? product.shortDescription}</p>
+            <p className="text-[0.95rem] leading-relaxed text-white/70">{product.description ?? product.shortDescription}</p>
           ) : null}
           {product.kind === 'combo' && product.comboItems.length ? (
-            <ul className="space-y-1 rounded-2xl bg-mist p-4 text-sm">
+            <ul className="space-y-1 rounded-2xl bg-white/5 p-4 text-sm">
               {product.comboItems.map((item) => (
                 <li key={`${item.productId}-${item.variantId}`} className="flex items-center gap-2">
                   <Check className="size-4 text-gold" aria-hidden />
@@ -258,18 +289,20 @@ export function ProductCustomizer({
         {product.variants.length > 0 ? (
           <fieldset className="space-y-2">
             <legend className="mb-2 flex w-full items-center justify-between">
-              <span className="font-display text-lg font-semibold">
+              <span className="font-display text-lg font-bold">
                 {product.kind === 'pizza' || product.variants.some((v) => v.sizeCode) ? 'Tamanho' : 'Escolha uma opção'}
               </span>
-              <Badge tone="dark">Obrigatório</Badge>
+              <Badge className="bg-white/8 text-white/75">Obrigatório</Badge>
             </legend>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className={cn('grid gap-2', sizeOrder.length >= 3 ? 'grid-cols-2 min-[440px]:grid-cols-3' : 'grid-cols-2')}>
               {sizeOrder.map((v) => (
                 <label
                   key={v.id}
                   className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-3.5 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-brand-500',
-                    variantId === v.id ? 'border-fg bg-mist' : 'border-line hover:border-muted',
+                    'relative flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 ring-1 transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-gold',
+                    variantId === v.id
+                      ? 'bg-brand-600/20 ring-2 ring-brand-500 shadow-[0_10px_24px_-14px_rgb(200_16_46/0.9)]'
+                      : 'bg-white/[0.04] ring-white/10 hover:bg-white/[0.07]',
                     !v.isAvailable && 'cursor-not-allowed opacity-50',
                   )}
                 >
@@ -281,22 +314,17 @@ export function ProductCustomizer({
                     disabled={!v.isAvailable}
                     onChange={() => selectVariant(v.id)}
                   />
-                  <span
-                    className={cn(
-                      'grid size-5 shrink-0 place-items-center rounded-full border-2',
-                      variantId === v.id ? 'border-brand-600 bg-brand-600' : 'border-line',
-                    )}
-                  >
-                    {variantId === v.id ? <span className="size-2 rounded-full bg-surface" /> : null}
-                  </span>
-                  <span className="flex-1">
-                    <span className="block font-semibold">{v.name}</span>
-                    <span className="block text-xs text-muted">
-                      {[v.description, pizzaFlavorsNote(v)].filter(Boolean).join(' · ')}
-                      {!v.isAvailable ? ' · esgotado' : ''}
+                  {variantId === v.id ? (
+                    <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-brand-500 text-white" aria-hidden>
+                      <Check className="size-3.5" strokeWidth={3} />
                     </span>
+                  ) : null}
+                  <span className="pr-5 font-semibold leading-tight">{v.name}</span>
+                  <span className="text-xs leading-snug text-white/55">
+                    {[v.description, pizzaFlavorsNote(v)].filter(Boolean).join(' · ')}
+                    {!v.isAvailable ? ' · esgotado' : ''}
                   </span>
-                  <span className="text-right text-sm font-semibold tabular-nums text-gold">{variantPriceLabel(v)}</span>
+                  <span className="mt-1 text-sm font-bold tabular-nums text-gold">{variantPriceLabel(v)}</span>
                 </label>
               ))}
             </div>
@@ -332,15 +360,15 @@ export function ProductCustomizer({
             <fieldset key={group.id} className="space-y-2" data-testid={`group-${group.kind}`}>
               <legend className="mb-2 flex w-full items-center justify-between gap-3">
                 <span>
-                  <span className="block font-display text-lg font-semibold">{group.name}</span>
-                  <span className="block text-xs text-muted">
+                  <span className="block font-display text-lg font-bold">{group.name}</span>
+                  <span className="block text-xs text-white/55">
                     {helper}
                     {!variant && product.variants.length > 1 && group.kind !== 'flavor' ? ' · o valor depende do tamanho' : ''}
                   </span>
                 </span>
-                {limits.min > 0 ? <Badge tone="dark">Obrigatório</Badge> : null}
+                {limits.min > 0 ? <Badge className="shrink-0 bg-white/8 text-white/75">Obrigatório</Badge> : null}
               </legend>
-              <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
+              <div className="divide-y divide-white/6 overflow-hidden rounded-2xl bg-white/[0.03] ring-1 ring-white/8">
                 {group.kind === 'crust' && limits.min === 0 ? (
                   <OptionRow
                     type="radio"
@@ -391,6 +419,7 @@ export function ProductCustomizer({
                       checked={isChosen}
                       disabled={disabled && !isChosen}
                       onChange={() => toggle(group, value.id)}
+                      control={group.kind === 'extra' ? 'switch' : undefined}
                       title={value.name}
                       description={reason ?? value.description}
                       price={price}
@@ -404,8 +433,8 @@ export function ProductCustomizer({
         })}
 
         <div className="space-y-2">
-          <label htmlFor={`notes-${product.id}`} className="font-display text-lg font-semibold">
-            Observações <span className="font-sans text-xs font-normal text-muted">(opcional)</span>
+          <label htmlFor={`notes-${product.id}`} className="font-display text-lg font-bold">
+            Observações <span className="font-sans text-xs font-normal text-white/55">(opcional)</span>
           </label>
           <textarea
             id={`notes-${product.id}`}
@@ -413,13 +442,13 @@ export function ProductCustomizer({
             onChange={(e) => setNotes(e.target.value.slice(0, 200))}
             maxLength={200}
             placeholder="Ex.: sem cebola, carne bem passada…"
-            className="min-h-20 w-full rounded-xl border border-line px-3.5 py-3 text-base focus:border-fg focus:outline-none focus-visible:outline-3 focus-visible:outline-gold"
+            className="min-h-20 w-full rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 text-base placeholder:text-white/35 focus:border-white/30 focus:outline-none focus-visible:outline-3 focus-visible:outline-gold"
           />
           <p className="text-right text-xs text-muted">{notes.length}/200</p>
         </div>
 
         {result.ok ? (
-          <div className="rounded-2xl bg-mist p-4 text-sm" aria-live="polite">
+          <div className="rounded-2xl bg-white/[0.04] p-4 text-sm ring-1 ring-white/8" aria-live="polite">
             <p className="font-semibold">Resumo</p>
             <ul className="mt-1 space-y-0.5 text-muted-strong">
               <li>
@@ -449,10 +478,14 @@ export function ProductCustomizer({
         )}
 
         {layout === 'page' ? (
-          <div className="sticky bottom-0 -mx-4 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:p-0">{footer}</div>
+          <div className="glass-strong sticky bottom-0 -mx-4 rounded-t-[1.5rem] border-x-0 border-b-0 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+            {footer}
+          </div>
         ) : null}
         {layout === 'dialog' ? (
-          <div className="sticky bottom-0 -mx-5 -mb-4 border-t border-line bg-surface px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>
+          <div className="glass-strong sticky bottom-0 -mx-5 -mb-4 rounded-t-[1.5rem] border-x-0 border-b-0 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {footer}
+          </div>
         ) : null}
       </form>
     </div>
@@ -469,8 +502,11 @@ function OptionRow({
   description,
   price,
   muted,
+  control,
 }: {
   type: 'radio' | 'checkbox';
+  /** "switch": chave liga/desliga (adicionais), como na referência. */
+  control?: 'switch';
   name: string;
   checked: boolean;
   disabled?: boolean;
@@ -480,31 +516,67 @@ function OptionRow({
   price?: string | null;
   muted?: boolean;
 }) {
+  // Adicionais (várias escolhas) viram chave liga/desliga, como na referência; escolha única, bolinha.
+  const isSwitch = type === 'checkbox' && control === 'switch';
   return (
     <label
       className={cn(
-        'flex cursor-pointer items-center gap-3 bg-surface px-4 py-3 transition-colors has-[:focus-visible]:bg-mist',
-        checked && 'bg-brand-50/60',
+        'flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3 transition-colors duration-150 has-[:focus-visible]:bg-white/8',
+        checked && 'bg-brand-600/10',
         disabled && 'cursor-not-allowed',
       )}
     >
       <input type={type} name={name} checked={checked} disabled={disabled} onChange={onChange} className="sr-only" />
-      <span
-        aria-hidden
-        className={cn(
-          'grid size-5 shrink-0 place-items-center border-2 transition-colors',
-          type === 'radio' ? 'rounded-full' : 'rounded-md',
-          checked ? 'border-brand-600 bg-brand-600 text-white' : 'border-line',
-          disabled && !checked && 'opacity-40',
-        )}
-      >
-        {checked ? type === 'radio' ? <span className="size-2 rounded-full bg-surface" /> : <Check className="size-3.5" strokeWidth={3} /> : null}
-      </span>
-      <span className={cn('flex-1', disabled && !checked && 'opacity-50')}>
+      {isSwitch ? null : (
+        <span
+          aria-hidden
+          className={cn(
+            'grid size-5 shrink-0 place-items-center border-2 transition-colors duration-150',
+            type === 'radio' ? 'rounded-full' : 'rounded-md',
+            checked ? 'border-brand-500 bg-brand-500 text-white' : 'border-white/25',
+            disabled && !checked && 'opacity-40',
+          )}
+        >
+          {checked ? type === 'radio' ? <span className="size-2 rounded-full bg-white" /> : <Check className="size-3.5" strokeWidth={3} /> : null}
+        </span>
+      )}
+      <span className={cn('min-w-0 flex-1', disabled && !checked && 'opacity-50')}>
         <span className="block text-[0.95rem] font-medium">{title}</span>
-        {description ? <span className={cn('block text-xs', muted ? 'text-danger' : 'text-muted')}>{description}</span> : null}
+        {description ? <span className={cn('block text-xs', muted ? 'text-danger' : 'text-white/55')}>{description}</span> : null}
       </span>
-      {price ? <span className={cn('text-sm tabular-nums text-muted-strong', disabled && !checked && 'opacity-50')}>{price}</span> : null}
+      {price ? <span className={cn('text-sm font-semibold tabular-nums text-white/80', disabled && !checked && 'opacity-50')}>{price}</span> : null}
+      {isSwitch ? (
+        <span
+          aria-hidden
+          className={cn(
+            'relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200',
+            checked ? 'bg-brand-600' : 'bg-white/15',
+            disabled && !checked && 'opacity-40',
+          )}
+        >
+          <span
+            className={cn(
+              'absolute left-1 top-1 size-5 rounded-full bg-white shadow-[0_2px_6px_rgb(0_0_0/0.4)] transition-transform duration-200 ease-[var(--ease-out-soft)]',
+              checked && 'translate-x-5',
+            )}
+          />
+        </span>
+      ) : null}
     </label>
+  );
+}
+
+/** Preço ao lado do nome: o valor da escolha atual ou, antes de escolher, "a partir de". */
+function HeaderPrice({ product, now, unitPrice }: { product: CatalogProduct; now: Date; unitPrice: number | null }) {
+  const starting = startingPrice(product, now);
+  if (unitPrice !== null) return <span className="shrink-0 pt-1 text-xl font-extrabold tabular-nums text-gold">{formatBRL(unitPrice)}</span>;
+  if (!starting || (!product.priceConfirmed && starting.current === 0)) return null;
+  return (
+    <span className="shrink-0 pt-1 text-right leading-tight">
+      {product.variants.length > 1 || product.kind === 'pizza' ? (
+        <span className="block text-[0.68rem] uppercase tracking-wide text-white/50">a partir de</span>
+      ) : null}
+      <span className="text-xl font-extrabold tabular-nums text-gold">{formatBRL(starting.current)}</span>
+    </span>
   );
 }

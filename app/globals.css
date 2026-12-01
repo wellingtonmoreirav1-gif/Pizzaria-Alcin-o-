@@ -59,7 +59,7 @@
   --color-warning-600: #9a5b00;
   --color-warning-50: #fff6e5;
 
-  --font-display: var(--font-playfair), ui-serif, Georgia, serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 1.25rem;
@@ -72,6 +72,9 @@
   --animate-fade: fade 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-sheet: sheet 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --animate-shimmer: shimmer 1.4s linear infinite;
+  /* Curvas próprias: saída rápida e chegada suave (nada de "ease" genérico). */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-quick: cubic-bezier(0.4, 0, 1, 1);
 
   @keyframes title-in {
     from { opacity: 0; transform: translateY(16px) scale(0.96); filter: blur(8px); }
@@ -113,10 +116,10 @@
 .theme-dark {
   /* Fundo da loja preto quente (igual ao da capa); o vinho fica só nos blocos de destaque
      (bg-wine: destaque da semana, ofertas, títulos das páginas). Cartões e campos em preto mais claro. */
-  --color-canvas: #0f0b0b;
-  --color-surface: #181212;
-  --color-mist: #241b1b;
-  --color-line: #3a2d2d;
+  --color-canvas: #0c0b0b;
+  --color-surface: #171514;
+  --color-mist: #23201f;
+  --color-line: #36312f;
   --color-muted: #aaa29b;
   --color-muted-strong: #d6cfc8;
   --color-fg: #f6f2ee;
@@ -138,11 +141,61 @@
   color: var(--color-fg);
 }
 
-/* Cabeçalho transparente enquanto a animação do topo (página inicial) está na tela. */
-@custom-variant over-hero (html:has([data-hero]:not([data-done="true"])) &);
-
 body:has(.theme-dark) {
-  background: #0f0b0b;
+  background: #0c0b0b;
+}
+
+/*
+ * Vidro (glassmorphism discreto): cabeçalho, barra inferior, cartões e painéis por cima
+ * do fundo com brilhos quentes. Sem suporte a blur, vira um cinza quase opaco.
+ */
+@utility glass {
+  background-color: rgb(28 25 24 / 0.94);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  @supports (backdrop-filter: blur(1px)) {
+    background-color: rgb(28 25 24 / 0.62);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+  }
+}
+@utility glass-strong {
+  background-color: rgb(20 18 18 / 0.96);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  @supports (backdrop-filter: blur(1px)) {
+    background-color: rgb(20 18 18 / 0.78);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+  }
+}
+/* Cartão de vidro: degradê sutil de cima para baixo e brilho fino na borda de cima. */
+@utility glass-card {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.015));
+  background-color: rgb(24 22 21 / 0.9);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 40px -24px rgb(0 0 0 / 0.9);
+}
+
+/* Barrinha de tempo do carrossel (fora do @theme: é usada direto no style do componente). */
+@keyframes carousel-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Fundo da loja: grafite com brilhos quentes (vermelho e âmbar) fixos atrás do conteúdo. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(200 16 46 / 0.16), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 30%, rgb(255 140 0 / 0.07), transparent 60%),
+    radial-gradient(40rem 30rem at 70% 110%, rgb(200 16 46 / 0.1), transparent 60%),
+    #0c0b0b;
 }
 
 @layer base {
@@ -153,14 +206,14 @@ body:has(.theme-dark) {
     text-size-adjust: 100%;
     scroll-behavior: smooth;
     /* O foco e os atalhos (#horarios…) não ficam escondidos atrás do cabeçalho fixo. */
-    scroll-padding-top: 8rem;
+    scroll-padding-top: 5.5rem;
     @media (min-width: 48rem) {
-      scroll-padding-top: 5.5rem;
+      scroll-padding-top: 6.5rem;
     }
-    /* …nem atrás da barra do carrinho no celular. */
-    @media (max-width: 39.99rem) {
-      &:has([data-mobile-cart-bar]) {
-        scroll-padding-bottom: 6rem;
+    /* …nem atrás da barra de navegação de baixo no celular. */
+    @media (max-width: 47.99rem) {
+      &:has([data-bottom-nav]) {
+        scroll-padding-bottom: 6.5rem;
       }
     }
   }
@@ -190,7 +243,7 @@ body:has(.theme-dark) {
     overscroll-behavior: contain;
   }
   :focus-visible {
-    outline: 3px solid var(--color-brand-500);
+    outline: 3px solid var(--color-gold);
     outline-offset: 2px;
     border-radius: 6px;
   }

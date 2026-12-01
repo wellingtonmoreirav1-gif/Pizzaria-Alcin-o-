@@ -14,14 +14,37 @@ Para colocar a logo:
 
 Para a imagem de compartilhamento (WhatsApp/redes), o arquivo `app/opengraph-image.tsx` gera uma arte só com texto; quando houver logo/foto oficial, pode-se trocar por um arquivo `app/opengraph-image.png` (1200×630).
 
-## Capa (topo da página inicial)
+## Logo oficial completa (cabeçalho, carrossel e painel)
 
-- **Arte enviada pelo restaurante em 17/11/2026:** logo "Pizzaria Alcinão" (já com fundo transparente), personagem apontando para o logo e fundo preto texturizado.
-- **Arquivos:** `public/hero/logo-alcinao.webp` (1200 px), `public/hero/personagem.webp` (recortado do fundo quadriculado que vinha desenhado na imagem) e `public/hero/fundo-preto.webp` (só o miolo da textura, sem o anel dourado da arte original).
-- **Arrumação:** logo à esquerda e personagem à direita, apontando para ele; no celular ficam lado a lado, com os botões "Pedir agora" (desce até os catálogos) e "Falar no WhatsApp" embaixo.
-- **Código:** `components/storefront/hero.tsx` e `hero-cover.tsx` (fundo e cabeçalho transparente por cima).
-- **Cache:** os arquivos de `/hero` ficam guardados no aparelho por 7 dias (`next.config.ts`). Ao trocar uma imagem, use um nome de arquivo novo para todos verem na hora.
-- A "foto principal" do painel não é usada na capa; uma frase própria em **Configurações → Chamada principal** aparece embaixo do logo.
+- **Desde 01/12/2026 (Issue #35):** o cabeçalho usa a **logo oficial completa** enviada pelo dono — letreiro "Pizzaria Alcinão" com o personagem de chapéu apontando para ele —, sem redesenho.
+- **Arquivo:** `public/marca/logo-alcinao-completa.webp` (1181 × 575, fundo transparente). É a montagem, na mesma posição da arte original, dos dois recortes já existentes em `public/hero/` (`logo-alcinao.webp` e `personagem.webp`).
+- **Onde aparece:** cabeçalho da loja, banner da marca no carrossel, menu do painel e tela de entrada do painel (componente `BrandLockup` em `components/storefront/brand-logo.tsx`).
+- A logo redonda enviada em **Fotos e logo** continua no rodapé e nos dados do Google.
+
+## Carrossel da página inicial (banners)
+
+O topo da página inicial é um carrossel de banners gerenciado pelo painel, **sem mexer no código**: **Painel → Gerenciar banners**.
+
+**Medidas recomendadas** (também aparecem no topo da seção do painel):
+
+| Formato | Tamanho | Obrigatória? |
+|---|---|---|
+| Computador | **1920 × 700 px** | sim (ou um título) |
+| Celular | **1080 × 1350 px** | não: sem ela, o celular usa a do computador recortada |
+
+- JPG, PNG ou WebP, até 5 MB. O painel reduz para no máximo 1920 px e converte para WebP; a imagem fica guardada no Supabase Storage (bucket `catalog`, pasta `banners/`).
+- **Sem distorção:** a foto sempre cobre o espaço e só as sobras das bordas são cortadas. Em cada imagem, toque na parte mais importante (o prato) para escolher o **enquadramento**; a moldura clara mostra o que aparece. Há também controles deslizantes (horizontal e vertical).
+- **Prévia ao vivo** de como fica no computador e no celular, com o mesmo componente do site (`components/storefront/banner-slide.tsx`).
+- **Textos opcionais:** título, descrição e texto do botão aparecem por cima da foto, com sombra. Se a arte já tem o texto, deixe em branco.
+- **Link de destino:** página do site (`/cardapio?colecao=promocoes`, `/pizzas`, `/produto/x-bacon`…) ou endereço `https://`. Há atalhos prontos e a lista de produtos para escolher.
+- **Ativar/desativar, editar, excluir e mudar a ordem** (setas ↑ ↓) direto na lista. Período opcional ("exibir a partir de / até"): ofertas vencidas saem sozinhas.
+- **Sem nenhum banner no ar**, o carrossel mostra o **banner da marca** (logo oficial sobre o fundo preto texturizado da arte do restaurante, `public/hero/fundo-preto.webp`), com a frase de **Configurações → Chamada principal**, se houver.
+- **Comportamento:** passa sozinho a cada 6,5 s (a barrinha amarela mostra o tempo), pausa ao passar o mouse, tocar num botão, trocar de aba ou rolar para longe; setas, indicadores, teclado (← →) e deslizar com o dedo. Com "reduzir movimento" ligado no aparelho, não passa sozinho.
+- **Código:** `components/storefront/hero-carousel.tsx`, `banner-slide.tsx`, `brand-slide.tsx`; regras em `lib/banners/` (testadas em `tests/unit/banners.test.ts`); painel em `app/admin/(painel)/banners/` e `components/admin/banners/`; banco na migration `20261201000100_banners_carrossel.sql`.
+
+### Arte antiga da capa
+
+Os arquivos `public/hero/` (logo, personagem e fundo preto da arte enviada em 17/11/2026) continuam no projeto: são a base da logo completa e do banner da marca. A capa animada antiga (`hero.tsx`/`hero-cover.tsx`) foi substituída pelo carrossel.
 
 ## Fotos dos produtos
 
@@ -61,7 +84,7 @@ Logo abaixo dos blocos "Pedir …": linha do tempo que desce com a rolagem — "
 
 - Fotografia gastronômica profissional e realista; ingredientes nítidos; queijo derretido natural; massa e borda realistas.
 - Fundo escuro (pedra/carvão fosco) com toques discretos de vermelho e dourado, coerente com a identidade do site (fundo preto, cinza, dourado nos preços, vermelho nas ações).
-- **Cores do site (18/11/2026):** fundo preto quente (`--color-canvas` em `.theme-dark`, `app/globals.css`); o vinho (`bg-wine`) fica só nos blocos de destaque (destaque da semana, faixas de oferta, títulos das páginas); botão "Escolher" dos cartões com contorno dourado; vermelho cheio só nas ações principais (Pedir agora, Adicionar ao pedido, carrinho).
+- **Visual da loja (01/12/2026, Issue #35):** fundo preto/grafite com brilhos quentes discretos (`.ambient`), superfícies de vidro (`glass`, `glass-strong`, `glass-card` em `app/globals.css`), vermelho da marca nos botões de ação ("+" dos cartões, Adicionar ao carrinho, Pedir agora) e amarelo nos preços e destaques. Títulos em Plus Jakarta Sans e textos em Inter.
 - Luz quente lateral (pizzas, churrasco) ou luz natural suave (almoço, sobremesas).
 - Proporção **4:3** (1600×1200 px), produto ocupando o quadro.
 - Sem marca d’água, sem texto, sem mãos/pessoas, sem ingredientes que o produto não tem.

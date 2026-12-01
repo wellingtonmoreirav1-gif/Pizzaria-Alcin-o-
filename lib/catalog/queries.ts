@@ -7,6 +7,7 @@ import { reportError } from '@/lib/observability/report';
 import { BUSINESS_DEFAULTS } from '@/config/business';
 import { createPublicClient, isSupabaseConfigured } from '@/lib/supabase/public';
 import { toCentsOrNull } from '@/lib/money';
+import { clampFocus } from '@/lib/banners';
 import type { Catalog } from '@/types/catalog';
 import type { DeliveryZone, PublicBanner, PublicReview, SiteSettings } from '@/types/settings';
 import type { HoursConfig } from '@/lib/business-hours';
@@ -261,8 +262,11 @@ export async function getActiveBanners(): Promise<PublicBanner[]> {
   if (!isSupabaseConfigured()) return [];
   const { data, error } = await createPublicClient()
     .from('banners')
-    .select('id, title, body, image_url, image_alt, cta_label, cta_href, starts_at, ends_at')
-    .order('sort_order');
+    .select(
+      'id, title, body, image_url, mobile_image_url, image_alt, image_focus_x, image_focus_y, mobile_focus_x, mobile_focus_y, cta_label, cta_href, starts_at, ends_at',
+    )
+    .order('sort_order')
+    .order('created_at');
   if (error) {
     cacheLife('seconds');
     return [];
@@ -272,7 +276,10 @@ export async function getActiveBanners(): Promise<PublicBanner[]> {
     title: b.title,
     body: b.body,
     imageUrl: b.image_url,
+    mobileImageUrl: b.mobile_image_url,
     imageAlt: b.image_alt,
+    focus: { x: clampFocus(b.image_focus_x), y: clampFocus(b.image_focus_y) },
+    mobileFocus: { x: clampFocus(b.mobile_focus_x), y: clampFocus(b.mobile_focus_y) },
     ctaLabel: b.cta_label,
     ctaHref: b.cta_href,
     startsAt: b.starts_at,

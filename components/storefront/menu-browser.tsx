@@ -9,7 +9,7 @@ import { normalizeSearch, cn } from '@/lib/utils';
 import { useNow } from '@/lib/use-now';
 import { EmptyState } from '@/components/ui/feedback';
 import { ProductCard } from './product-card';
-import { MENU_HIDDEN_CATEGORIES } from '@/lib/catalog/groups';
+import { DRINK_CATEGORY, MENU_HIDDEN_CATEGORIES } from '@/lib/catalog/groups';
 import { OptionInfoSection } from './option-info-section';
 
 type Collection = 'promocoes' | 'mais-vendidos' | null;
@@ -55,20 +55,32 @@ export function MenuBrowser({
   }
 
   const groupsById = new Map(catalog.sharedGroups.map((g) => [g.id, g]));
+  // Bebidas ficam fora do cardápio, exceto quando pedidas pelo atalho "Bebidas" (?categoria=bebidas).
+  const showDrinks = category === DRINK_CATEGORY;
+  const hidden = showDrinks ? MENU_HIDDEN_CATEGORIES.filter((h) => h !== DRINK_CATEGORY) : MENU_HIDDEN_CATEGORIES;
   const categories = catalog.categories.filter((c) =>
-    (scope && !scope.includes(c.slug)) || MENU_HIDDEN_CATEGORIES.includes(c.slug)
+    (scope && !scope.includes(c.slug)) || hidden.includes(c.slug)
       ? false
       : c.sectionType === 'options'
         ? Boolean(c.sharedGroupId && groupsById.get(c.sharedGroupId)?.values.length)
         : catalog.products.some((p) => p.categoryId === c.id),
   );
   const scopedProducts = useMemo(
-    () => catalog.products.filter((p) => !MENU_HIDDEN_CATEGORIES.includes(p.categorySlug) && (!scope || scope.includes(p.categorySlug))),
-    [catalog.products, scope],
+    () =>
+      catalog.products.filter(
+        (p) =>
+          (showDrinks || !MENU_HIDDEN_CATEGORIES.includes(p.categorySlug)) &&
+          (!scope || scope.includes(p.categorySlug) || (showDrinks && p.categorySlug === DRINK_CATEGORY)),
+      ),
+    [catalog.products, scope, showDrinks],
   );
   const hasPromos = scopedProducts.some((p) => hasActivePromotion(p, now));
   const tags = [...new Set(scopedProducts.flatMap((p) => p.tags))].sort();
-  const best = useMemo(() => new Set(bestSellerIds), [bestSellerIds]);
+  // Mais vendidos de verdade; sem pedidos suficientes ainda, os destaques escolhidos no painel (igual à página inicial).
+  const best = useMemo(
+    () => new Set(bestSellerIds.length >= 3 ? bestSellerIds : catalog.products.filter((p) => p.isFeatured).map((p) => p.id)),
+    [bestSellerIds, catalog.products],
+  );
 
   const filtered = useMemo(() => {
     const q = normalizeSearch(query);
@@ -112,12 +124,12 @@ export function MenuBrowser({
   const chip = (active: boolean) =>
     cn(
       'inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors',
-      active ? 'bg-gold text-ink-950' : 'bg-mist text-fg hover:bg-line',
+      active ? 'bg-brand-600 text-white shadow-[0_8px_20px_-10px_rgb(200_16_46/0.9)]' : 'bg-white/6 text-white/85 ring-1 ring-white/8 hover:bg-white/10',
     );
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-      <div className="sticky top-[6.6rem] z-20 -mx-4 bg-canvas/95 px-4 pb-3 pt-4 backdrop-blur sm:top-[4.5rem] sm:-mx-6 sm:px-6 md:top-[4.5rem]">
+      <div className="sticky top-[4.5rem] z-20 -mx-4 bg-canvas/85 px-4 pb-3 pt-4 backdrop-blur-xl sm:-mx-6 sm:px-6 md:top-[5.25rem]">
         <form
           role="search"
           onSubmit={(e) => {
@@ -138,7 +150,7 @@ export function MenuBrowser({
             onChange={(e) => setQuery(e.target.value)}
             onBlur={() => setParam({ q: query })}
             placeholder={scope ? 'Buscar pizza ou sabor…' : 'Buscar pizza, prato, bebida, sabor…'}
-            className="h-13 w-full rounded-2xl border border-line bg-surface pl-12 pr-12 text-base focus:border-fg focus:outline-none focus-visible:outline-3 focus-visible:outline-gold"
+            className="glass h-13 w-full rounded-2xl pl-12 pr-12 text-base placeholder:text-white/45 focus:border-white/25 focus:outline-none focus-visible:outline-3 focus-visible:outline-gold"
             autoComplete="off"
           />
           {query ? (
@@ -198,7 +210,7 @@ export function MenuBrowser({
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <SlidersHorizontal className="size-4 text-muted" aria-hidden />
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line px-3">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-white/5 px-3 ring-1 ring-white/10">
             <input
               type="checkbox"
               checked={onlyAvailable}
@@ -217,7 +229,7 @@ export function MenuBrowser({
                 setTag(e.target.value || null);
                 setParam({ tag: e.target.value || null });
               }}
-              className="h-11 max-w-full rounded-full border border-line bg-surface px-3 text-base"
+              className="h-11 max-w-full rounded-full border border-white/10 bg-surface px-3 text-base"
               aria-label="Filtrar por característica"
             >
               <option value="">Todas as características</option>
@@ -246,14 +258,19 @@ export function MenuBrowser({
             <OptionInfoSection key={c.id} category={c} group={group} />
           ) : (
             <section key={c.id} id={c.slug} aria-labelledby={`cat-${c.slug}`} className="mt-8 scroll-mt-48">
-              <h2 id={`cat-${c.slug}`} className="font-display text-2xl font-semibold sm:text-3xl">
+              <h2 id={`cat-${c.slug}`} className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
                 {c.name}
               </h2>
               {c.description ? <p className="mt-1 text-muted">{c.description}</p> : null}
-              <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
                 {products.map((p) => (
                   <li key={p.id}>
-                    <ProductCard product={p} fetchedAt={catalog.fetchedAt} badge={best.has(p.id) ? 'Mais pedido' : undefined} className="h-full" />
+                    <ProductCard
+                      product={p}
+                      fetchedAt={catalog.fetchedAt}
+                      badge={bestSellerIds.length >= 3 && best.has(p.id) ? 'Mais pedido' : undefined}
+                      className="h-full"
+                    />
                   </li>
                 ))}
               </ul>

@@ -140,6 +140,46 @@ test('gerente cadastra produto, publica, vê no site e marca como esgotado', asy
   await expect(page.getByTestId('product-card').filter({ hasText: 'Suco Teste E2E', visible: true })).toContainText('Esgotado');
 });
 
+test('gerente cadastra banner no painel, ele entra no carrossel e sai ao desativar', async ({ page }) => {
+  await sql('delete from public.banners');
+  await login(page, USERS.manager);
+  await page.goto('/admin/banners');
+  await expect(page.getByRole('heading', { name: 'Gerenciar banners' })).toBeVisible();
+  // Orientação das medidas sempre visível.
+  await expect(page.getByText('Computador: 1920 × 700 px')).toBeVisible();
+  await expect(page.getByText(/Celular: 1080 × 1350 px/)).toBeVisible();
+  await page.getByRole('link', { name: 'Novo banner' }).click();
+  await expect(page.getByRole('heading', { name: 'Novo banner' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Prévia do banner' })).toBeVisible();
+  await page.getByLabel(/^Título/).fill('Combo de teste');
+  await page.getByLabel(/^Descrição/).fill('Só para o teste automatizado');
+  await page.getByLabel('Texto do botão').fill('Ver ofertas');
+  await page.getByRole('button', { name: 'Promoções' }).click();
+  await expect(page.getByLabel('Link de destino')).toHaveValue('/cardapio?colecao=promocoes');
+  // A prévia usa o mesmo banner do site e acompanha o que é digitado.
+  await expect(page.getByRole('complementary', { name: 'Prévia do banner' })).toContainText('Combo de teste');
+  await page.getByRole('button', { name: 'Publicar banner' }).click();
+  await expect(page).toHaveURL(/\/admin\/banners$/);
+  const row = page.getByRole('listitem').filter({ hasText: 'Combo de teste' });
+  await expect(row).toContainText('No ar');
+
+  // No site: o banner entra no carrossel no lugar do banner da marca.
+  await page.goto('/');
+  const carousel = page.getByTestId('hero-carousel');
+  await expect(carousel).toContainText('Combo de teste');
+  await expect(carousel.getByRole('link').first()).toHaveAttribute('href', '/cardapio?colecao=promocoes');
+  await expect(carousel.getByRole('img', { name: 'Pizzaria Alcinão' })).toHaveCount(0);
+
+  // Desativar tira do carrossel (volta o banner da marca).
+  await page.goto('/admin/banners');
+  await row.getByRole('button', { name: /Desativar/ }).click();
+  await expect(row).toContainText('Desativado');
+  await page.goto('/');
+  await expect(page.getByTestId('hero-carousel')).not.toContainText('Combo de teste');
+  await expect(page.getByTestId('hero-carousel').getByRole('img', { name: 'Pizzaria Alcinão' })).toBeVisible();
+  await sql('delete from public.banners');
+});
+
 test('operação: pausar pedidos e encerrar almoço refletem no site', async ({ page }) => {
   await login(page, USERS.attendant);
   await page.goto('/admin/operacao');

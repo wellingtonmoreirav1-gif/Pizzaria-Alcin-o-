@@ -38,10 +38,15 @@ export interface DeliveryZone {
 
 export interface PublicBanner {
   id: string;
-  title: string;
+  title: string | null;
   body: string | null;
   imageUrl: string | null;
+  /** Imagem própria do celular (vazia: usa a do computador recortada). */
+  mobileImageUrl: string | null;
   imageAlt: string | null;
+  /** Ponto de foco do recorte, em % (computador e celular). */
+  focus: { x: number; y: number };
+  mobileFocus: { x: number; y: number };
   ctaLabel: string | null;
   ctaHref: string | null;
   startsAt: string | null;

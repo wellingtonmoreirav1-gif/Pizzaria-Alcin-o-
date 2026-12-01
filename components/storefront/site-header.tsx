@@ -1,92 +1,44 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { getCatalog, getOperation } from '@/lib/catalog/queries';
-import { BrandLogo } from './brand-logo';
+import { getOperation } from '@/lib/catalog/queries';
+import { BrandLockup } from './brand-logo';
 import { HeaderActions } from './header-actions';
-import { MENU_GROUPS, MENU_HIDDEN_CATEGORIES, groupOfCategory } from '@/lib/catalog/groups';
+import { HeaderNav } from './header-nav';
 import { StoreStatusFallback, StoreStatusPill } from './store-status';
 
-/** Atalhos do menu: um por tipo de prato (leva ao pedido passo a passo do grupo). */
-const NAV_GROUPS: { label: string; slug: string; href?: string }[] = [
-  { label: 'Pizzas', slug: 'pizzas-tradicionais', href: '/pizzas' },
-  { label: 'Lanches', slug: 'lanches-tradicionais', href: '/lanches' },
-  { label: 'Petiscos', slug: 'petiscos', href: '/petiscos' },
-  { label: 'Pratos', slug: 'pratos-da-casa', href: '/pratos' },
-];
-
+/**
+ * Cabeçalho flutuante de vidro: logo oficial (letreiro + personagem), atalhos, situação da
+ * loja e ações (buscar, favoritos, conta/pedidos, carrinho e "Pedir agora"). No celular fica
+ * enxuto (logo, situação e busca): favoritos, pedidos e carrinho vão na barra de baixo.
+ */
 export async function SiteHeader() {
-  const [{ data: catalog }, { data: operation }] = await Promise.all([getCatalog(), getOperation()]);
-  const categories = catalog.categories.filter(
-    (c) =>
-      !MENU_HIDDEN_CATEGORIES.includes(c.slug) && (catalog.products.some((p) => p.categoryId === c.id) || (c.sectionType === 'options' && c.sharedGroupId)),
-  );
+  const { data: operation } = await getOperation();
   return (
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-canvas/90 backdrop-blur-md transition-[background-color,border-color] duration-300 over-hero:border-transparent over-hero:bg-transparent over-hero:bg-gradient-to-b over-hero:from-black/60 over-hero:to-transparent over-hero:backdrop-blur-none">
+    <header className="sticky top-0 z-40 px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-4 md:pt-3">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-ink-900 focus:px-4 focus:py-2 focus:text-white"
       >
         Pular para o conteúdo
       </a>
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 min-[360px]:gap-4 sm:h-[4.5rem] sm:px-6">
-        <Link href="/" className="shrink-0">
-          <BrandLogo logoUrl={operation.settings.logoUrl} name={operation.settings.businessName} />
-          <span className="sr-only">, página inicial</span>
+      <div className="glass-strong mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[1.25rem] pl-2.5 pr-1.5 shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)] min-[360px]:gap-3 sm:pl-3 md:h-[4.5rem] md:rounded-[1.5rem] md:pr-2.5">
+        <Link href="/" className="shrink-0 rounded-xl" aria-label={`${operation.settings.businessName}, página inicial`}>
+          <BrandLockup className="h-11 md:h-14" />
         </Link>
-        <div className="hidden lg:block">
+        <HeaderNav />
+        <div className="ml-auto hidden xl:block">
           <Suspense fallback={<StoreStatusFallback />}>
-            <StoreStatusPill className="rounded-full bg-mist px-3 py-1.5" />
+            <StoreStatusPill className="rounded-full bg-white/5 px-3 py-1.5 ring-1 ring-white/10" />
           </Suspense>
         </div>
-        <nav aria-label="Categorias" className="ml-auto hidden md:block">
-          <ul className="flex items-center gap-1 text-sm font-medium">
-            <li>
-              <Link href="/cardapio" className="rounded-full px-3 py-2 hover:bg-mist">
-                Cardápio
-              </Link>
-            </li>
-            {NAV_GROUPS.filter((g) => categories.some((c) => c.slug === g.slug)).map((g) => (
-              <li key={g.slug} className="hidden lg:block">
-                <Link
-                  href={g.href ?? `/cardapio?categoria=${g.slug}`}
-                  className="rounded-full px-3 py-2 text-muted-strong hover:bg-mist hover:text-fg over-hero:text-white/85 over-hero:hover:bg-white/10"
-                >
-                  {g.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="ml-auto md:ml-2">
+        <div className="ml-auto flex items-center gap-1 xl:ml-2">
+          <div className="md:hidden">
+            <Suspense fallback={<StoreStatusFallback />}>
+              <StoreStatusPill compact className="rounded-full bg-white/5 px-2.5 py-1 text-xs ring-1 ring-white/10" />
+            </Suspense>
+          </div>
           <HeaderActions />
         </div>
-      </div>
-      {/* Celular e tablet: os mesmos 4 atalhos do passo a passo (botões grandes), mais as categorias novas do painel. */}
-      <div className="flex items-center gap-3 overflow-x-auto border-t border-line/60 px-4 py-2 scrollbar-none over-hero:border-transparent lg:hidden">
-        <Suspense fallback={<StoreStatusFallback />}>
-          <StoreStatusPill className="shrink-0" />
-        </Suspense>
-        <span className="h-4 w-px shrink-0 bg-line" aria-hidden />
-        <nav aria-label="Categorias (celular)" className="shrink-0">
-          <ul className="flex gap-1.5 text-[0.95rem]">
-            {[
-              ...MENU_GROUPS.filter((g) => categories.some((c) => g.slugs.includes(c.slug))).map((g) => ({ key: g.key, label: g.title, href: g.path })),
-              ...categories
-                .filter((c) => !groupOfCategory(c.slug) && c.sectionType === 'products')
-                .map((c) => ({ key: c.id, label: c.name, href: `/cardapio?categoria=${c.slug}` })),
-              { key: 'cardapio', label: 'Cardápio completo', href: '/cardapio' },
-            ].map((item) => (
-              <li key={item.key}>
-                <Link
-                  href={item.href}
-                  className="flex h-11 items-center whitespace-nowrap rounded-full bg-mist px-4 font-semibold over-hero:bg-black/35 over-hero:backdrop-blur-sm"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </div>
     </header>
   );

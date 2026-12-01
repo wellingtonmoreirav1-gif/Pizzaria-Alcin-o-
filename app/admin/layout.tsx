@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: { default: 'Painel', template: '%s ·
 export default function AdminRootLayout({ children }: LayoutProps<'/admin'>) {
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-mist">{children}</div>
+      <div className="min-h-screen bg-[#f4f2f0]">{children}</div>
     </ToastProvider>
   );
 }
