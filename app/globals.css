@@ -110,7 +110,16 @@
   background-image: radial-gradient(ellipse 80% 70% at 50% 50%, var(--color-wine-500) 0%, var(--color-wine-700) 45%, var(--color-wine-900) 100%);
 }
 
-.theme-dark {
+/*
+ * Temas da loja (botão no cabeçalho; ver components/storefront/theme-toggle.tsx).
+ * - Escuro (padrão, o visual original): fundo preto, vermelho e branco.
+ * - Claro (html[data-tema="claro"]): fundo branco, vermelho e preto.
+ * - .faixa: blocos de cor própria (capa vermelha, destaque da semana, história, WhatsApp e
+ *   rodapé). Ficam iguais nos dois temas, com as cores do tema escuro por dentro.
+ * O painel da equipe não usa .theme-dark e não muda.
+ */
+.theme-dark,
+html[data-tema='claro'] .theme-dark .faixa {
   /* Fundo da loja preto quente (igual ao da capa); o vinho fica só nos blocos de destaque
      (bg-wine: destaque da semana, ofertas, títulos das páginas). Cartões e campos em preto mais claro. */
   --color-canvas: #0f0b0b;
@@ -134,18 +143,67 @@
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d6cfc8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px -18px rgb(0 0 0 / 0.9);
   color-scheme: dark;
+}
+
+.theme-dark {
+  /* Cor de fundo da página no tema atual. As faixas não a trocam: serve para as bordas curvas
+     e o disco da capa acompanharem a página (branco no claro, preto no escuro). */
+  --page-bg: #0f0b0b;
   background: var(--color-canvas);
+  color: var(--color-fg);
+}
+
+/* Tema claro: branco, vermelho e preto. Destaques (preços, palavras em itálico) em vermelho. */
+html[data-tema='claro'] .theme-dark {
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-mist: #f6f2f0;
+  --color-line: #e6dfdb;
+  --color-muted: #5c5450;
+  --color-muted-strong: #2f2a27;
+  --color-fg: #151211;
+  --color-danger: #a50d26;
+  --color-gold: #c8102e;
+  --color-gold-soft: #fff1f2;
+  --color-brand-50: #fff1f2;
+  --color-brand-100: #ffe0e3;
+  --color-brand-200: #fec5cc;
+  --color-success-50: #ecf8f0;
+  --color-success-600: #1f7a3f;
+  --color-warning-50: #fff6e5;
+  --color-warning-600: #9a5b00;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a4440' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --shadow-card: 0 1px 2px rgb(12 10 9 / 0.06), 0 12px 28px -16px rgb(12 10 9 / 0.28);
+  --page-bg: #ffffff;
+  color-scheme: light;
+}
+
+/* Cabeçalho sobre a capa vermelha: texto e ícones brancos nos dois temas. */
+html:has([data-hero]:not([data-done='true'])) header {
+  --color-fg: #ffffff;
+  --color-muted: rgb(255 255 255 / 0.78);
+  --color-muted-strong: rgb(255 255 255 / 0.9);
+  --color-mist: rgb(255 255 255 / 0.16);
+  --color-line: rgb(255 255 255 / 0.22);
   color: var(--color-fg);
 }
 
 /* Cabeçalho transparente enquanto a animação do topo (página inicial) está na tela. */
 @custom-variant over-hero (html:has([data-hero]:not([data-done="true"])) &);
+/* Estilos só do tema claro (ex.: tema-claro:hidden). */
+@custom-variant tema-claro (html[data-tema="claro"] &);
 
 body:has(.theme-dark) {
   background: #0f0b0b;
 }
+html[data-tema='claro'] body:has(.theme-dark) {
+  background: #ffffff;
+}
 
 @layer base {
+  .faixa {
+    color: var(--color-fg);
+  }
   html {
     -webkit-tap-highlight-color: transparent;
     /* Sem aumento automático da letra ao girar o celular. */

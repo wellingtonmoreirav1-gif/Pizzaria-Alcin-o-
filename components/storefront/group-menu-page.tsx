@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { CurvedEdge } from './curved-edge';
 import { getCatalog } from '@/lib/catalog/queries';
 import { menuGroup, type MenuGroup } from '@/lib/catalog/groups';
 import { Notice, Skeleton } from '@/components/ui/feedback';
@@ -21,11 +22,13 @@ export async function GroupMenuPage({ groupKey }: { groupKey: MenuGroup['key'] }
   const { data: catalog, error } = await getCatalog();
   return (
     <>
-      <div className="bg-wine border-b border-line text-white">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+      {/* Título da página na faixa vermelha com borda curva (mesma linguagem da capa). */}
+      <div className="faixa relative bg-brand-600 pb-8 text-white sm:pb-14 lg:pb-20">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 pt-10 sm:px-6">
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">{group.title}</h1>
-          <p className="mt-2 max-w-xl text-white/70">{group.description}</p>
+          <p className="mt-2 max-w-xl text-white/90">{group.description}</p>
         </div>
+        <CurvedEdge side="bottom" />
       </div>
       {error ? (
         <div className="mx-auto max-w-3xl px-4 pt-6">

@@ -1,5 +1,6 @@
 import { Bike, CalendarX, Flame } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import type { BusinessHourRow } from '@/lib/business-hours';
 
 const DAY_PLURAL = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados'];
@@ -10,7 +11,7 @@ const joinPt = (list: string[]) => (list.length < 2 ? (list[0] ?? '') : `${list.
 
 /**
  * Fechamento da página inicial: o que o cliente precisa saber antes de pedir (informado pelo
- * restaurante). O dia de folga vem do horário cadastrado (Painel → Horários), para nunca
+ * restaurante), em cartões com ícone (cores do tema: claro ou escuro). O dia de folga vem do horário cadastrado (Painel → Horários), para nunca
  * contradizer a lista de horários do rodapé.
  */
 export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: BusinessHourRow[] }) {
@@ -19,7 +20,7 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
     ...(delivery
       ? [
           {
-            icon: <Bike className="size-8 sm:size-10" aria-hidden />,
+            icon: <Bike className="size-8 sm:size-9" aria-hidden />,
             title: (
               <>
                 Fazemos <span className="italic text-gold">entrega</span>
@@ -30,7 +31,7 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
         ]
       : []),
     {
-      icon: <Flame className="size-8 sm:size-10" aria-hidden />,
+      icon: <Flame className="size-8 sm:size-9" aria-hidden />,
       title: (
         <>
           Rodízio de <span className="italic text-gold">churrasco</span>
@@ -42,7 +43,7 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
     ...(hours.length > 0 && closedDays.length > 0 && closedDays.length < 7
       ? [
           {
-            icon: <CalendarX className="size-8 sm:size-10" aria-hidden />,
+            icon: <CalendarX className="size-8 sm:size-9" aria-hidden />,
             title: (
               <>
                 {closedDays[0] === 0 || closedDays[0] === 6 ? 'Fechamos aos' : 'Fechamos às'}{' '}
@@ -55,17 +56,20 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
       : []),
   ];
   return (
-    <section aria-labelledby="fechamento-titulo" className="py-16 text-white sm:py-24">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6">
-        <h2 id="fechamento-titulo" className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
+    <section aria-labelledby="fechamento-titulo" className="py-16 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <h2 id="fechamento-titulo" className="text-center font-display text-4xl font-bold tracking-tight sm:text-5xl">
           Bom <span className="italic text-gold">saber</span>
         </h2>
-        <ul className="mt-8 divide-y divide-white/15 border-y border-white/15">
+        <ul className={cn('mt-10 grid gap-4 sm:gap-6', rows.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
           {rows.map((r, i) => (
-            <li key={i} className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-2 py-8 sm:grid-cols-[auto_1fr_minmax(0,18rem)] sm:gap-x-8 sm:py-10">
-              <span className="text-gold">{r.icon}</span>
-              <p className="min-w-0 font-display text-[2rem] font-bold leading-tight [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl">{r.title}</p>
-              <p className="col-start-2 text-pretty text-white/80 sm:col-start-3 sm:text-right sm:text-lg">{r.text}</p>
+            <li
+              key={i}
+              className="flex flex-col items-center rounded-[var(--radius-card)] bg-surface px-6 py-8 text-center shadow-[var(--shadow-card)] ring-1 ring-line sm:px-8 sm:py-10"
+            >
+              <span className="grid size-16 place-items-center rounded-full bg-brand-600 text-white sm:size-20">{r.icon}</span>
+              <p className="mt-5 min-w-0 font-display text-[1.75rem] font-bold leading-tight [overflow-wrap:anywhere] sm:text-3xl">{r.title}</p>
+              <p className="mt-3 max-w-xs text-pretty text-muted sm:text-lg">{r.text}</p>
             </li>
           ))}
         </ul>

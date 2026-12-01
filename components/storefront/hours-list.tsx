@@ -23,9 +23,9 @@ export function HoursList({ hours, tone = 'dark' }: { hours: BusinessHourRow[]; 
     else groups.push({ days: [day], text });
   }
   const dayName = (d: number) => (WEEKDAY_LABELS[d] ?? '').replace('-feira', '');
-  if (hours.length === 0) return <p className={cn('mt-3 text-sm', tone === 'light' ? 'text-white/60' : 'text-muted')}>Horários em atualização.</p>;
+  if (hours.length === 0) return <p className={cn('mt-3 text-sm', tone === 'light' ? 'text-white/85' : 'text-muted')}>Horários em atualização.</p>;
   return (
-    <dl className={cn('mt-3 space-y-2 text-sm', tone === 'light' ? 'text-white/80' : 'text-fg')}>
+    <dl className={cn('mt-3 space-y-2 text-sm', tone === 'light' ? 'text-white' : 'text-fg')}>
       {groups.map((g) => (
         <div key={g.days.join()} className="flex flex-col">
           <dt className="font-semibold first-letter:uppercase">
@@ -35,7 +35,7 @@ export function HoursList({ hours, tone = 'dark' }: { hours: BusinessHourRow[]; 
                 ? `${dayName(g.days[0] ?? 0)} a ${dayName(g.days[g.days.length - 1] ?? 0)}`
                 : g.days.map(dayName).join(' e ')}
           </dt>
-          <dd className={tone === 'light' ? 'text-white/60' : 'text-muted'}>{g.text}</dd>
+          <dd className={tone === 'light' ? 'text-white/85' : 'text-muted'}>{g.text}</dd>
         </div>
       ))}
     </dl>

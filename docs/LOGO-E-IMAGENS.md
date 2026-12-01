@@ -19,7 +19,8 @@ Para a imagem de compartilhamento (WhatsApp/redes), o arquivo `app/opengraph-ima
 - **Arte enviada pelo restaurante em 17/11/2026:** logo "Pizzaria Alcinão" (já com fundo transparente), personagem apontando para o logo e fundo preto texturizado.
 - **Arquivos:** `public/hero/logo-alcinao.webp` (1200 px), `public/hero/personagem.webp` (recortado do fundo quadriculado que vinha desenhado na imagem) e `public/hero/fundo-preto.webp` (só o miolo da textura, sem o anel dourado da arte original).
 - **Arrumação:** logo à esquerda e personagem à direita, apontando para ele; no celular ficam lado a lado, com os botões "Pedir agora" (desce até os catálogos) e "Falar no WhatsApp" embaixo.
-- **Código:** `components/storefront/hero.tsx` e `hero-cover.tsx` (fundo e cabeçalho transparente por cima).
+- **Visual novo (01/12/2026, Issue #30):** a capa virou uma faixa vermelha da marca com formas suaves e **borda curva** embaixo. O personagem fica sobre um **disco** da cor da página (branco no tema claro, preto no escuro), que separa a camisa vermelha do fundo. O `fundo-preto.webp` não é mais usado na capa (o arquivo continua guardado).
+- **Código:** `components/storefront/hero.tsx`, `hero-cover.tsx` (faixa e cabeçalho transparente por cima) e `curved-edge.tsx` (borda curva, também usada no rodapé e nos títulos das páginas).
 - **Cache:** os arquivos de `/hero` ficam guardados no aparelho por 7 dias (`next.config.ts`). Ao trocar uma imagem, use um nome de arquivo novo para todos verem na hora.
 - A "foto principal" do painel não é usada na capa; uma frase própria em **Configurações → Chamada principal** aparece embaixo do logo.
 
@@ -61,7 +62,9 @@ Logo abaixo dos blocos "Pedir …": linha do tempo que desce com a rolagem — "
 
 - Fotografia gastronômica profissional e realista; ingredientes nítidos; queijo derretido natural; massa e borda realistas.
 - Fundo escuro (pedra/carvão fosco) com toques discretos de vermelho e dourado, coerente com a identidade do site (fundo preto, cinza, dourado nos preços, vermelho nas ações).
-- **Cores do site (18/11/2026):** fundo preto quente (`--color-canvas` em `.theme-dark`, `app/globals.css`); o vinho (`bg-wine`) fica só nos blocos de destaque (destaque da semana, faixas de oferta, títulos das páginas); botão "Escolher" dos cartões com contorno dourado; vermelho cheio só nas ações principais (Pedir agora, Adicionar ao pedido, carrinho).
+- **Cores do site (18/11/2026):** fundo preto quente (`--color-canvas` em `.theme-dark`, `app/globals.css`); o vinho (`bg-wine`) fica só nos blocos de destaque (destaque da semana, faixas de oferta); botão "Escolher" dos cartões com contorno dourado; vermelho cheio só nas ações principais (Pedir agora, Adicionar ao pedido, carrinho).
+- **Tema claro e tema escuro (01/12/2026, Issue #30):** botão de sol/lua no cabeçalho. O **escuro** (padrão) é o visual acima; o **claro** usa fundo branco, texto preto e vermelho nos destaques e preços (`html[data-tema="claro"] .theme-dark` em `app/globals.css`). A escolha fica salva no aparelho (`localStorage`, chave `alcinao-tema`) e um script em `app/layout.tsx` aplica o tema antes de a página aparecer. Blocos de cor própria (capa, títulos das páginas, destaque da semana, ofertas, história, WhatsApp, rodapé e barra do carrinho) usam a classe `.faixa` e ficam iguais nos dois temas. O painel da equipe não muda.
+- **Ao criar componentes da loja:** use as cores do tema (`bg-canvas`, `bg-surface`, `text-fg`, `text-muted`, `border-line`, `text-gold`), não `text-white`/`bg-black` soltos, ou o componente some no tema claro. Em fundo `bg-gold` use `text-ink-950 tema-claro:text-white`.
 - Luz quente lateral (pizzas, churrasco) ou luz natural suave (almoço, sobremesas).
 - Proporção **4:3** (1600×1200 px), produto ocupando o quadro.
 - Sem marca d’água, sem texto, sem mãos/pessoas, sem ingredientes que o produto não tem.

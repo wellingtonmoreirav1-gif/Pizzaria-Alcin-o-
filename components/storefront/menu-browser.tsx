@@ -112,7 +112,7 @@ export function MenuBrowser({
   const chip = (active: boolean) =>
     cn(
       'inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors',
-      active ? 'bg-gold text-ink-950' : 'bg-mist text-fg hover:bg-line',
+      active ? 'bg-gold text-ink-950 tema-claro:text-white' : 'bg-mist text-fg hover:bg-line',
     );
 
   return (

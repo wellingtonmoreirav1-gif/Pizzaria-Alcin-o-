@@ -4,23 +4,38 @@ import { getOperation } from '@/lib/catalog/queries';
 import { formatBrazilPhone } from '@/lib/phone';
 import { BrandLogo } from './brand-logo';
 import { HoursList } from './hours-list';
+import { CurvedEdge } from './curved-edge';
 
 export async function SiteFooter() {
   const { data } = await getOperation();
   const s = data.settings;
   const phone = s.whatsappNumber.startsWith('55') ? s.whatsappNumber.slice(2) : s.whatsappNumber;
   return (
-    <footer className="mt-20 border-t [main:has(#cta-whatsapp-titulo)+&]:mt-0 border-line bg-[#080606] text-white">
-      <div className="grain">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr]">
+    // Faixa vermelha com borda curva em cima (igual nos dois temas). Na página inicial vem logo
+    // depois da chamada do WhatsApp: aí não tem curva nem espaço, para não abrir uma tira entre as faixas.
+    <footer className="faixa relative mt-20 bg-brand-700 text-white [main:has(#cta-whatsapp-titulo)+&]:mt-0">
+      <CurvedEdge side="top" className="[main:has(#cta-whatsapp-titulo)+footer_&]:hidden" />
+      <div className="relative pt-10 sm:pt-16 lg:pt-20 [main:has(#cta-whatsapp-titulo)+footer_&]:pt-0">
+        <div className="mx-auto max-w-7xl px-4 pt-6 text-center sm:px-6 sm:pt-8">
+          <p className="font-display text-2xl italic text-white/90 sm:text-3xl">Peça pelo WhatsApp</p>
+          <a
+            href={`https://wa.me/${s.whatsappNumber}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 inline-flex items-center gap-3 font-display text-4xl font-bold tracking-tight tabular-nums underline-offset-8 hover:underline sm:text-6xl"
+          >
+            <MessageCircle className="size-8 shrink-0 sm:size-11" aria-hidden /> {formatBrazilPhone(phone)}
+          </a>
+        </div>
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr]">
           <div className="space-y-4">
             <BrandLogo logoUrl={s.logoUrl} name={s.businessName} tone="light" size="lg" />
-            <p className="max-w-sm text-sm leading-relaxed text-white/70">
+            <p className="max-w-sm text-sm leading-relaxed text-white/85">
               {s.businessName}. Pizzas, lanches, petiscos e pratos da casa em {s.city ?? 'São Bento'}
               {s.state ? `/${s.state}` : ''}.
             </p>
             <p className="flex items-start gap-2 text-sm text-white/80">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-brand-500" aria-hidden />
+              <MapPin className="mt-0.5 size-4 shrink-0 text-white" aria-hidden />
               <span>
                 {s.addressLine}
                 {s.city ? `, ${s.city}` : ''}
@@ -28,19 +43,11 @@ export async function SiteFooter() {
                 {s.referencePoint ? (
                   <>
                     <br />
-                    <span className="text-white/60">{s.referencePoint}</span>
+                    <span className="text-white/75">{s.referencePoint}</span>
                   </>
                 ) : null}
               </span>
             </p>
-            <a
-              href={`https://wa.me/${s.whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm font-semibold hover:text-brand-500"
-            >
-              <MessageCircle className="size-4" aria-hidden /> WhatsApp {formatBrazilPhone(phone)}
-            </a>
           </div>
           <div>
             <h2 className="font-display text-lg font-semibold">Horário de funcionamento</h2>
@@ -48,7 +55,7 @@ export async function SiteFooter() {
           </div>
           <div>
             <h2 className="font-display text-lg font-semibold">Links</h2>
-            <ul className="mt-3 space-y-2 text-sm text-white/75">
+            <ul className="mt-3 space-y-2 text-sm text-white/85">
               <li>
                 <Link href="/cardapio" className="hover:text-white">
                   Cardápio completo
@@ -75,14 +82,14 @@ export async function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="text-white/50 hover:text-white">
+                <Link href="/admin" className="text-white/90 hover:text-white">
                   Área da equipe
                 </Link>
               </li>
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-white/50">
+        <div className="border-t border-white/20 px-4 py-5 text-center text-xs text-white/75">
           © {s.businessName}. Pedidos confirmados pela equipe via WhatsApp.
         </div>
       </div>

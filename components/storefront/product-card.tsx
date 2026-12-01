@@ -60,7 +60,7 @@ export function ProductCard({
           {reason === 'period' ? <Badge tone="dark">Fora do período</Badge> : null}
           {/* Sem valor nenhum, o "Preço a definir" embaixo já diz tudo; o selo fica para o valor de referência. */}
           {reason === 'price' && price ? <Badge className="bg-ink-950/90 text-gold ring-1 ring-gold/40">Preço em conferência</Badge> : null}
-          {houseSpecial ? <Badge className="bg-gold text-ink-950">Especial da casa</Badge> : null}
+          {houseSpecial ? <Badge className="bg-gold text-ink-950 tema-claro:text-white">Especial da casa</Badge> : null}
           {orderable && promo ? <Badge tone="brand">Promoção</Badge> : null}
           {badge && orderable ? <Badge className="bg-white/95 text-ink-900">{badge}</Badge> : null}
         </div>
@@ -107,7 +107,7 @@ export function ProductCard({
             disabled={!orderable || !price}
             onClick={() => dialog.quickAdd(product, fetchedAt)}
             // Contorno dourado: com 40 cartões, o vermelho cheio fica só para as ações principais (Pedir agora, Adicionar ao pedido, carrinho).
-            className="relative z-10 inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-gold/70 px-4 text-sm font-semibold text-gold transition-colors hover:bg-gold hover:text-ink-950 disabled:border-line disabled:text-muted disabled:hover:bg-transparent"
+            className="relative z-10 inline-flex h-11 items-center justify-center gap-1.5 rounded-2xl border border-gold/70 px-4 text-sm font-semibold text-gold transition-colors hover:bg-gold hover:text-ink-950 tema-claro:hover:text-white disabled:border-line disabled:text-muted disabled:hover:bg-transparent"
             aria-label={
               reason === 'price' ? `Em breve: ${product.name}` : `${needsCustomization(product) ? 'Escolher opções de' : 'Adicionar'} ${product.name}`
             }

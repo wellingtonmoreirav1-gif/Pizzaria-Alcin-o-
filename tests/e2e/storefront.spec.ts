@@ -64,6 +64,27 @@ test('destaque da semana abre o lanche para pedir', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'X-Frango' })).toBeVisible();
 });
 
+test('tema: o botão alterna entre escuro (padrão) e claro, a escolha fica salva e o claro passa no axe', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByTestId('hero')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-tema', 'escuro');
+  const toggle = page.getByTestId('theme-toggle');
+  await expect(toggle).toHaveAccessibleName('Mudar para o tema claro');
+  await toggle.click();
+  await expect(html).toHaveAttribute('data-tema', 'claro');
+  await expect(toggle).toHaveAccessibleName('Mudar para o tema escuro');
+  // A escolha fica no aparelho e vale já ao abrir a página (sem piscar o tema escuro).
+  await page.reload();
+  await expect(html).toHaveAttribute('data-tema', 'claro');
+  await expect(page.locator('.theme-dark')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const serious = results.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+  expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  await toggle.click();
+  await expect(html).toHaveAttribute('data-tema', 'escuro');
+});
+
 test('Pedir pizzas: passo a passo tipo → tamanho → sabor', async ({ page }) => {
   await page.goto('/pizzas');
   await page.waitForLoadState('networkidle');

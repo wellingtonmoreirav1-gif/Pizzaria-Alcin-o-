@@ -1,12 +1,13 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { CurvedEdge } from './curved-edge';
 
 /**
- * Primeira dobra: fundo preto texturizado (arte do restaurante, sem o anel dourado), por
- * baixo do cabeçalho transparente. Mede a altura do cabeçalho e avisa quando o topo já
- * passou (o cabeçalho volta ao normal). Ver docs/LOGO-E-IMAGENS.md.
+ * Primeira dobra: faixa vermelha da marca com formas suaves e borda curva embaixo, por baixo
+ * do cabeçalho transparente. Igual nos dois temas (a curva acompanha a cor da página). Mede a
+ * altura do cabeçalho e avisa quando o topo já passou (o cabeçalho volta ao normal).
+ * Ver docs/LOGO-E-IMAGENS.md.
  */
 export function HeroCover({ children }: { children: ReactNode }) {
   const stageRef = useRef<HTMLElement>(null);
@@ -40,16 +41,16 @@ export function HeroCover({ children }: { children: ReactNode }) {
       ref={stageRef}
       aria-label="Apresentação"
       data-hero
-      className="relative -mt-[var(--header-h)] overflow-hidden bg-[#0b0b0b] text-white [--header-h:114px] sm:[--header-h:73px]"
+      className="relative isolate -mt-[var(--header-h)] overflow-hidden bg-brand-600 [--header-h:114px] sm:[--header-h:73px]"
       data-testid="hero"
     >
-      {/* Imagem (não fundo CSS) para o navegador achar e baixar logo de cara: é o maior elemento da 1ª tela. */}
-      <Image src="/hero/fundo-preto.webp" alt="" fill sizes="100vw" fetchPriority="high" loading="eager" className="object-cover" aria-hidden />
-      {/* Escurece as bordas, como na arte original. */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_70%_at_50%_45%,transparent_35%,rgba(0,0,0,0.65)_100%)]" aria-hidden />
-      <div className="relative mx-auto max-w-7xl px-4 pt-[calc(var(--header-h)+1rem)] sm:px-6 lg:flex lg:min-h-[min(var(--app-h-stable),54rem)] lg:flex-col lg:justify-end lg:pt-[var(--header-h)]">
+      {/* Formas suaves no vermelho (tons da própria marca, sem degradê). */}
+      <div className="pointer-events-none absolute -left-48 -top-48 -z-10 size-[36rem] rounded-full bg-brand-700/55" aria-hidden />
+      <div className="pointer-events-none absolute -right-40 top-1/3 -z-10 size-[30rem] rounded-full bg-brand-500/35" aria-hidden />
+      <div className="faixa relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-[calc(var(--header-h)+1rem)] sm:px-6 sm:pb-16 lg:flex lg:min-h-[min(var(--app-h-stable),52rem)] lg:flex-col lg:justify-end lg:pb-20 lg:pt-[var(--header-h)]">
         {children}
       </div>
+      <CurvedEdge side="bottom" className="z-0" />
     </section>
   );
 }

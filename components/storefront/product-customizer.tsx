@@ -218,7 +218,7 @@ export function ProductCustomizer({
             ) : !orderable ? (
               <Badge tone="dark">Esgotado</Badge>
             ) : null}
-            {product.tags.includes('especial-da-casa') ? <Badge className="bg-gold text-ink-950">Especial da casa</Badge> : null}
+            {product.tags.includes('especial-da-casa') ? <Badge className="bg-gold text-ink-950 tema-claro:text-white">Especial da casa</Badge> : null}
             {result.ok && result.line.unitDiscount > 0 ? <Badge tone="brand">Promoção</Badge> : null}
             {product.shiftRestriction !== 'any' ? (
               <Badge>

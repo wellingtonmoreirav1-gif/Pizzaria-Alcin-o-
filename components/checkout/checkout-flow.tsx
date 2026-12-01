@@ -292,7 +292,7 @@ export function CheckoutFlow({ config, prefill }: { config: CheckoutConfig; pref
               <span
                 className={cn(
                   'grid size-7 place-items-center rounded-full text-xs font-bold',
-                  i < step ? 'bg-gold text-ink-950' : i === step ? 'bg-brand-600 text-white' : 'bg-mist text-muted',
+                  i < step ? 'bg-gold text-ink-950 tema-claro:text-white' : i === step ? 'bg-brand-600 text-white' : 'bg-mist text-muted',
                 )}
               >
                 {i < step ? <Check className="size-4" aria-hidden /> : i + 1}

@@ -46,11 +46,21 @@ export const viewport: Viewport = {
  */
 const VIEWPORT_SCRIPT = `(function(){var d=document.documentElement,s=0,w=0,p=document.createElement('div');p.style.cssText='position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none';function probe(){d.appendChild(p);var r=p.getBoundingClientRect().height;d.removeChild(p);return r}function f(){var v=window.visualViewport,ih=window.innerHeight,h=Math.max(ih,probe(),v?v.height:0),gap=v&&v.height<ih?Math.max(0,ih-v.height-v.offsetTop):0;if(!h)return;d.style.setProperty('--app-h',h+'px');d.style.setProperty('--app-bottom-gap',Math.round(gap)+'px');if(!s||window.innerWidth!==w||Math.abs(h-s)>150){s=h;w=window.innerWidth;d.style.setProperty('--app-h-stable',h+'px')}}f();addEventListener('resize',f);addEventListener('pageshow',f);addEventListener('load',f);if(window.visualViewport)visualViewport.addEventListener('resize',f)})()`;
 
+/**
+ * Tema da loja (claro ou escuro) escolhido no botão do cabeçalho e guardado no aparelho.
+ * Roda antes do React para a página já abrir na cor certa, sem piscar. Padrão: escuro.
+ * A chave e os valores são os mesmos de components/storefront/theme-toggle.tsx.
+ */
+const THEME_SCRIPT = `(function(){var t='escuro';try{var s=localStorage.getItem('alcinao-tema');if(s==='claro'||s==='escuro')t=s}catch(e){}document.documentElement.dataset.tema=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='claro'?'#ffffff':'#0f0b0b')})()`;
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    // suppressHydrationWarning: o script abaixo grava as alturas no style do <html> antes do React.
-    <html lang="pt-BR" className={`${playfair.variable} ${inter.variable} h-full antialiased`} suppressHydrationWarning>
+    // suppressHydrationWarning: os scripts abaixo gravam as alturas e o tema no <html> antes do React.
+    <html lang="pt-BR" data-tema="escuro" className={`${playfair.variable} ${inter.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="flex min-h-full flex-col">
+        <Script id="tema" strategy="beforeInteractive">
+          {THEME_SCRIPT}
+        </Script>
         <Script id="altura-da-tela" strategy="beforeInteractive">
           {VIEWPORT_SCRIPT}
         </Script>
