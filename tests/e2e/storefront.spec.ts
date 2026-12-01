@@ -8,31 +8,29 @@ test.beforeEach(async ({ page }) => {
   await clearClientState(page);
 });
 
-test('página inicial: capa, todas as categorias (sem o cardápio inteiro), promoção e comentários', async ({ page }) => {
+test('página inicial: capa, faixa da pizza, categorias principais, promoção e comentários', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/Pizzaria Alcinão — pizzaria e churrascaria em/i);
-  // Capa centralizada: logo e, sem foto principal cadastrada, o personagem logo abaixo.
+  // Capa: logo à esquerda e o personagem à direita, apontando para ele, na madeira.
   const hero = page.getByTestId('hero');
   await expect(hero).toHaveAttribute('data-ready', 'true');
   const logo = await hero.getByRole('img', { name: 'Pizzaria Alcinão' }).boundingBox();
   const character = await hero.locator('img[src*="personagem"]').boundingBox();
-  expect(character!.y).toBeGreaterThan(logo!.y + logo!.height);
+  expect(character!.x).toBeGreaterThan(logo!.x + logo!.width / 2);
   await expect(hero.getByRole('link', { name: /Pedir agora/ })).toBeVisible();
   await expect(hero.getByRole('link', { name: 'Falar no WhatsApp' })).toHaveAttribute('href', /wa\.me\/\d+/);
+  // Logo abaixo: a faixa da pizza (sem foto enviada no painel, a ilustração provisória).
+  await expect(page.getByRole('region', { name: 'Pizza do Alcinão' })).toContainText('Imagem ilustrativa');
   await expect(page.getByRole('heading', { name: 'Peça agora pelo WhatsApp' })).toBeVisible();
   await expect(page.getByTestId('store-status').first()).toContainText('Aberto');
   await expect(page.getByRole('heading', { name: /Destaque da semana:\s*X Frango Assado/ })).toBeVisible();
-  // Todas as categorias, sem os produtos (o cardápio completo fica em /cardapio).
+  // Só as categorias principais, em cartões (o cardápio completo fica em /cardapio).
   const cardapio = page.locator('#cardapio');
   await expect(cardapio.getByRole('heading', { name: 'O que você quer hoje?' })).toBeVisible();
   const categorias = cardapio.getByRole('navigation', { name: 'Categorias do cardápio' });
-  for (const name of ['Pizzas tradicionais', 'Pizzas especiais', 'Lanches tradicionais', 'Petiscos', 'Pratos da casa', 'Lasanhas']) {
-    await expect(categorias.getByRole('link', { name, exact: true })).toBeVisible();
-  }
+  await expect(categorias.getByRole('link')).toHaveText(['Pizzas', 'Calzones', 'Pratos', 'Lanches', 'Lasanhas', 'Petiscos', 'Bebidas']);
   // Nas categorias não há cartões de produto (a faixa de Promoções, mais abaixo, mostra os produtos em oferta).
   await expect(cardapio.getByTestId('product-card')).toHaveCount(0);
-  // Bebidas ficam no carrinho; bordas e molhos não se pedem sozinhos.
-  await expect(cardapio).not.toContainText('Bebidas');
   await expect(cardapio).not.toContainText('Bordas recheadas');
   await expect(cardapio.getByRole('link', { name: 'Abrir o cardápio completo' })).toHaveAttribute('href', '/cardapio');
   // "Bom saber" (entrega, rodízio; o dia de folga vem do horário cadastrado) e os comentários.
@@ -42,16 +40,16 @@ test('página inicial: capa, todas as categorias (sem o cardápio inteiro), prom
   await expect(fechamento).toContainText('A partir de R$ 49,90. Presencial, no restaurante.');
   await expect(fechamento).not.toContainText('Fechamos');
   await expect(page.getByRole('region', { name: 'O que dizem do Alcinão' })).toBeVisible();
-  // "Pedir agora" desce até as categorias; a categoria leva ao tamanho e depois ao sabor.
+  // "Pedir agora" desce até as categorias; Pizzas pergunta o tamanho e depois o sabor.
   await hero.getByRole('link', { name: /Pedir agora/ }).click();
   await expect(page).toHaveURL(/#cardapio$/);
   await expect(cardapio.getByRole('heading', { name: 'O que você quer hoje?' })).toBeInViewport();
-  await categorias.getByRole('link', { name: 'Pizzas tradicionais', exact: true }).click();
-  await expect(page).toHaveURL(/\/pizzas\?tipo=pizzas-tradicionais/);
+  await categorias.getByRole('link', { name: 'Pizzas', exact: true }).click();
+  await expect(page).toHaveURL(/\/pizzas$/);
   await expect(page.getByRole('heading', { name: 'Qual tamanho?' })).toBeVisible();
   // Pratos da casa não têm tamanho: as opções aparecem direto.
   await page.goto('/');
-  await page.locator('#cardapio').getByRole('link', { name: 'Pratos da casa', exact: true }).click();
+  await page.locator('#cardapio').getByRole('link', { name: 'Pratos', exact: true }).click();
   await expect(page).toHaveURL(/\/pratos\?tipo=pratos-da-casa/);
   await expect(page.getByRole('heading', { name: 'O que vai ser?' })).toBeVisible();
 });
@@ -127,25 +125,22 @@ test('tema: o botão alterna entre escuro (padrão) e claro, a escolha fica salv
   await expect(html).toHaveAttribute('data-tema', 'escuro');
 });
 
-test('Pedir pizzas: passo a passo tipo → tamanho → sabor', async ({ page }) => {
+test('Pedir pizzas: passo a passo tamanho → sabor (todos os tipos juntos)', async ({ page }) => {
   await page.goto('/pizzas');
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { level: 1, name: 'Pizzas' })).toBeVisible();
-  // 1) Tipo
-  await expect(page.getByRole('heading', { name: 'Qual tipo você quer?' })).toBeVisible();
-  for (const name of ['Pizzas tradicionais', 'Pizzas especiais', 'Pizzas premium', 'Pizzas doces']) {
-    await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
-  }
-  await expect(page.getByText('Passo 1 de 3').filter({ visible: true })).toBeVisible();
-  await page.getByRole('button', { name: /Pizzas tradicionais/ }).click();
-  // 2) Tamanho, do maior para o menor
+  // 1) Tamanho, do maior para o menor
   await expect(page.getByRole('heading', { name: 'Qual tamanho?' })).toBeVisible();
+  await expect(page.getByText('Passo 1 de 2').filter({ visible: true })).toBeVisible();
   const sizes = await page.getByTestId('easy-order').getByRole('listitem').allTextContents();
   expect(sizes.map((t) => t.match(/\(([A-Z]+)\)/)?.[1])).toEqual(['F', 'GG', 'G', 'M', 'P']);
   await page.getByRole('button', { name: /Grande \(G\)/ }).click();
-  // 3) Sabor: nome, do que é feito e preço
+  // 2) Sabor: os tipos aparecem juntos, separados; nome, do que é feito e preço
   await expect(page.getByRole('heading', { name: 'Qual sabor?' })).toBeVisible();
-  const calabresa = page.getByRole('button', { name: /Pizza Calabresa/ });
+  for (const name of ['Pizzas tradicionais', 'Pizzas especiais', 'Pizzas premium', 'Pizzas doces']) {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  }
+  const calabresa = page.getByRole('button', { name: /Pizza Calabresa/ }).first();
   await expect(calabresa).toContainText('Molho, calabresa e orégano.');
   await expect(calabresa).toContainText('R$ 55,00');
   await calabresa.click();

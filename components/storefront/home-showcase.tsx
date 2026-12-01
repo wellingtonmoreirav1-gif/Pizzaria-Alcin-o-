@@ -1,18 +1,18 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import type { Catalog, CatalogCategory, CatalogProduct } from '@/types/catalog';
+import type { Catalog, CatalogProduct } from '@/types/catalog';
 import type { PublicBanner } from '@/types/settings';
 import { formatBRL, type Cents } from '@/lib/money';
 import { hasActivePromotion, isProductOrderable } from '@/lib/pricing';
 import { useNow } from '@/lib/use-now';
 import { cn } from '@/lib/utils';
-import { ProductImage } from '@/components/ui/product-image';
 import { ProductRail } from './product-rail';
-import { BannerStrip } from './banner-strip';
+import { BannerSlide, activeBanners } from './banner-strip';
+import { PromoCarousel } from './promo-carousel';
 import { WeeklyFeature, type WeeklyFeatureConfig } from './weekly-feature';
-import { HOME_HIDDEN_CATEGORIES, MENU_GROUPS, groupOfCategory } from '@/lib/catalog/groups';
 
 /** Destaque da semana (troque aqui o lanche, o nome e a foto em public/destaques/). */
 const WEEKLY_FEATURE: WeeklyFeatureConfig = {
@@ -31,31 +31,46 @@ function fromPrice(products: CatalogProduct[]): Cents | null {
   return prices.length ? (Math.min(...prices) as Cents) : null;
 }
 
-interface CategoryCard {
-  category: CatalogCategory;
-  products: CatalogProduct[];
-  /** Pedido passo a passo já no tipo escolhido: tamanho → opções (pratos sem tamanho vão direto às opções). */
-  href: string;
-}
+/**
+ * Cartões da página inicial: só as categorias principais, na ordem pedida pelo dono. Cada um
+ * leva ao pedido passo a passo (tamanho e depois sabor; pratos sem tamanho vão direto às
+ * opções). A foto é a da categoria em `photoSlug`, enviada em Painel → Fotos e logo → Fotos das
+ * categorias; sem ela, usa a foto do primeiro produto.
+ */
+const HOME_CARDS: { title: string; tagline: string; slugs: string[]; photoSlug: string; href: string }[] = [
+  {
+    title: 'Pizzas',
+    tagline: 'Quentinha e saborosa',
+    slugs: ['pizzas-tradicionais', 'pizzas-especiais', 'pizzas-premium', 'pizzas-doces'],
+    photoSlug: 'pizzas-tradicionais',
+    href: '/pizzas',
+  },
+  { title: 'Calzones', tagline: 'Fechado e recheado', slugs: ['calzones'], photoSlug: 'calzones', href: '/calzones' },
+  { title: 'Pratos', tagline: 'Servem 2 pessoas', slugs: ['pratos-da-casa'], photoSlug: 'pratos-da-casa', href: '/pratos?tipo=pratos-da-casa' },
+  {
+    title: 'Lanches',
+    tagline: 'Feitos na chapa',
+    slugs: ['lanches-tradicionais', 'lanches-especiais', 'beirute'],
+    photoSlug: 'lanches-tradicionais',
+    href: '/lanches',
+  },
+  { title: 'Lasanhas', tagline: 'Direto do forno', slugs: ['lasanhas'], photoSlug: 'lasanhas', href: '/pratos?tipo=lasanhas' },
+  { title: 'Petiscos', tagline: 'Pra dividir', slugs: ['petiscos'], photoSlug: 'petiscos', href: '/petiscos' },
+  { title: 'Bebidas', tagline: 'Bem geladas', slugs: ['bebidas'], photoSlug: 'bebidas', href: '/bebidas' },
+];
 
 /**
- * Página inicial: todas as categorias (não o cardápio inteiro). Tocar numa categoria leva ao
- * pedido passo a passo já com o tipo escolhido: primeiro o tamanho (quando existe) e depois
- * as opções. Categorias novas do painel, fora dos grupos, abrem filtradas no cardápio completo.
- * Bebidas ficam fora (são oferecidas no carrinho); bordas e molhos não se pedem sozinhos.
+ * Página inicial: as categorias principais em cartões simples (foto, nome e "a partir de"),
+ * não o cardápio inteiro. O cardápio completo fica em /cardapio.
  */
 export function HomeCategories({ catalog }: { catalog: Catalog }) {
-  const productsOf = (c: CatalogCategory) => catalog.products.filter((p) => p.categoryId === c.id).sort((a, b) => a.sortOrder - b.sortOrder);
-  const grouped = MENU_GROUPS.flatMap((g) =>
-    g.slugs
-      .map((slug) => catalog.categories.find((c) => c.slug === slug))
-      .filter((c): c is CatalogCategory => Boolean(c))
-      .map((category) => ({ category, href: g.slugs.length > 1 ? `${g.path}?tipo=${category.slug}` : g.path })),
-  );
-  const others = catalog.categories
-    .filter((c) => c.sectionType === 'products' && !groupOfCategory(c.slug) && !HOME_HIDDEN_CATEGORIES.includes(c.slug))
-    .map((category) => ({ category, href: `/cardapio?categoria=${category.slug}` }));
-  const cards: CategoryCard[] = [...grouped, ...others].map((c) => ({ ...c, products: productsOf(c.category) })).filter((c) => c.products.length > 0);
+  const productsIn = (slugs: string[]) =>
+    catalog.products.filter((p) => catalog.categories.some((c) => c.id === p.categoryId && slugs.includes(c.slug))).sort((a, b) => a.sortOrder - b.sortOrder);
+  const cards = HOME_CARDS.map((card) => {
+    const products = productsIn(card.slugs);
+    const photo = catalog.categories.find((c) => c.slug === card.photoSlug)?.imageUrl ?? products.find((p) => p.imageUrl)?.imageUrl ?? null;
+    return { ...card, products, photo, price: fromPrice(products) };
+  }).filter((c) => c.products.length > 0);
   if (cards.length === 0) return null;
 
   return (
@@ -69,51 +84,50 @@ export function HomeCategories({ catalog }: { catalog: Catalog }) {
         {/* O cartão inteiro é clicável, mas o nome do link é só o da categoria (testes e leitores de tela). */}
         <nav aria-label="Categorias do cardápio" className="mt-8">
           <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            {cards.map(({ category, products, href }, i) => {
-              const cover = products.find((p) => p.imageUrl) ?? products[0];
-              const price = fromPrice(products);
-              const featured = i === 0;
-              return (
-                <li
-                  key={category.id}
-                  className={cn(
-                    'group relative isolate flex flex-col overflow-hidden rounded-[var(--radius-card)] shadow-[var(--shadow-card)] ring-1 transition-transform duration-200 ease-[cubic-bezier(0.2,0.7,0.2,1)] hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0',
-                    featured ? 'faixa col-span-2 bg-brand-600 ring-brand-700 lg:row-span-2' : 'bg-surface ring-line',
-                  )}
-                  data-testid="home-category"
-                >
-                  {cover ? (
-                    <ProductImage
-                      src={cover.imageUrl}
-                      alt={null}
-                      name=""
-                      sizes={featured ? '(max-width: 1024px) 100vw, 50vw' : '(max-width: 1024px) 50vw, 25vw'}
-                      className={cn('pointer-events-none', featured ? 'aspect-[16/9] lg:aspect-auto lg:flex-1' : 'aspect-[16/10]')}
-                    />
+            {cards.map((card, i) => (
+              <li
+                key={card.title}
+                className={cn(
+                  'group relative isolate overflow-hidden rounded-[var(--radius-card)] bg-ink-900 text-white shadow-[var(--shadow-card)]',
+                  i === 0 ? 'col-span-2 aspect-[2/1]' : 'aspect-square',
+                )}
+                data-testid="home-category"
+              >
+                {card.photo ? (
+                  <Image
+                    src={card.photo}
+                    alt=""
+                    fill
+                    unoptimized={card.photo.endsWith('.svg')}
+                    sizes={i === 0 ? '(max-width: 1024px) 100vw, 50vw' : '(max-width: 1024px) 50vw, 25vw'}
+                    className="-z-10 object-cover transition-transform duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                ) : null}
+                {/* Escurece o canto do texto para o nome aparecer em qualquer foto. */}
+                <div className="absolute inset-0 -z-10 bg-[linear-gradient(160deg,rgb(0_0_0/0.82)_0%,rgb(0_0_0/0.45)_45%,rgb(0_0_0/0.1)_75%)]" aria-hidden />
+                <div className="flex h-full flex-col p-4 sm:p-6">
+                  <p className="font-display text-base italic text-white sm:text-xl">{card.tagline}</p>
+                  <Link
+                    href={card.href}
+                    className={cn(
+                      'font-display font-black uppercase leading-none tracking-tight after:absolute after:inset-0 after:z-10',
+                      i === 0 ? 'text-4xl sm:text-6xl' : 'text-2xl sm:text-4xl',
+                    )}
+                  >
+                    {card.title}
+                  </Link>
+                  {card.price != null ? (
+                    <span className="mt-3 w-fit rounded-full bg-brand-600 px-3 py-1.5 text-xs font-bold text-white sm:text-sm">
+                      a partir de {formatBRL(card.price)}
+                    </span>
                   ) : null}
-                  <div className={cn('flex flex-col gap-1 p-4', featured && 'sm:p-6')}>
-                    <Link
-                      href={href}
-                      className={cn(
-                        'font-display font-bold leading-tight tracking-tight after:absolute after:inset-0 after:z-10 after:rounded-[var(--radius-card)]',
-                        featured ? 'text-3xl sm:text-4xl' : 'text-lg sm:text-2xl',
-                      )}
-                    >
-                      {category.name}
-                    </Link>
-                    <p className={cn('flex items-center gap-1.5 text-sm font-semibold', featured ? 'text-white' : 'text-gold')}>
-                      {products.length} {products.length === 1 ? 'opção' : 'opções'}
-                      <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
-                    </p>
-                    {price != null ? (
-                      <p className={cn('text-sm', featured ? 'text-white/90' : 'text-muted')}>
-                        a partir de <span className="font-semibold tabular-nums">{formatBRL(price)}</span>
-                      </p>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
+                  <span className="mt-auto inline-flex items-center gap-1 text-sm font-semibold text-white">
+                    Ver opções
+                    <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden />
+                  </span>
+                </div>
+              </li>
+            ))}
           </ul>
         </nav>
         <p className="mt-6 text-center text-sm text-muted">
@@ -128,17 +142,23 @@ export function HomeCategories({ catalog }: { catalog: Catalog }) {
 }
 
 /**
- * Faixa de promoção da página inicial: destaque da semana, banners cadastrados no painel
- * (Painel → Banners) e produtos em promoção.
+ * Faixa de promoção da página inicial: carrossel com o destaque da semana e os banners do
+ * painel (Painel → Banners), e depois os produtos em promoção.
  */
 export function HomePromos({ catalog, banners }: { catalog: Catalog; banners: PublicBanner[] }) {
   const now = useNow(catalog.fetchedAt);
   const weeklyProduct = catalog.products.find((p) => p.slug === WEEKLY_FEATURE.productSlug);
   const promos = catalog.products.filter((p) => isProductOrderable(p, now) && hasActivePromotion(p, now));
+  // "Feed": destaque da semana + até 5 banners do painel (Painel → Banners), todos do mesmo tamanho.
+  const slides = [
+    { key: 'destaque', node: <WeeklyFeature config={WEEKLY_FEATURE} product={weeklyProduct} fetchedAt={catalog.fetchedAt} /> },
+    ...activeBanners(banners, now)
+      .slice(0, 5)
+      .map((b) => ({ key: b.id, node: <BannerSlide banner={b} /> })),
+  ];
   return (
     <>
-      <WeeklyFeature config={WEEKLY_FEATURE} product={weeklyProduct} fetchedAt={catalog.fetchedAt} />
-      <BannerStrip banners={banners} now={now} />
+      <PromoCarousel slides={slides} />
       <ProductRail
         id="promocoes"
         eyebrow="Por tempo limitado"

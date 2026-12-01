@@ -3,7 +3,7 @@
  * passo a passo). A página inicial mostra as categorias de cada grupo e leva a esse passo a passo. As categorias de cada grupo seguem a ordem do cardápio.
  */
 export interface MenuGroup {
-  key: 'pizzas' | 'lanches' | 'petiscos' | 'pratos' | 'calzones';
+  key: 'pizzas' | 'lanches' | 'petiscos' | 'pratos' | 'calzones' | 'bebidas';
   path: string;
   title: string;
   description: string;
@@ -46,14 +46,21 @@ export const MENU_GROUPS: MenuGroup[] = [
     description: 'Massa fechada e recheada, nos tamanhos P, M e G.',
     slugs: ['calzones'],
   },
+  {
+    key: 'bebidas',
+    path: '/bebidas',
+    title: 'Bebidas',
+    description: 'Refrigerantes, sucos, água e cerveja, bem gelados.',
+    slugs: ['bebidas'],
+  },
 ];
 
 export const menuGroup = (key: MenuGroup['key']) => MENU_GROUPS.find((g) => g.key === key)!;
 export const groupOfCategory = (slug: string) => MENU_GROUPS.find((g) => g.slugs.includes(slug)) ?? null;
 /**
- * Bebidas não aparecem no cardápio nem na página inicial: são oferecidas no carrinho
- * ("Vai uma bebida gelada?") e logo depois de adicionar um lanche ou uma pizza.
+ * Bebidas não aparecem no cardápio completo: são oferecidas no carrinho ("Vai uma bebida
+ * gelada?"), logo depois de adicionar um lanche ou uma pizza, no cartão "Bebidas" da página
+ * inicial e no pedido passo a passo (/bebidas).
  */
 export const DRINK_CATEGORY = 'bebidas';
-export const HOME_HIDDEN_CATEGORIES = [DRINK_CATEGORY];
 export const MENU_HIDDEN_CATEGORIES = [DRINK_CATEGORY];

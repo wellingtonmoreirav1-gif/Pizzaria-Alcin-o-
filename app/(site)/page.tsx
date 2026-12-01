@@ -1,5 +1,6 @@
 import { getActiveBanners, getApprovedReviews, getCatalog, getOperation } from '@/lib/catalog/queries';
 import { Hero } from '@/components/storefront/hero';
+import { PizzaBand } from '@/components/storefront/pizza-band';
 import { HomeCategories, HomePromos } from '@/components/storefront/home-showcase';
 import { Testimonials } from '@/components/storefront/testimonials';
 import { StoryTimeline } from '@/components/storefront/story-timeline';
@@ -9,8 +10,9 @@ import { RestaurantJsonLd } from '@/components/storefront/json-ld';
 import { WhatsAppCta } from '@/components/storefront/whatsapp-cta';
 
 /**
- * Página inicial: capa → categorias (levam ao pedido passo a passo; o cardápio completo fica
- * em /cardapio) → "Bom saber" → promoção (destaque da semana e banners) → comentários →
+ * Página inicial: capa (arte do Alcinão na madeira) → faixa da pizza (foto do painel) →
+ * categorias (levam ao pedido passo a passo; o cardápio completo fica em /cardapio) →
+ * carrossel de promoção (destaque da semana e banners) → "Bom saber" → comentários →
  * história → WhatsApp.
  */
 export default async function HomePage() {
@@ -25,6 +27,7 @@ export default async function HomePage() {
     <>
       <RestaurantJsonLd settings={operation.settings} hours={operation.hours.hours} />
       <Hero settings={operation.settings} />
+      <PizzaBand photoUrl={operation.settings.heroImageUrl} />
       {error ? (
         <div className="mx-auto max-w-3xl px-4 pt-8">
           <Notice tone="warning" title="Cardápio temporariamente indisponível">
@@ -39,8 +42,8 @@ export default async function HomePage() {
       ) : (
         <HomeCategories catalog={catalog} />
       )}
-      <ClosingInfo delivery={operation.settings.deliveryEnabled} hours={operation.hours.hours} />
       {empty ? null : <HomePromos catalog={catalog} banners={banners} />}
+      <ClosingInfo delivery={operation.settings.deliveryEnabled} hours={operation.hours.hours} />
       <Testimonials reviews={reviews} />
       <StoryTimeline />
       <WhatsAppCta settings={operation.settings} />

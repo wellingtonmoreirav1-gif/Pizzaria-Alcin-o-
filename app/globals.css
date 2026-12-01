@@ -104,6 +104,41 @@
  * Identidade da loja: fundo preto, superfícies em cinza escuro, dourado para preços
  * e destaques, vermelho da marca para ações e promoções, texto claro.
  */
+/*
+ * Bordas curvas das faixas coloridas (assinatura do visual novo). A própria faixa é recortada
+ * (máscara), então o que está atrás aparece: madeira no tema escuro, branco no claro.
+ * curva-baixo: a faixa desce no meio. curva-cima: sobe no meio. curva-ambas: as duas.
+ */
+@utility curva-baixo {
+  --curva: 2rem;
+  @media (width >= 40rem) { --curva: 3.5rem; }
+  @media (width >= 64rem) { --curva: 5rem; }
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--curva) + 1px) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 96' preserveAspectRatio='none'%3E%3Cpath d='M0 0 Q720 150 1440 0 Z' fill='black'/%3E%3C/svg%3E") bottom / 100% var(--curva) no-repeat;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--curva) + 1px) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 96' preserveAspectRatio='none'%3E%3Cpath d='M0 0 Q720 150 1440 0 Z' fill='black'/%3E%3C/svg%3E") bottom / 100% var(--curva) no-repeat;
+}
+@utility curva-cima {
+  --curva: 2rem;
+  @media (width >= 40rem) { --curva: 3.5rem; }
+  @media (width >= 64rem) { --curva: 5rem; }
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 96' preserveAspectRatio='none'%3E%3Cpath d='M0 96 Q720 -54 1440 96 Z' fill='black'/%3E%3C/svg%3E") top / 100% var(--curva) no-repeat, linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--curva) + 1px) no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 96' preserveAspectRatio='none'%3E%3Cpath d='M0 96 Q720 -54 1440 96 Z' fill='black'/%3E%3C/svg%3E") top / 100% var(--curva) no-repeat, linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--curva) + 1px) no-repeat;
+}
+@utility curva-ambas {
+  --curva: 2rem;
+  @media (width >= 40rem) { --curva: 3.5rem; }
+  @media (width >= 64rem) { --curva: 5rem; }
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 96' preserveAspectRatio='none'%3E%3Cpath d='M0 96 Q720 -54 1440 96 Z' fill='black'/%3E%3C/svg%3E") top / 100% var(--curva) no-repeat, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--curva) + 2px) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 96' preserveAspectRatio='none'%3E%3Cpath d='M0 0 Q720 150 1440 0 Z' fill='black'/%3E%3C/svg%3E") bottom / 100% var(--curva) no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 96' preserveAspectRatio='none'%3E%3Cpath d='M0 96 Q720 -54 1440 96 Z' fill='black'/%3E%3C/svg%3E") top / 100% var(--curva) no-repeat, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--curva) + 2px) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 96' preserveAspectRatio='none'%3E%3Cpath d='M0 0 Q720 150 1440 0 Z' fill='black'/%3E%3C/svg%3E") bottom / 100% var(--curva) no-repeat;
+}
+
+/* Madeira escura (desenhada em código, public/texturas/madeira.svg), estilo restaurante: capa e
+   fundo da loja no tema escuro. As bordas escurecem para o conteúdo ficar legível. */
+@utility bg-madeira {
+  background-color: #2f1c10;
+  background-image: radial-gradient(ellipse 90% 85% at 50% 40%, rgb(0 0 0 / 0.15) 30%, rgb(0 0 0 / 0.6) 100%), url('/texturas/madeira.svg');
+  background-size: auto, 640px 640px;
+}
+
 /* Fundo vermelho com brilho no centro, igual ao do vídeo da pizza. */
 @utility bg-wine {
   background-color: var(--color-wine-900);
@@ -145,10 +180,16 @@ html[data-tema='claro'] .theme-dark .faixa {
   color-scheme: dark;
 }
 
+/* Tema escuro: fundo da loja em madeira escura (o claro continua branco). */
+html:not([data-tema='claro']) .theme-dark {
+  background: #2a190e url('/texturas/madeira.svg') repeat;
+  background-size: 640px 640px;
+}
+
 .theme-dark {
   /* Cor de fundo da página no tema atual. As faixas não a trocam: serve para as bordas curvas
      e o disco da capa acompanharem a página (branco no claro, preto no escuro). */
-  --page-bg: #0f0b0b;
+  --page-bg: #2a190e;
   background: var(--color-canvas);
   color: var(--color-fg);
 }

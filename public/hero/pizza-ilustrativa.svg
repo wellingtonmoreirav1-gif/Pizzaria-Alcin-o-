@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Ilustração de pizza numa tábua de madeira">
+  <!-- Ilustração provisória (desenhada em código) até a foto real ser enviada no painel. -->
+  <defs>
+    <radialGradient id="queijo" cx="45%" cy="40%" r="65%">
+      <stop offset="0" stop-color="#ffe7a3" />
+      <stop offset="0.7" stop-color="#f6c35b" />
+      <stop offset="1" stop-color="#e09b38" />
+    </radialGradient>
+    <radialGradient id="borda" cx="50%" cy="45%" r="60%">
+      <stop offset="0.82" stop-color="#e3a457" />
+      <stop offset="1" stop-color="#a8622a" />
+    </radialGradient>
+    <linearGradient id="tabua" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9783f" />
+      <stop offset="1" stop-color="#7a4520" />
+    </linearGradient>
+  </defs>
+  <ellipse cx="400" cy="300" rx="380" ry="200" fill="#000" opacity="0.28" />
+  <ellipse cx="400" cy="285" rx="372" ry="190" fill="url(#tabua)" />
+  <ellipse cx="400" cy="276" rx="356" ry="178" fill="#c88a4f" />
+  <ellipse cx="400" cy="262" rx="330" ry="166" fill="url(#borda)" />
+  <ellipse cx="400" cy="258" rx="296" ry="146" fill="#c8361f" />
+  <ellipse cx="400" cy="256" rx="286" ry="140" fill="url(#queijo)" />
+  <g fill="#fff3c9" opacity="0.6">
+    <ellipse cx="300" cy="220" rx="40" ry="16" /><ellipse cx="470" cy="300" rx="52" ry="18" /><ellipse cx="560" cy="210" rx="34" ry="13" />
+    <ellipse cx="350" cy="320" rx="30" ry="12" /><ellipse cx="420" cy="190" rx="28" ry="11" />
+  </g>
+  <g fill="#b3261a">
+    <ellipse cx="250" cy="250" rx="30" ry="15" /><ellipse cx="350" cy="200" rx="28" ry="14" /><ellipse cx="460" cy="230" rx="30" ry="15" />
+    <ellipse cx="560" cy="270" rx="29" ry="14" /><ellipse cx="400" cy="320" rx="30" ry="15" /><ellipse cx="300" cy="300" rx="27" ry="13" />
+    <ellipse cx="520" cy="330" rx="27" ry="13" /><ellipse cx="610" cy="220" rx="24" ry="12" />
+  </g>
+  <g fill="#7d1610" opacity="0.45">
+    <ellipse cx="246" cy="247" rx="10" ry="5" /><ellipse cx="456" cy="227" rx="10" ry="5" /><ellipse cx="396" cy="317" rx="10" ry="5" />
+  </g>
+  <g fill="#151211">
+    <ellipse cx="300" cy="245" rx="11" ry="7" /><ellipse cx="420" cy="270" rx="11" ry="7" /><ellipse cx="510" cy="200" rx="11" ry="7" />
+    <ellipse cx="360" cy="350" rx="11" ry="7" /><ellipse cx="600" cy="300" rx="11" ry="7" /><ellipse cx="220" cy="300" rx="10" ry="6" />
+  </g>
+  <g fill="#5d5550"><ellipse cx="297" cy="243" rx="4" ry="2" /><ellipse cx="417" cy="268" rx="4" ry="2" /><ellipse cx="507" cy="198" rx="4" ry="2" /></g>
+  <g fill="#3f8f3a">
+    <path d="M380 228c18-14 46-14 58 2-18 12-42 12-58-2z" /><path d="M480 290c14-18 40-22 56-8-14 16-38 20-56 8z" />
+    <path d="M270 330c12-16 36-20 50-8-12 14-34 18-50 8z" /><path d="M560 240c16-12 40-10 50 4-16 10-38 10-50-4z" />
+  </g>
+  <g stroke="#a86a2e" stroke-width="3" opacity="0.5" fill="none">
+    <path d="M400 116 V398" /><path d="M114 256 H686" /><path d="M200 156 L600 356" /><path d="M600 156 L200 356" />
+  </g>
+</svg>

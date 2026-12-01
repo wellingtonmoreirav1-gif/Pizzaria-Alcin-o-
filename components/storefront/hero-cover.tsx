@@ -1,16 +1,14 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
-import { CurvedEdge } from './curved-edge';
 
 /**
- * Primeira dobra: faixa vermelha da marca com formas suaves e borda curva embaixo, por baixo
- * do cabeçalho transparente. Igual nos dois temas (a curva acompanha a cor da página). Mede a
- * altura do cabeçalho e avisa quando o topo já passou (o cabeçalho volta ao normal).
+ * Primeira dobra: a arte do Alcinão (logo e personagem) sobre madeira escura, estilo
+ * restaurante, por baixo do cabeçalho transparente. Igual nos dois temas. Mede a altura do
+ * cabeçalho e avisa quando o topo já passou (o cabeçalho volta ao normal).
  * Ver docs/LOGO-E-IMAGENS.md.
  */
-export function HeroCover({ children, overlap = false }: { children: ReactNode; overlap?: boolean }) {
+export function HeroCover({ children }: { children: ReactNode }) {
   const stageRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -42,20 +40,10 @@ export function HeroCover({ children, overlap = false }: { children: ReactNode; 
       ref={stageRef}
       aria-label="Apresentação"
       data-hero
-      className="relative isolate -mt-[var(--header-h)] overflow-x-clip [--header-h:114px] sm:[--header-h:73px]"
+      className="faixa bg-madeira relative isolate -mt-[var(--header-h)] overflow-hidden [--header-h:114px] sm:[--header-h:73px]"
       data-testid="hero"
     >
-      {/* Fundo vermelho com formas suaves (tons da própria marca, sem degradê). Com a foto
-          principal, o vermelho termina antes e a foto passa da curva (como na referência). */}
-      <div
-        className={cn('absolute inset-x-0 top-0 -z-10 overflow-hidden bg-brand-600', overlap ? 'bottom-[4rem] sm:bottom-[6rem] lg:bottom-[8rem]' : 'bottom-0')}
-        aria-hidden
-      >
-        <div className="absolute -left-48 -top-48 size-[36rem] rounded-full bg-brand-700/55" />
-        <div className="absolute -right-40 top-1/3 size-[30rem] rounded-full bg-brand-500/35" />
-        <CurvedEdge side="bottom" />
-      </div>
-      <div className="faixa relative mx-auto max-w-7xl px-4 pb-10 pt-[calc(var(--header-h)+1.5rem)] sm:px-6 sm:pb-14 lg:pt-[calc(var(--header-h)+2rem)]">
+      <div className="relative mx-auto max-w-7xl px-4 pt-[calc(var(--header-h)+1rem)] sm:px-6 lg:flex lg:min-h-[min(var(--app-h-stable),46rem)] lg:flex-col lg:justify-end lg:pt-[var(--header-h)]">
         {children}
       </div>
     </section>

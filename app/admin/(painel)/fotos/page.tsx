@@ -7,7 +7,7 @@ import { ActionForm } from '@/components/admin/action-form';
 import { ImageUpload } from '@/components/admin/image-upload';
 import { Badge, Notice } from '@/components/ui/feedback';
 import { cn } from '@/lib/utils';
-import { saveBrandImages, saveCategoryPhoto, saveProductPhoto } from './actions';
+import { saveBrandImages, saveCategoryPhoto, saveHeroPhoto, saveProductPhoto } from './actions';
 
 export const metadata = { title: 'Fotos e logo' };
 
@@ -35,7 +35,7 @@ export default async function PhotosPage({ searchParams }: PageProps<'/admin/fot
   const filter = sp.mostrar === 'pendentes' || sp.mostrar === 'enviadas' ? sp.mostrar : 'todas';
   const supabase = await createSessionClient();
   const [settingsRes, productsRes, categoriesRes] = await Promise.all([
-    supabase.from('business_settings').select('logo_url').eq('id', 1).single(),
+    supabase.from('business_settings').select('logo_url, hero_image_url').eq('id', 1).single(),
     supabase.from('products').select('id, name, image_url, image_alt, is_active, categories(name, sort_order)').is('deleted_at', null).order('sort_order'),
     supabase.from('categories').select('id, name, image_url').is('deleted_at', null).eq('is_active', true).eq('show_on_home', true).order('sort_order'),
   ]);
@@ -68,7 +68,7 @@ export default async function PhotosPage({ searchParams }: PageProps<'/admin/fot
 
       <Card
         title="Logo oficial"
-        description="PNG com fundo transparente ou WebP, de preferência quadrada ou horizontal. O topo da página inicial usa a animação da pizza."
+        description="PNG com fundo transparente ou WebP, de preferência quadrada ou horizontal. Aparece no cabeçalho e no rodapé (o topo da página inicial usa a arte do Alcinão)."
       >
         <ActionForm action={saveBrandImages} submitLabel="Salvar logo">
           <ImageUpload name="logoUrl" folder="brand" defaultUrl={s?.logo_url ?? null} label="Logo oficial" />
@@ -76,8 +76,17 @@ export default async function PhotosPage({ searchParams }: PageProps<'/admin/fot
       </Card>
 
       <Card
+        title="Foto da pizza (abaixo do topo)"
+        description="A pizza grande da faixa vermelha logo abaixo do topo da página inicial. Use a foto de uma pizza de vocês, vista de cima, de preferência recortada com fundo transparente (PNG ou WebP, 1600 px de largura). Sem foto, aparece uma ilustração provisória."
+      >
+        <ActionForm action={saveHeroPhoto} submitLabel="Salvar foto da pizza">
+          <ImageUpload name="heroImageUrl" folder="brand" defaultUrl={s?.hero_image_url ?? null} label="Foto da pizza" />
+        </ActionForm>
+      </Card>
+
+      <Card
         title="Fotos das categorias"
-        description="Aparecem nas faixas largas da página inicial (“O que você quer hoje?”). Use foto horizontal, de preferência 1600×600. O lado esquerdo fica mais escuro para o nome aparecer. Sem foto, a faixa usa a foto do primeiro produto da categoria."
+        description="Aparecem nos cartões “O que você quer hoje?” da página inicial. Use foto quadrada (1200×1200). O canto de cima fica mais escuro para o nome aparecer. Cartões: Pizzas usa a foto de “Pizzas tradicionais”, Lanches a de “Lanches tradicionais” e Pratos a de “Pratos da casa”; Calzones, Lasanhas, Petiscos e Bebidas usam a própria. Sem foto, o cartão usa a foto do primeiro produto."
       >
         <ul className="grid gap-3 md:grid-cols-2">
           {categories.map((c) => (

@@ -4,7 +4,6 @@ import { getOperation } from '@/lib/catalog/queries';
 import { formatBrazilPhone } from '@/lib/phone';
 import { BrandLogo } from './brand-logo';
 import { HoursList } from './hours-list';
-import { CurvedEdge } from './curved-edge';
 
 export async function SiteFooter() {
   const { data } = await getOperation();
@@ -13,8 +12,7 @@ export async function SiteFooter() {
   return (
     // Faixa vermelha com borda curva em cima (igual nos dois temas). Na página inicial vem logo
     // depois da chamada do WhatsApp: aí não tem curva nem espaço, para não abrir uma tira entre as faixas.
-    <footer className="faixa relative mt-20 bg-brand-700 text-white [main:has(#cta-whatsapp-titulo)+&]:mt-0">
-      <CurvedEdge side="top" className="[main:has(#cta-whatsapp-titulo)+footer_&]:hidden" />
+    <footer className="faixa curva-cima relative mt-20 bg-brand-700 text-white [main:has(#cta-whatsapp-titulo)+&]:mt-0 [main:has(#cta-whatsapp-titulo)+&]:[-webkit-mask:none] [main:has(#cta-whatsapp-titulo)+&]:[mask:none]">
       <div className="relative pt-10 sm:pt-16 lg:pt-20 [main:has(#cta-whatsapp-titulo)+footer_&]:pt-0">
         <div className="mx-auto max-w-7xl px-4 pt-6 text-center sm:px-6 sm:pt-8">
           <p className="font-display text-2xl italic text-white/90 sm:text-3xl">Peça pelo WhatsApp</p>

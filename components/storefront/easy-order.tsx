@@ -23,8 +23,10 @@ const describe = (p: CatalogProduct) => {
 
 /**
  * Pedido passo a passo, pensado para quem não tem costume com celular:
- * 1) tipo (ex.: tradicionais, especiais…), 2) tamanho (do maior para o menor),
- * 3) sabor — só nome, do que é feito e preço. Passos que não se aplicam são pulados.
+ * 1) tamanho (do maior para o menor) e 2) sabor — só nome, do que é feito e preço. Os sabores
+ * de todos os tipos do grupo aparecem juntos, separados por tipo. O tipo só é perguntado antes
+ * quando o grupo mistura itens com e sem tamanho (pratos da casa e lasanhas). Passos que não
+ * se aplicam são pulados.
  * O passo fica no endereço (?tipo=…&tamanho=…), então o "voltar" do celular funciona.
  */
 export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGroup }) {
@@ -57,30 +59,30 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
     router.push(`${group.path}${q.size ? `?${q}` : ''}`);
   };
 
-  const skipType = categories.length === 1;
-  const category = skipType ? categories[0] : categories.find((c) => c.slug === params.get('tipo'));
-  const products = category ? productsOf(category.id) : [];
-  // Tamanhos do tipo escolhido, do maior para o menor (F, GG, G, M, P).
+  const hasSizes = (categoryId: string) => new Set(productsOf(categoryId).flatMap((p) => p.variants.map(sizeKey))).size > 1;
+  // Tipo escolhido (?tipo=…, ex.: vindo de um cartão da página inicial) ou o único do grupo.
+  const chosen = categories.find((c) => c.slug === params.get('tipo')) ?? (categories.length === 1 ? categories[0] : undefined);
+  // Sem tipo escolhido: se TODOS os tipos têm tamanhos (pizzas), pergunta o tamanho primeiro e
+  // mostra todos os sabores desse tamanho; se NENHUM tem (lanches, petiscos), mostra tudo direto.
+  // Só quando o grupo mistura os dois (pratos da casa + lasanhas) pergunta o tipo antes.
+  const mixed = !chosen && categories.some((c) => hasSizes(c.id)) && !categories.every((c) => hasSizes(c.id));
+  const shown = chosen ? [chosen] : mixed ? [] : categories;
+  const products = shown.flatMap((c) => productsOf(c.id));
+  // Tamanhos do que está na tela, do maior para o menor (F, GG, G, M, P).
   const sizes = new Map<string, CatalogVariant>();
   for (const p of products) for (const v of p.variants) if (!sizes.has(sizeKey(v))) sizes.set(sizeKey(v), v);
   const sizeList = [...sizes.values()].sort((a, b) => b.sortOrder - a.sortOrder);
   const skipSize = sizeList.length <= 1;
   const size = skipSize ? null : (sizeList.find((v) => sizeKey(v) === params.get('tamanho')) ?? null);
 
-  const step = !category ? 'tipo' : !skipSize && !size ? 'tamanho' : 'sabor';
-  // Antes de escolher o tipo, conta o passo do tamanho se algum tipo do grupo tiver tamanhos.
-  const hasSizes = (categoryId: string) => new Set(productsOf(categoryId).flatMap((p) => p.variants.map(sizeKey))).size > 1;
-  const sizeStep = category ? !skipSize : categories.some((c) => hasSizes(c.id));
-  const steps = [!skipType && 'tipo', sizeStep && 'tamanho', 'sabor'].filter(Boolean) as string[];
+  const step = shown.length === 0 ? 'tipo' : !skipSize && !size ? 'tamanho' : 'sabor';
+  // O grupo mistura itens com e sem tamanho: o passo "tipo" existe (mesmo que já venha escolhido).
+  const groupMixed = categories.some((c) => hasSizes(c.id)) && !categories.every((c) => hasSizes(c.id));
+  const sizeStep = shown.length > 0 ? !skipSize : categories.some((c) => hasSizes(c.id));
+  const steps = [groupMixed && 'tipo', sizeStep && 'tamanho', 'sabor'].filter(Boolean) as string[];
   const stepNumber = steps.indexOf(step) + 1;
-  const back =
-    step === 'sabor' && !skipSize
-      ? () => go({ tamanho: null })
-      : step === 'sabor' && !skipType
-        ? () => go({ tipo: null })
-        : step === 'tamanho' && !skipType
-          ? () => go({ tipo: null, tamanho: null })
-          : null;
+  const back = step === 'sabor' && !skipSize ? () => go({ tamanho: null }) : step !== 'tipo' && groupMixed ? () => go({ tipo: null, tamanho: null }) : null;
+  const heading = chosen?.name ?? group.title;
   const [one, many] = group.key === 'pizzas' ? ['sabor', 'sabores'] : ['item', 'itens'];
 
   return (
@@ -117,8 +119,8 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
         </Step>
       ) : null}
 
-      {step === 'tamanho' && category ? (
-        <Step title="Qual tamanho?" hint={category.name}>
+      {step === 'tamanho' ? (
+        <Step title="Qual tamanho?" hint={heading}>
           {sizeList.map((v) => {
             const price = minPrice(products.map((p) => priceOf(p, p.variants.find((x) => sizeKey(x) === sizeKey(v)) ?? null)));
             const allSame =
@@ -135,31 +137,44 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
         </Step>
       ) : null}
 
-      {step === 'sabor' && category ? (
-        <Step title={group.key === 'pizzas' ? 'Qual sabor?' : 'O que vai ser?'} hint={[category.name, size?.name].filter(Boolean).join(' · ')}>
-          {products.map((p) => {
-            const variant = size ? (p.variants.find((v) => sizeKey(v) === sizeKey(size)) ?? null) : (p.variants[0] ?? null);
-            const price = size && !variant ? null : priceOf(p, variant);
+      {step === 'sabor' ? (
+        <Step title={group.key === 'pizzas' ? 'Qual sabor?' : 'O que vai ser?'} hint={[heading, size?.name].filter(Boolean).join(' · ')}>
+          {shown.map((c) => {
+            // Com vários tipos juntos, cada tipo mostra só o que tem o tamanho escolhido; com um tipo só,
+            // tudo aparece (o que não tem o tamanho fica como "Indisponível", como antes).
+            const list = productsOf(c.id).filter((p) => shown.length === 1 || !size || !hasSizes(c.id) || p.variants.some((v) => sizeKey(v) === sizeKey(size)));
+            if (list.length === 0) return null;
             return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  disabled={price == null}
-                  onClick={() => setPicked({ product: p, variant })}
-                  className="flex w-full items-center gap-4 rounded-2xl bg-surface px-5 py-4 text-left ring-1 ring-line transition-colors hover:ring-gold disabled:opacity-55"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-display text-2xl font-semibold leading-tight">{p.name}</span>
-                    {describe(p) ? <span className="mt-1 block text-base text-muted">{describe(p)}</span> : null}
-                  </span>
-                  <span className="shrink-0 text-right">
-                    {price != null ? (
-                      <span className="block text-lg font-bold tabular-nums text-gold">{formatBRL(price)}</span>
-                    ) : (
-                      <span className="block text-sm text-muted">{isProductOrderable(p, now) ? 'Indisponível' : 'Preço a definir'}</span>
-                    )}
-                  </span>
-                </button>
+              <li key={c.id} className="space-y-3">
+                {shown.length > 1 ? <h3 className="pt-3 text-xl font-semibold text-gold">{c.name}</h3> : null}
+                <ul className="space-y-3">
+                  {list.map((p) => {
+                    const variant = size && hasSizes(c.id) ? (p.variants.find((v) => sizeKey(v) === sizeKey(size)) ?? null) : (p.variants[0] ?? null);
+                    const price = size && hasSizes(c.id) && !variant ? null : priceOf(p, variant);
+                    return (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          disabled={price == null}
+                          onClick={() => setPicked({ product: p, variant })}
+                          className="flex w-full items-center gap-4 rounded-2xl bg-surface px-5 py-4 text-left ring-1 ring-line transition-colors hover:ring-gold disabled:opacity-55"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block font-display text-2xl font-semibold leading-tight">{p.name}</span>
+                            {describe(p) ? <span className="mt-1 block text-base text-muted">{describe(p)}</span> : null}
+                          </span>
+                          <span className="shrink-0 text-right">
+                            {price != null ? (
+                              <span className="block text-lg font-bold tabular-nums text-gold">{formatBRL(price)}</span>
+                            ) : (
+                              <span className="block text-sm text-muted">{isProductOrderable(p, now) ? 'Indisponível' : 'Preço a definir'}</span>
+                            )}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </li>
             );
           })}

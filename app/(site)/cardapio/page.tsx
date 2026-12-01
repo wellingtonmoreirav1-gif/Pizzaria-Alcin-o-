@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { CurvedEdge } from '@/components/storefront/curved-edge';
 import { getBestSellerIds, getCatalog } from '@/lib/catalog/queries';
 import { MenuBrowser } from '@/components/storefront/menu-browser';
 import { Notice, Skeleton } from '@/components/ui/feedback';
@@ -17,13 +16,12 @@ export default async function MenuPage() {
   return (
     <>
       {/* Título da página na faixa vermelha com borda curva (mesma linguagem da capa). */}
-      <div className="faixa relative bg-brand-600 pb-8 text-white sm:pb-14 lg:pb-20">
+      <div className="faixa curva-baixo relative bg-brand-600 pb-8 text-white sm:pb-14 lg:pb-20">
         <div className="relative z-10 mx-auto max-w-7xl px-4 pt-10 sm:px-6">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/85">Alcinão</p>
           <h1 className="font-display text-4xl font-semibold sm:text-5xl">Cardápio</h1>
           <p className="mt-2 max-w-xl text-white/90">Busque, filtre e monte seu pedido. Os preços são conferidos de novo na finalização.</p>
         </div>
-        <CurvedEdge side="bottom" />
       </div>
       {error ? (
         <div className="mx-auto max-w-3xl px-4 pt-6">

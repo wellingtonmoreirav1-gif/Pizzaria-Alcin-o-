@@ -28,6 +28,20 @@ export async function saveBrandImages(_prev: ActionResult | null, form: FormData
   );
 }
 
+/** Foto da pizza da faixa logo abaixo do topo da página inicial (vazio = ilustração provisória). */
+export async function saveHeroPhoto(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  return runAdminAction(
+    [...PERMISSIONS.settings],
+    async (_ctx, db) => {
+      const url = allowedImage(form, 'heroImageUrl');
+      check(await db.from('business_settings').update({ hero_image_url: url }).eq('id', 1));
+      revalidatePath('/admin/fotos');
+      return url ? 'Foto da pizza salva.' : 'Foto da pizza removida.';
+    },
+    ['settings'],
+  );
+}
+
 /** Foto da faixa da categoria na página inicial (vazio = usa a foto do primeiro produto). */
 export async function saveCategoryPhoto(categoryId: string, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   return runAdminAction(
