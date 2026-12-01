@@ -25,7 +25,7 @@ export function PromoCarousel({ slides }: { slides: { key: string; node: ReactNo
   };
   const onScroll = () => {
     const track = trackRef.current;
-    if (!track || !track.clientWidth) return;
+    if (!track?.clientWidth) return;
     const i = Math.round(track.scrollLeft / track.clientWidth);
     if (i !== index) setIndex(i);
   };
