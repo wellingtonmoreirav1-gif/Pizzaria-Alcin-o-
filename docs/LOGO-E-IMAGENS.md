@@ -64,10 +64,10 @@ Logo depois do topo, uma faixa com a foto grande do lanche à direita e, à esqu
 - Hoje: **X Frango Assado**, que abre o **X-Frango** do cardápio. Vídeo em loop (`public/destaques/x-frango-loop-v2.mp4` e `.webm`, 960×540, ≈1,1 MB, sem som, feito no Google Flow e enviado pelo restaurante em 26/10/2026; tocado para frente e para trás, para o loop não ter corte) com a imagem parada `x-frango-poster.webp` (1º quadro), que aparece na hora e fica no lugar do vídeo para quem pede menos movimento. O vídeo só baixa quando metade dele aparece na tela. Para trocar: mandar o vídeo novo (de preferência 16:9, fundo vermelho escuro).
 - Para trocar o destaque: altere `WEEKLY_FEATURE` em `components/storefront/home-showcase.tsx` (nome, produto e foto) e coloque a nova foto em `public/destaques/`. Use foto horizontal com fundo escuro/vermelho, de preferência 1600 px de largura.
 
-### Catálogos (página inicial)
+### Página inicial (ordem)
 
-- Logo depois do destaque da semana: Pizzas, Lanches, Petiscos da casa e Pratos, cada um com os seus produtos (fotos do Painel → Fotos e logo) separados por tipo, e um atalho para cada catálogo no topo. Bebidas ficam no carrinho.
-- As páginas /pizzas, /lanches, /petiscos e /pratos (pedido passo a passo) continuam no menu do topo.
+- Carrossel de banners → "Bateu a fome?" com busca → atalhos com ícones (Pizzas, Lanches, Petiscos da casa, Pratos, Bebidas, Promoções, Mais vendidos) → Mais vendidos (ou Destaques, enquanto não há pedidos suficientes) → Promoções (quando houver) → Destaque da semana → avaliações → história → Bom saber → WhatsApp.
+- Desde 01/12/2026, a pedido do dono, a página inicial **não repete o cardápio completo** ("O que você quer hoje?"): ele fica em /cardapio e nas páginas /pizzas, /lanches, /petiscos e /pratos (pedido passo a passo).
 
 ### Nossa história (página inicial)
 

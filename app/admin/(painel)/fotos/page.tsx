@@ -77,7 +77,7 @@ export default async function PhotosPage({ searchParams }: PageProps<'/admin/fot
 
       <Card
         title="Fotos das categorias"
-        description="Aparecem nas faixas largas da página inicial (“O que você quer hoje?”). Use foto horizontal, de preferência 1600×600. O lado esquerdo fica mais escuro para o nome aparecer. Sem foto, a faixa usa a foto do primeiro produto da categoria."
+        description="Ficam guardadas para uso futuro: hoje a página inicial usa o carrossel (Gerenciar banners) e os atalhos com ícones. Use foto horizontal, de preferência 1600×600."
       >
         <ul className="grid gap-3 md:grid-cols-2">
           {categories.map((c) => (

@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   await clearClientState(page);
 });
 
-test('página inicial: carrossel, atalhos, destaque da semana e catálogos com os produtos', async ({ page }) => {
+test('página inicial: carrossel, atalhos, destaque da semana e fechamento (sem repetir o cardápio)', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/Pizzaria Alcinão — pizzaria e churrascaria em/i);
   // Cabeçalho com a logo oficial completa (letreiro + personagem).
@@ -30,19 +30,9 @@ test('página inicial: carrossel, atalhos, destaque da semana e catálogos com o
   await expect(page.getByRole('heading', { name: 'Peça agora pelo WhatsApp' })).toBeVisible();
   await expect(page.getByTestId('store-status').first()).toContainText('Aberto');
   await expect(page.getByRole('heading', { name: /Destaque da semana:\s*X Frango Assado/ })).toBeVisible();
-  const cardapio = page.locator('#cardapio');
-  await expect(cardapio.getByRole('heading', { name: 'O que você quer hoje?' })).toBeVisible();
-  const atalhos = cardapio.getByRole('navigation', { name: 'Catálogos' });
-  for (const name of ['Pizzas', 'Lanches', 'Petiscos da casa', 'Pratos']) {
-    await expect(atalhos.getByRole('link', { name, exact: true })).toBeVisible();
-  }
-  const pizzas = page.locator('#catalogo-pizzas');
-  await expect(pizzas.getByRole('heading', { name: 'Pizzas tradicionais' })).toBeVisible();
-  await expect(pizzas.getByTestId('product-card').filter({ hasText: 'Pizza Calabresa' }).first()).toBeVisible();
-  await expect(page.locator('#catalogo-pratos').getByTestId('product-card').filter({ hasText: 'Lasanha de Carne' })).toHaveCount(1);
-  // Bebidas ficam no carrinho e no atalho "Bebidas"; bordas e molhos não se pedem sozinhos.
-  await expect(cardapio).not.toContainText('Bebidas');
-  await expect(cardapio).not.toContainText('Bordas recheadas');
+  // O cardápio completo fica em /cardapio (atalhos e menu): a página inicial não repete os catálogos.
+  await expect(page.getByRole('heading', { name: 'O que você quer hoje?' })).toHaveCount(0);
+  await expect(page.getByTestId('home-catalog')).toHaveCount(0);
   // Fim da página: história → "Bom saber" (entrega, rodízio, fechado às terças) → WhatsApp.
   const fechamento = page.getByRole('region', { name: 'Bom saber' });
   await expect(fechamento).toContainText('Fazemos entrega');
@@ -50,10 +40,13 @@ test('página inicial: carrossel, atalhos, destaque da semana e catálogos com o
   await expect(fechamento).toContainText('A partir de R$ 49,90. Presencial, no restaurante.');
   // O dia de folga vem do horário cadastrado: com todos os dias abertos, não aparece.
   await expect(fechamento).not.toContainText('Fechamos');
-  // O atalho do catálogo desce até as pizzas; o "+" do cartão abre o produto.
-  await atalhos.getByRole('link', { name: 'Pizzas', exact: true }).click();
-  await expect(page).toHaveURL(/#catalogo-pizzas$/);
-  await pizzas.getByRole('button', { name: 'Escolher opções de Pizza Calabresa', exact: true }).click();
+  // O atalho "Pizzas" leva ao pedido passo a passo das pizzas.
+  await atalhosTopo.getByRole('link', { name: 'Pizzas' }).click();
+  await expect(page).toHaveURL(/\/pizzas$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Pizzas' })).toBeVisible();
+  // No cardápio completo, o "+" do cartão abre o produto.
+  await page.goto('/cardapio');
+  await page.getByRole('button', { name: 'Escolher opções de Pizza Calabresa', exact: true }).first().click();
   await expect(page.getByRole('dialog', { name: 'Pizza Calabresa' })).toBeVisible();
 });
 
