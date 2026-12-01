@@ -10,7 +10,7 @@ export function OrderSummary({ order }: { order: OrderView }) {
       <ul className="divide-y divide-line">
         {order.items.map((item) => (
           <li key={item.id} className="flex justify-between gap-4 py-3">
-            <div>
+            <div className="min-w-0 [overflow-wrap:anywhere]">
               <p className="font-semibold">
                 {item.quantity}x {item.productName}
                 {item.variantName ? <span className="font-normal text-muted"> — {item.variantName}</span> : null}
@@ -69,7 +69,7 @@ function Row({ label, value, stacked }: { label: string; value: string; stacked?
   return stacked ? (
     <div>
       <dt className="text-muted">{label}</dt>
-      <dd className="font-medium">{value}</dd>
+      <dd className="font-medium [overflow-wrap:anywhere]">{value}</dd>
     </div>
   ) : (
     <div className="flex justify-between gap-4">

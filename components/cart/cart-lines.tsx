@@ -29,7 +29,7 @@ export function CartLines({ lineErrors, onNavigate, compact }: { lineErrors: Rec
                     ))}
                   </ul>
                 ) : null}
-                {line.notes ? <p className="mt-1 text-xs italic text-muted">Obs.: {line.notes}</p> : null}
+                {line.notes ? <p className="mt-1 text-xs italic text-muted [overflow-wrap:anywhere]">Obs.: {line.notes}</p> : null}
                 {error ? (
                   <p className="mt-2 text-sm font-medium text-danger" role="alert">
                     {error.message}

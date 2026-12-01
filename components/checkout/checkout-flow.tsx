@@ -610,14 +610,14 @@ export function CheckoutFlow({ config, prefill }: { config: CheckoutConfig; pref
                 </div>
                 <div>
                   <dt className="text-muted">Cliente</dt>
-                  <dd className="font-semibold">
+                  <dd className="font-semibold [overflow-wrap:anywhere]">
                     {name} · {normalizeBrazilPhone(phone) ? formatBrazilPhone(normalizeBrazilPhone(phone) ?? '') : phone}
                   </dd>
                 </div>
                 {fulfillment === 'delivery' ? (
                   <div className="sm:col-span-2">
                     <dt className="text-muted">Endereço</dt>
-                    <dd className="font-semibold">
+                    <dd className="font-semibold [overflow-wrap:anywhere]">
                       {address.street}, {address.number}
                       {address.complement ? ` (${address.complement})` : ''} — {address.neighborhood}, {address.city}/{address.state}
                       {address.reference ? <span className="block font-normal text-muted">Referência: {address.reference}</span> : null}
@@ -639,7 +639,7 @@ export function CheckoutFlow({ config, prefill }: { config: CheckoutConfig; pref
                 {notes ? (
                   <div>
                     <dt className="text-muted">Observações</dt>
-                    <dd>{notes}</dd>
+                    <dd className="[overflow-wrap:anywhere]">{notes}</dd>
                   </div>
                 ) : null}
               </dl>
