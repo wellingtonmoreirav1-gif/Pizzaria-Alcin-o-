@@ -12,7 +12,6 @@ export async function StoreStatusPill({ className, showMessage }: { className?: 
   return (
     <span className={cn('inline-flex items-center gap-2 text-xs font-semibold', className)} role="status" data-testid="store-status">
       <span className={cn('relative flex size-2.5')} aria-hidden>
-        {open ? <span className="absolute inline-flex size-full animate-ping rounded-full bg-success-600 opacity-60" /> : null}
         <span className={cn('relative inline-flex size-2.5 rounded-full', open ? 'bg-success-600' : 'bg-brand-600')} />
       </span>
       <span>{open ? (status.closesAtLabel ? `Aberto · ${status.closesAtLabel}` : 'Aberto agora') : status.reason === 'paused' ? 'Pausado' : 'Fechado'}</span>

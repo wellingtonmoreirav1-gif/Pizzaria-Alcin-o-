@@ -238,7 +238,7 @@ function VideoCarousel() {
         </button>
         <div className="flex gap-2" aria-hidden>
           {CAROUSEL_VIDEOS.map((v, i) => (
-            <span key={v.src} className={cn('h-2 rounded-full transition-all', i === active ? 'w-6 bg-gold' : 'w-2 bg-white/30')} />
+            <span key={v.src} className={cn('h-2 rounded-full transition-colors', i === active ? 'w-6 bg-gold' : 'w-2 bg-white/30')} />
           ))}
         </div>
         <button
