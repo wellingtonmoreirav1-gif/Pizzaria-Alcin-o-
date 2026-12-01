@@ -133,7 +133,7 @@ export function CommentBox() {
             </legend>
             <div className="mt-1 flex gap-0.5">
               {[1, 2, 3, 4, 5].map((n) => (
-                <label key={n} className="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-mist">
+                <label key={n} className="relative grid size-11 cursor-pointer place-items-center rounded-full hover:bg-mist">
                   <input type="radio" name="nota" value={n} checked={rating === n} onChange={() => setRating(n)} className="peer sr-only" />
                   <Star className={cn('size-6 peer-focus-visible:outline-2', n <= rating ? 'fill-gold text-gold' : 'text-line')} aria-hidden />
                   <span className="sr-only">
