@@ -255,28 +255,48 @@ export async function getOperationFresh(): Promise<OperationSnapshot> {
   return result.data;
 }
 
+const BANNER_COLUMNS = 'id, title, body, image_url, image_alt, cta_label, cta_href, starts_at, ends_at';
+/** Colunas da migration 20261201000100 (imagem do celular e enquadramento). */
+const BANNER_CAROUSEL_COLUMNS = 'mobile_image_url, image_focus_x, image_focus_y, mobile_focus_x, mobile_focus_y';
+
+type BannerRow = {
+  id: string;
+  title: string | null;
+  body: string | null;
+  image_url: string | null;
+  image_alt: string | null;
+  cta_label: string | null;
+  cta_href: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  mobile_image_url?: string | null;
+  image_focus_x?: number | null;
+  image_focus_y?: number | null;
+  mobile_focus_x?: number | null;
+  mobile_focus_y?: number | null;
+};
+
 export async function getActiveBanners(): Promise<PublicBanner[]> {
   'use cache';
   cacheTag(CACHE_TAGS.banners);
   cacheLife(SHORT);
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await createPublicClient()
-    .from('banners')
-    .select(
-      'id, title, body, image_url, mobile_image_url, image_alt, image_focus_x, image_focus_y, mobile_focus_x, mobile_focus_y, cta_label, cta_href, starts_at, ends_at',
-    )
-    .order('sort_order')
-    .order('created_at');
-  if (error) {
-    cacheLife('seconds');
+  const query = (columns: string) => createPublicClient().from('banners').select(columns).order('sort_order').order('created_at');
+  let { data, error } = await query(`${BANNER_COLUMNS}, ${BANNER_CAROUSEL_COLUMNS}`);
+  // Banco ainda sem a migration do carrossel: lê só as colunas antigas (enquadramento no centro).
+  if (error) ({ data, error } = await query(BANNER_COLUMNS));
+  if (error || !data) {
+    reportError('banners', error);
+    // Como em failure(): no build não encurta o cache (um erro aqui não pode impedir a publicação).
+    if (process.env.NEXT_PHASE !== 'phase-production-build') cacheLife('seconds');
     return [];
   }
-  return data.map((b) => ({
+  return (data as unknown as BannerRow[]).map((b) => ({
     id: b.id,
     title: b.title,
     body: b.body,
     imageUrl: b.image_url,
-    mobileImageUrl: b.mobile_image_url,
+    mobileImageUrl: b.mobile_image_url ?? null,
     imageAlt: b.image_alt,
     focus: { x: clampFocus(b.image_focus_x), y: clampFocus(b.image_focus_y) },
     mobileFocus: { x: clampFocus(b.mobile_focus_x), y: clampFocus(b.mobile_focus_y) },
@@ -294,7 +314,7 @@ export async function getBestSellerIds(): Promise<string[]> {
   if (!isSupabaseConfigured()) return [];
   const { data, error } = await createPublicClient().rpc('public_best_sellers', { p_limit: 8 });
   if (error) {
-    cacheLife('seconds');
+    if (process.env.NEXT_PHASE !== 'phase-production-build') cacheLife('seconds');
     return [];
   }
   return (data as { product_id: string; rank: number }[]).map((r) => r.product_id);
@@ -312,7 +332,7 @@ export async function getApprovedReviews(): Promise<PublicReview[]> {
     .order('created_at', { ascending: false })
     .limit(12);
   if (error) {
-    cacheLife('seconds');
+    if (process.env.NEXT_PHASE !== 'phase-production-build') cacheLife('seconds');
     return [];
   }
   return data.map((r) => ({
