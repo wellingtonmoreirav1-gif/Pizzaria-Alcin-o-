@@ -29,7 +29,8 @@ test('página inicial: capa, todas as categorias (sem o cardápio inteiro), prom
   for (const name of ['Pizzas tradicionais', 'Pizzas especiais', 'Lanches tradicionais', 'Petiscos', 'Pratos da casa', 'Lasanhas']) {
     await expect(categorias.getByRole('link', { name, exact: true })).toBeVisible();
   }
-  await expect(page.getByTestId('product-card')).toHaveCount(0);
+  // Nas categorias não há cartões de produto (a faixa de Promoções, mais abaixo, mostra os produtos em oferta).
+  await expect(cardapio.getByTestId('product-card')).toHaveCount(0);
   // Bebidas ficam no carrinho; bordas e molhos não se pedem sozinhos.
   await expect(cardapio).not.toContainText('Bebidas');
   await expect(cardapio).not.toContainText('Bordas recheadas');
