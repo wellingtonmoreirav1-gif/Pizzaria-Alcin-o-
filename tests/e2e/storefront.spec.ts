@@ -76,6 +76,7 @@ test('tema: o botão alterna entre escuro (padrão) e claro, a escolha fica salv
   await expect(toggle).toHaveAccessibleName('Mudar para o tema escuro');
   // A escolha fica no aparelho e vale já ao abrir a página (sem piscar o tema escuro).
   await page.reload();
+  await page.waitForLoadState('networkidle');
   await expect(html).toHaveAttribute('data-tema', 'claro');
   await expect(page.locator('.theme-dark')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();

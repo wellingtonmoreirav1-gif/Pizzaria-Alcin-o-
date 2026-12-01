@@ -38,7 +38,7 @@ export function BrandLogo({
       <span
         className={cn(
           'text-[0.58rem] font-semibold uppercase tracking-[0.12em] min-[360px]:tracking-[0.22em]',
-          tone === 'dark' ? 'text-muted' : 'text-white/60',
+          tone === 'dark' ? 'text-muted' : 'text-white/90',
         )}
       >
         Pizzaria &amp; Churrascaria
