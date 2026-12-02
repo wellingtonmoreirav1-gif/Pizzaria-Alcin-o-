@@ -15,7 +15,7 @@ export function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
           {reviews.slice(0, 6).map((r) => (
             <li key={r.id} className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-5 ring-1 ring-line">
-              <div className="flex gap-0.5" aria-label={`${r.rating} de 5 estrelas`}>
+              <div className="flex gap-0.5" role="img" aria-label={`${r.rating} de 5 estrelas`}>
                 {Array.from({ length: 5 }, (_, i) => (
                   <Star key={i} className={i < r.rating ? 'size-4 fill-brand-600 text-brand-600' : 'size-4 text-line'} aria-hidden />
                 ))}
