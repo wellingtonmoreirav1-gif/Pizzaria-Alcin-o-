@@ -24,8 +24,6 @@ export default async function HomePage() {
   ]);
   const s = operation.settings;
   const city = `${s.city ?? 'São Bento'} (${s.state ?? 'PB'})`;
-  // Frase própria do painel (Configurações → Chamada principal); a do cadastro inicial não aparece.
-  const tagline = s.heroTitle && s.heroTitle !== 'Seu próximo sabor favorito está aqui.' ? s.heroTitle : null;
 
   // Banners do painel (Gerenciar banners), na ordem escolhida. Sem nenhum no ar, entra o banner da marca.
   const slides: HeroSlide[] = [
@@ -42,7 +40,7 @@ export default async function HomePage() {
       label: `Pizzaria Alcinão em ${city}`,
       href: '/cardapio',
       fallback: true,
-      content: <BrandSlide city={city} tagline={tagline} priority={banners.length === 0} />,
+      content: <BrandSlide priority={banners.length === 0} />,
     },
   ];
 
