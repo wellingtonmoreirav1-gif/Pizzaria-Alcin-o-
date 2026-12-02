@@ -16,9 +16,7 @@ export default async function MenuPage() {
   const [{ data: catalog, error }, bestSellerIds] = await Promise.all([getCatalog(), getBestSellerIds()]);
   return (
     <>
-      <PageHero eyebrow="Alcinão" title="Cardápio">
-        Busque, filtre e monte seu pedido. Os preços são conferidos de novo na finalização.
-      </PageHero>
+      <PageHero title="Cardápio">Busque, filtre e monte seu pedido. Os preços são conferidos de novo na finalização.</PageHero>
       {error ? (
         <div className="mx-auto max-w-3xl px-4 pt-6">
           <Notice tone="warning">{error}</Notice>

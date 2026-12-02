@@ -67,7 +67,8 @@ Desde 02/12/2026 (Issue #36), no lugar do antigo "Destaque da semana", um **feed
 
 ### Página inicial (ordem)
 
-- Carrossel de banners → "Bateu a fome?" com busca → atalhos com ícones (Pizzas, Lanches, Petiscos da casa, Pratos, Bebidas, Promoções, Mais vendidos) → **faixas de categoria de ponta a ponta** → Mais vendidos (ou Destaques, enquanto não há pedidos suficientes) → Promoções (quando houver) → **feed de 3 fotos** → avaliações → história → Bom saber → WhatsApp.
+- Carrossel de banners → "Bateu a fome? Peça agora." com busca → atalhos com ícones (Pizzas, Lanches, Petiscos da casa, Pratos, Bebidas, Promoções, Mais vendidos) → Mais vendidos (ou Destaques, enquanto não há pedidos suficientes) → Promoções (quando houver) → **feed de 3 fotos** → **Escolha pela categoria** (faixas) → avaliações → história → Bom saber → WhatsApp.
+- Desde 02/12/2026 (Issue #37, crítica de design): os produtos vêm logo depois dos atalhos, para o cliente ver pizza e preço na primeira rolagem (antes eram cerca de 2,5 telas no celular). As faixas de categoria foram para baixo do feed, longe dos atalhos, para não repetir as mesmas categorias uma depois da outra.
 - Desde 01/12/2026, a pedido do dono, a página inicial **não repete o cardápio completo** ("O que você quer hoje?"): ele fica em /cardapio e nas páginas /pizzas, /lanches, /petiscos e /pratos (pedido passo a passo).
 
 ### Nossa história (página inicial)
@@ -79,9 +80,10 @@ Logo abaixo dos blocos "Pedir …": linha do tempo que desce com a rolagem — "
 
 ### Fotos das categorias (faixas de ponta a ponta)
 
-- Desde 02/12/2026 (Issue #36), logo abaixo dos atalhos, a página inicial tem **faixas largas de ponta a ponta**, uma por categoria: Pizzas, Calzones, Lanches, Petiscos da casa, Pratos e Bebidas. Cada faixa leva à categoria.
+- Desde 02/12/2026 (Issue #36; posição mudada na Issue #37), depois do feed de fotos, a seção **Escolha pela categoria** tem uma faixa por categoria: Pizzas, Calzones, Lanches, Petiscos da casa, Pratos e Bebidas. Cada faixa leva à categoria.
 - **Foto:** Painel → **Fotos e logo → Fotos das categorias**, tamanho recomendado **1290 × 480 px**. Nos grupos com várias categorias (Pizzas, Lanches, Pratos) vale a foto da primeira que tiver foto, na ordem do cardápio (ex.: **Pizzas tradicionais** para a faixa Pizzas).
-- **Sem foto**, a faixa mostra o nome da categoria sobre o fundo da marca. A foto cobre a faixa inteira (sem esticar); se ela já tiver o nome escrito, fica só o botão "Ver …".
+- **Com foto**, a faixa vai de ponta a ponta, com o nome da categoria e o botão "Ver …" (claro) por cima; no computador a altura para em cerca de 384 px (a foto é recortada pelo centro, sem esticar).
+- **Sem foto**, a categoria aparece como um cartão compacto (nome + quantas opções), em 2 colunas no celular e 3 no computador, para não encher a página de faixas vazias.
 - Código: `components/storefront/category-bands.tsx`.
 
 ### Direção de arte (todo o cardápio)
@@ -89,7 +91,7 @@ Logo abaixo dos blocos "Pedir …": linha do tempo que desce com a rolagem — "
 - Fotografia gastronômica profissional e realista; ingredientes nítidos; queijo derretido natural; massa e borda realistas.
 - Fundo escuro (pedra/carvão fosco) com toques discretos de vermelho e dourado, coerente com a identidade do site (fundo preto, cinza, dourado nos preços, vermelho nas ações).
 - **Paleta de cores (02/12/2026, escolhida pelo dono)** — cada cor tem uma função fixa (tokens em `app/globals.css`):
-  - **Burger `#D83030`** — ações: Pedir agora, botão "+" dos cartões, Adicionar ao carrinho, carrinho, selo de promoção, opção escolhida, atalho Promoções.
+  - **Burger `#D83030`** — só a ação principal de cada tela: Pedir agora, botão "+" dos cartões, Adicionar ao pedido, carrinho, botão do banner do topo; também o selo de promoção e a opção escolhida. **Não** usar vermelho cheio em ações secundárias (Issue #37): "Incluir" das bebidas tem contorno claro com "+" vermelho; as escolhas do passo a passo são vinho (Barbecue) com seta vermelha e ficam vermelhas só quando tocadas; o atalho Promoções é vinho com ícone vermelho; os botões do feed e das faixas de categoria são claros.
   - **Barbecue `#3C1518`** — fundo (versão mais escura `#1C0D0E`) e superfícies: cartões, cabeçalho, barra de baixo, janelas, faixa final do WhatsApp; também o menu do painel.
   - **Chicken `#DE994E`** — preços, palavras em destaque, ícones, estrelas, barrinha do carrossel, foco do teclado, atalho Mais vendidos.
   - **Fish `#F2D7AD`** — textos e títulos (creme no lugar do branco puro); faixa "Bom saber" (creme com texto Barbecue e destaques em Burger); no painel, o fundo creme bem claro.

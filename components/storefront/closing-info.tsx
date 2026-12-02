@@ -55,7 +55,7 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
       : []),
   ];
   return (
-    <section aria-labelledby="fechamento-titulo" className="bg-fish py-16 text-barbecue sm:py-24">
+    <section id="bom-saber" aria-labelledby="fechamento-titulo" className="scroll-mt-24 bg-fish py-16 text-barbecue sm:py-24">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <h2 id="fechamento-titulo" className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
           Bom <span className="italic text-brand-600">saber</span>

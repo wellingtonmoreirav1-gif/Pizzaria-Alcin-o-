@@ -73,7 +73,19 @@ export function HalfPicker({
           title="1 sabor"
           subtitle="Pizza inteira"
         />
-        <Choice pressed={two} onClick={() => setTwo(true)} title="2 sabores" subtitle="Metade/metade" testId="half-two" />
+        <Choice
+          pressed={two}
+          onClick={() => setTwo(true)}
+          title="2 sabores"
+          subtitle={
+            <>
+              Metade/
+              <wbr />
+              metade
+            </>
+          }
+          testId="half-two"
+        />
       </div>
 
       {two && chosen && !choosing ? (
@@ -126,14 +138,26 @@ export function HalfPicker({
   );
 }
 
-function Choice({ pressed, onClick, title, subtitle, testId }: { pressed: boolean; onClick: () => void; title: string; subtitle: string; testId?: string }) {
+function Choice({
+  pressed,
+  onClick,
+  title,
+  subtitle,
+  testId,
+}: {
+  pressed: boolean;
+  onClick: () => void;
+  title: string;
+  subtitle: React.ReactNode;
+  testId?: string;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
       className={cn(
-        'rounded-2xl px-4 py-3 text-left ring-1 transition-colors',
+        'min-w-0 rounded-2xl px-3.5 py-3 text-left ring-1 transition-colors min-[360px]:px-4',
         pressed ? 'bg-brand-600/20 ring-2 ring-brand-500 shadow-[0_10px_24px_-14px_rgb(216_48_48/0.9)]' : 'bg-white/[0.04] ring-white/10 hover:bg-white/[0.07]',
       )}
       data-testid={testId}

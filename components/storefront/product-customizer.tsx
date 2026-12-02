@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Check, Clock, ShoppingBag } from 'lucide-react';
+import { Check, Clock } from 'lucide-react';
 import type { CatalogOptionGroup, CatalogOptionValue, CatalogProduct, CatalogVariant, LineSelection } from '@/types/catalog';
 import { canBeHalved, flavorLimitsFor, flavorPriceFor, isOptionOfferedFor, optionPriceFor, isProductOrderable, priceLine, startingPrice } from '@/lib/pricing';
 import { findBestPromotion } from '@/lib/pricing/promotions';
@@ -9,14 +9,13 @@ import { formatBRL, type Cents } from '@/lib/money';
 import { DRINK_CATEGORY } from '@/lib/catalog/groups';
 import { cn } from '@/lib/utils';
 import { useNow } from '@/lib/use-now';
-import { Button } from '@/components/ui/button';
 import { Badge, Notice } from '@/components/ui/feedback';
-import { QuantityStepper } from '@/components/ui/quantity';
 import { ProductImage } from '@/components/ui/product-image';
 import { useToast } from '@/components/ui/toast';
 import { useCart, type CartLine } from '@/components/cart/cart-context';
 import { PizzaVisual } from './pizza-visual';
 import { HalfPicker } from './half-picker';
+import { OrderFooter } from './order-footer';
 import { useProductDialog } from './product-dialog-context';
 import { DrinkPicker, drinkOptions, useDrinkSelection } from './drink-picker';
 
@@ -182,34 +181,16 @@ export function ProductCustomizer({
   };
 
   const footer = (
-    // Com letra grande o botão desce para a linha de baixo em vez de sair da tela.
-    <div className="flex flex-wrap items-center gap-3">
-      <QuantityStepper value={quantity} onChange={setQuantity} max={product.maxQuantity} />
-      <Button
-        size="lg"
-        className="h-auto min-h-14 min-w-[12rem] flex-1 whitespace-normal rounded-full py-2 pl-6 pr-5 shadow-[0_14px_30px_-12px_rgb(216_48_48/0.95)]"
-        onClick={submit}
-        disabled={!orderable}
-        data-testid="add-to-cart"
-      >
-        <ShoppingBag className="size-5" aria-hidden />
-        {!orderable ? (
-          'Indisponível'
-        ) : editLine ? (
-          'Salvar alterações'
-        ) : (
-          <span>
-            Adicionar<span className="hidden min-[480px]:inline"> ao carrinho</span>
-          </span>
-        )}
-        {result.ok ? (
-          <span className="ml-auto flex items-center gap-3 tabular-nums">
-            <span className="h-6 w-px bg-white/35" aria-hidden />
-            {formatBRL((result.line.lineTotal + drinksTotal) as Cents)}
-          </span>
-        ) : null}
-      </Button>
-    </div>
+    <OrderFooter
+      quantity={quantity}
+      onQuantity={setQuantity}
+      max={product.maxQuantity}
+      total={result.ok ? ((result.line.lineTotal + drinksTotal) as Cents) : null}
+      onSubmit={submit}
+      disabled={!orderable}
+      label={!orderable ? 'Indisponível' : editLine ? 'Salvar alterações' : undefined}
+      testId="add-to-cart"
+    />
   );
 
   return (

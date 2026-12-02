@@ -1,19 +1,17 @@
 'use client';
 
 import type { Catalog, CatalogProduct } from '@/types/catalog';
-import type { PublicBanner } from '@/types/settings';
 import { hasActivePromotion, isProductOrderable } from '@/lib/pricing';
 import { useNow } from '@/lib/use-now';
 import { ProductRail } from './product-rail';
-import { FeedCarousel } from './feed-carousel';
 import { HOME_HIDDEN_CATEGORIES } from '@/lib/catalog/groups';
 
 /**
- * Miolo da página inicial, depois do carrossel e dos atalhos: mais vendidos, promoções e
- * feed de fotos. O cardápio completo fica em /cardapio (atalhos e menu); a história e
- * o fechamento vêm depois (app/(site)/page.tsx).
+ * Produtos da página inicial, logo depois dos atalhos: mais vendidos (ou destaques) e
+ * promoções. O feed de fotos, as faixas de categoria, a história e o fechamento vêm depois
+ * (app/(site)/page.tsx).
  */
-export function HomeShowcase({ catalog, bestSellerIds, feed }: { catalog: Catalog; bestSellerIds: string[]; feed: PublicBanner[] }) {
+export function HomeShowcase({ catalog, bestSellerIds }: { catalog: Catalog; bestSellerIds: string[] }) {
   const now = useNow(catalog.fetchedAt);
   const visible = catalog.products.filter((p) => !HOME_HIDDEN_CATEGORIES.includes(p.categorySlug));
   const promos = visible.filter((p) => isProductOrderable(p, now) && hasActivePromotion(p, now));
@@ -27,7 +25,6 @@ export function HomeShowcase({ catalog, bestSellerIds, feed }: { catalog: Catalo
     <>
       <ProductRail
         id="mais-vendidos"
-        eyebrow={sold.length >= 3 ? 'Os favoritos da galera' : 'Escolhas da casa'}
         title={sold.length >= 3 ? 'Mais vendidos' : 'Destaques'}
         products={best.slice(0, 8)}
         fetchedAt={catalog.fetchedAt}
@@ -44,7 +41,6 @@ export function HomeShowcase({ catalog, bestSellerIds, feed }: { catalog: Catalo
         href="/cardapio?colecao=promocoes"
         highlight
       />
-      <FeedCarousel items={feed} fetchedAt={catalog.fetchedAt} />
     </>
   );
 }

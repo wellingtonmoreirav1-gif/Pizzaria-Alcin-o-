@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { ImageIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
@@ -12,6 +13,7 @@ export function ProductImage({
   sizes = '(max-width: 640px) 50vw, 25vw',
   priority,
   className,
+  notice = 'label',
 }: {
   src: string | null;
   alt: string | null;
@@ -19,6 +21,8 @@ export function ProductImage({
   sizes?: string;
   priority?: boolean;
   className?: string;
+  /** Aviso de imagem ilustrativa: texto (janela do produto) ou só um ícone (cartões da lista). */
+  notice?: 'label' | 'icon';
 }) {
   return (
     <div className={cn('relative aspect-[4/3] overflow-hidden bg-ink-900', className)}>
@@ -34,14 +38,25 @@ export function ProductImage({
           className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
       ) : null}
-      {/* Ilustração provisória: o aviso fica legível aqui, não escrito dentro do desenho. */}
+      {/* Ilustração provisória: o aviso fica legível aqui, não escrito dentro do desenho. O texto
+          alternativo da foto já diz que é ilustrativa; nos cartões basta um ícone discreto. */}
       {src?.startsWith('/images/products/') ? (
-        <span
-          aria-hidden
-          className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-black/65 px-2.5 py-1 text-[0.7rem] font-semibold leading-none text-white/90 backdrop-blur-sm"
-        >
-          Imagem ilustrativa
-        </span>
+        notice === 'icon' ? (
+          <span
+            aria-hidden
+            title="Imagem ilustrativa"
+            className="pointer-events-none absolute bottom-2 left-2 grid size-6 place-items-center rounded-full bg-black/55 text-white/85 backdrop-blur-sm"
+          >
+            <ImageIcon className="size-3.5" />
+          </span>
+        ) : (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[0.7rem] font-semibold leading-none text-white/90 backdrop-blur-sm"
+          >
+            Imagem ilustrativa
+          </span>
+        )
       ) : null}
       {src ? null : (
         <div className="grain absolute inset-0 grid place-items-center" role="img" aria-label={`Foto de ${name} em breve`}>

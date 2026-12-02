@@ -49,7 +49,7 @@ const FALLBACK: FeedItem[] = [
   },
   {
     id: 'churrasco',
-    href: null,
+    href: '/#bom-saber',
     slide: {
       title: 'Churrasco na brasa',
       body: 'Rodízio presencial, no restaurante.',
@@ -58,7 +58,7 @@ const FALLBACK: FeedItem[] = [
       imageAlt: 'Espetos de churrasco assando na churrasqueira do restaurante',
       focus: { x: 50, y: 45 },
       mobileFocus: { x: 50, y: 45 },
-      ctaLabel: null,
+      ctaLabel: 'Saiba mais',
     },
   },
 ];
@@ -100,7 +100,6 @@ export function FeedCarousel({ items, fetchedAt }: { items: PublicBanner[]; fetc
   return (
     <section aria-labelledby="feed-titulo" className="pt-12 sm:pt-16" data-testid="feed">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Direto da cozinha</p>
         <h2 id="feed-titulo" className="font-display text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl">
           Do forno e da brasa
         </h2>
@@ -113,7 +112,7 @@ export function FeedCarousel({ items, fetchedAt }: { items: PublicBanner[]; fetc
         {feed.map((item, i) => {
           const card = (
             <div className="aspect-[4/5] overflow-hidden rounded-[1.6rem] ring-1 ring-white/8 shadow-[0_24px_50px_-28px_rgb(0_0_0/0.95)]">
-              <BannerSlide banner={item.slide} mode="mobile" />
+              <BannerSlide banner={item.slide} mode="mobile" ctaTone="light" />
             </div>
           );
           return (

@@ -8,6 +8,7 @@ import { BrandSlide } from '@/components/storefront/brand-slide';
 import { CategoryShortcuts } from '@/components/storefront/category-shortcuts';
 import { CategoryBands } from '@/components/storefront/category-bands';
 import { HomeShowcase } from '@/components/storefront/home-showcase';
+import { FeedCarousel } from '@/components/storefront/feed-carousel';
 import { ReviewsSection } from '@/components/storefront/info-sections';
 import { StoryTimeline } from '@/components/storefront/story-timeline';
 import { ClosingInfo } from '@/components/storefront/closing-info';
@@ -56,28 +57,24 @@ export default async function HomePage() {
         <HeroCarousel slides={slides} fetchedAt={catalog.fetchedAt} />
       </div>
 
-      <section aria-label="Comece seu pedido" className="mx-auto max-w-7xl px-4 pt-7 sm:px-6 sm:pt-10">
-        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-white/60">Bateu a fome?</p>
-            <p className="font-display text-[2rem] font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
-              Peça agora, <span className="text-gold">sem complicação.</span>
-            </p>
-          </div>
+      {/* Logo abaixo do banner: busca e atalhos, compactos, para o primeiro produto chegar cedo. */}
+      <section aria-label="Comece seu pedido" className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-8">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-6">
+          <p className="font-display text-[1.45rem] font-extrabold leading-tight tracking-tight sm:text-4xl">
+            Bateu a fome? <span className="text-gold">Peça agora.</span>
+          </p>
           <Link
             href="/cardapio?buscar=1"
-            className="glass flex h-14 w-full items-center gap-3 rounded-2xl px-4 text-left text-[0.95rem] text-white/55 transition-colors duration-150 hover:text-white/80 md:w-[26rem]"
+            className="glass flex h-12 w-full items-center gap-3 rounded-2xl px-4 text-left text-[0.95rem] text-white/65 transition-colors duration-150 hover:text-white/85 md:h-14 md:w-[26rem]"
           >
             <Search className="size-5 text-white/70" aria-hidden />
             Buscar pizza, lanche, prato…
           </Link>
         </div>
-        <div className="mt-6">
+        <div className="mt-4 sm:mt-6">
           <CategoryShortcuts />
         </div>
       </section>
-      {/* Faixas de ponta a ponta com a foto de cada categoria (Painel → Fotos e logo). */}
-      <CategoryBands categories={catalog.categories} products={catalog.products} />
 
       {error ? (
         <div className="mx-auto max-w-3xl px-4 pt-8">
@@ -91,7 +88,13 @@ export default async function HomePage() {
           <EmptyState title="Cardápio em preparação">O cardápio completo será publicado em breve.</EmptyState>
         </div>
       ) : (
-        <HomeShowcase catalog={catalog} bestSellerIds={bestSellerIds} feed={feedBanners} />
+        <>
+          {/* Produtos primeiro; depois o feed de fotos e as faixas de categoria (vitrine). */}
+          <HomeShowcase catalog={catalog} bestSellerIds={bestSellerIds} />
+          <FeedCarousel items={feedBanners} fetchedAt={catalog.fetchedAt} />
+          {/* Faixas de ponta a ponta com a foto de cada categoria (Painel → Fotos e logo). */}
+          <CategoryBands categories={catalog.categories} products={catalog.products} />
+        </>
       )}
       <ReviewsSection reviews={reviews} />
       {/* Fim da página: história → o que é bom saber → WhatsApp. */}

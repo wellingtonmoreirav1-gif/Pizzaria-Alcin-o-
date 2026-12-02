@@ -9,7 +9,6 @@ export function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
   return (
     <section aria-labelledby="avaliacoes" className="py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Quem pediu, contou</p>
         <h2 id="avaliacoes" className="font-display text-3xl font-semibold sm:text-4xl">
           Avaliações de clientes
         </h2>

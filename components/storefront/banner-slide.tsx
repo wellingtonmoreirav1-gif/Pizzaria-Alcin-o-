@@ -27,10 +27,13 @@ export function BannerSlide({
   banner,
   mode = 'auto',
   priority = false,
+  ctaTone = 'brand',
 }: {
   banner: BannerSlideData;
   mode?: 'auto' | 'desktop' | 'mobile';
   priority?: boolean;
+  /** Botão vermelho (carrossel do topo) ou claro (feed: 3 fotos lado a lado não disputam com o "+" dos produtos). */
+  ctaTone?: 'brand' | 'light';
 }) {
   const alt = bannerAlt(banner);
   const mobileSrc = mobileImageOf(banner);
@@ -110,7 +113,14 @@ export function BannerSlide({
             ) : null}
             {banner.body ? <p className="max-w-[34ch] text-[0.95rem] leading-snug text-white/85 @[42rem]:text-lg">{banner.body}</p> : null}
             {banner.ctaLabel ? (
-              <span className="mt-1 inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-6 text-[0.95rem] font-bold text-white shadow-[0_12px_28px_-10px_rgb(216_48_48/0.9)] transition-colors duration-150 group-hover/slide:bg-brand-700">
+              <span
+                className={cn(
+                  'mt-1 inline-flex h-12 items-center gap-2 rounded-full px-6 text-[0.95rem] font-bold transition-colors duration-150',
+                  ctaTone === 'light'
+                    ? 'bg-white text-barbecue group-hover/slide:bg-fish'
+                    : 'bg-brand-600 text-white shadow-[0_12px_28px_-10px_rgb(216_48_48/0.9)] group-hover/slide:bg-brand-700',
+                )}
+              >
                 {banner.ctaLabel}
                 <ArrowRight className="size-4" aria-hidden />
               </span>

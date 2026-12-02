@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   await clearClientState(page);
 });
 
-test('página inicial: carrossel, atalhos, destaque da semana e fechamento (sem repetir o cardápio)', async ({ page }) => {
+test('página inicial: carrossel, atalhos, produtos cedo, feed, categorias e fechamento', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/Pizzaria Alcinão — pizzaria e churrascaria em/i);
   // Cabeçalho com a logo oficial completa (letreiro + personagem).
@@ -29,10 +29,15 @@ test('página inicial: carrossel, atalhos, destaque da semana e fechamento (sem 
   await expect(appNav.getByRole('button', { name: /Abrir carrinho/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Peça agora pelo WhatsApp' })).toBeVisible();
   await expect(page.getByTestId('store-status').first()).toContainText('Aberto');
-  // Faixas de ponta a ponta por categoria, logo abaixo dos atalhos (foto do painel ou nome da categoria).
+  // Produto cedo: os destaques vêm logo depois dos atalhos, antes do feed e das faixas de categoria.
+  const destaques = page.locator('#mais-vendidos');
+  await expect(destaques.getByTestId('product-card').first()).toBeVisible();
+  // Faixas por categoria (foto do painel; sem foto, cartão compacto com o nome e quantas opções).
   const faixas = page.getByTestId('category-bands');
-  await expect(faixas.getByRole('link', { name: 'Ver pizzas' })).toHaveAttribute('href', '/pizzas');
-  await expect(faixas.getByRole('link', { name: 'Ver bebidas' })).toHaveAttribute('href', '/cardapio?categoria=bebidas');
+  await expect(faixas.getByRole('link', { name: /^Pizzas/ })).toHaveAttribute('href', '/pizzas');
+  await expect(faixas.getByRole('link', { name: /^Bebidas/ })).toHaveAttribute('href', '/cardapio?categoria=bebidas');
+  const ordem = await Promise.all([destaques, page.getByTestId('feed'), faixas].map(async (l) => (await l.boundingBox())?.y ?? 0));
+  expect(ordem).toEqual([...ordem].sort((a, b) => a - b));
   // Feed de 3 fotos no lugar do antigo "Destaque da semana" (sem fotos no painel, as fotos da casa).
   const feed = page.getByTestId('feed');
   await expect(feed.getByRole('listitem')).toHaveCount(3);

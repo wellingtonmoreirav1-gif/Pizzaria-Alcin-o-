@@ -71,7 +71,7 @@ export function DrinkPicker({
         {options.map((o) => {
           const qty = picked[o.key] ?? 0;
           return (
-            <li key={o.key} className={cn('flex items-center gap-3 px-3 py-2.5', qty > 0 && 'bg-brand-600/10')}>
+            <li key={o.key} className={cn('flex items-center gap-3 px-3 py-2.5', qty > 0 && 'bg-gold/10')}>
               <div className="relative size-11 shrink-0 overflow-hidden rounded-xl bg-ink-900">
                 {o.product.imageUrl ? (
                   <Image src={o.product.imageUrl} alt="" fill sizes="44px" unoptimized={o.product.imageUrl.endsWith('.svg')} className="object-cover" />
@@ -107,10 +107,11 @@ export function DrinkPicker({
                 <button
                   type="button"
                   onClick={() => onChange(o.key, 1)}
-                  className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-brand-600 px-4 text-sm font-bold text-white transition-colors duration-150 hover:bg-brand-700"
+                  // Ação secundária: contorno calmo, para o vermelho cheio ficar só no "Adicionar ao pedido".
+                  className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-white/6 px-4 text-sm font-bold text-white ring-1 ring-white/20 transition-colors duration-150 hover:bg-white/12 hover:ring-white/35"
                   aria-label={`Incluir ${o.label}`}
                 >
-                  <Plus className="size-4" aria-hidden /> Incluir
+                  <Plus className="size-4 text-brand-500" aria-hidden /> Incluir
                 </button>
               )}
             </li>

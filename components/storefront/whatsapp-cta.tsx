@@ -12,8 +12,7 @@ export function WhatsAppCta({ settings }: { settings: SiteSettings }) {
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 md:flex-row md:items-center md:justify-between md:py-14">
         <div className="max-w-xl">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Pedido rápido</p>
-          <h2 id="cta-whatsapp-titulo" className="mt-1 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+          <h2 id="cta-whatsapp-titulo" className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
             Peça agora pelo <span className="italic text-gold">WhatsApp</span>
           </h2>
           <p className="mt-2 text-white/85">Monte seu pedido no site e envie para a equipe em poucos toques. Ficou com alguma dúvida? Chame a gente.</p>

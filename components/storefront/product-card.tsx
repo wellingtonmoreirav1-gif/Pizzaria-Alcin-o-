@@ -55,7 +55,7 @@ export function ProductCard({
       data-testid="product-card"
     >
       <div className="relative">
-        <ProductImage src={product.imageUrl} alt={product.imageAlt} name={product.name} priority={priority} className="rounded-[1.2rem]" />
+        <ProductImage src={product.imageUrl} alt={product.imageAlt} name={product.name} priority={priority} notice="icon" className="rounded-[1.2rem]" />
         <div className="absolute left-2 top-2 flex max-w-[calc(100%-3.5rem)] flex-wrap gap-1 [&>span]:whitespace-nowrap [&>span]:px-2 [&>span]:text-[0.7rem]">
           {reason === 'soldout' ? <Badge tone="dark">Esgotado</Badge> : null}
           {reason === 'period' ? <Badge tone="dark">Fora do período</Badge> : null}
