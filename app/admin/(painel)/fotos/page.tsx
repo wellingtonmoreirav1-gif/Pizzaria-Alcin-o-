@@ -77,7 +77,7 @@ export default async function PhotosPage({ searchParams }: PageProps<'/admin/fot
 
       <Card
         title="Fotos das categorias"
-        description="Ficam guardadas para uso futuro: hoje a página inicial usa o carrossel (Gerenciar banners) e os atalhos com ícones. Use foto horizontal, de preferência 1600×600."
+        description="Aparecem nas faixas largas, de ponta a ponta, da página inicial (logo abaixo dos atalhos). Tamanho recomendado: 1290 × 480 px. Em Pizzas, Lanches e Pratos vale a foto da primeira categoria do grupo que tiver foto (ex.: Pizzas tradicionais). Sem foto, a faixa mostra o nome da categoria."
       >
         <ul className="grid gap-3 md:grid-cols-2">
           {categories.map((c) => (

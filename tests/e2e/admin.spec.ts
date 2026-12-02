@@ -94,7 +94,7 @@ test('gerente cadastra produto, publica, vê no site e marca como esgotado', asy
   await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
   await page.goto('/admin/cardapio/novo');
   await page.getByLabel('Nome').fill('Suco Teste E2E');
-  // Petiscos: bebidas não aparecem no cardápio (são oferecidas no carrinho).
+  // Petiscos: categoria qualquer do cardápio.
   await page.getByLabel('Categoria').selectOption({ label: 'Petiscos' });
   await page.getByLabel('Preço (R$)').fill('8,50');
   await page.getByLabel('Descrição curta').fill('Suco criado pelo teste automatizado.');

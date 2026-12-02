@@ -1,29 +1,20 @@
 'use client';
 
 import type { Catalog, CatalogProduct } from '@/types/catalog';
+import type { PublicBanner } from '@/types/settings';
 import { hasActivePromotion, isProductOrderable } from '@/lib/pricing';
 import { useNow } from '@/lib/use-now';
 import { ProductRail } from './product-rail';
-import { WeeklyFeature, type WeeklyFeatureConfig } from './weekly-feature';
+import { FeedCarousel } from './feed-carousel';
 import { HOME_HIDDEN_CATEGORIES } from '@/lib/catalog/groups';
-
-/** Destaque da semana (troque aqui o lanche, o nome e a foto em public/destaques/). */
-const WEEKLY_FEATURE: WeeklyFeatureConfig = {
-  title: 'X Frango Assado',
-  productSlug: 'x-frango',
-  image: '/destaques/x-frango-poster.webp',
-  video: { mp4: '/destaques/x-frango-loop-v2.mp4', webm: '/destaques/x-frango-loop-v2.webm' },
-  imageAlt: 'Lanche de frango grelhado com queijo derretido, alface, tomate e cebola roxa no pão com gergelim',
-};
 
 /**
  * Miolo da página inicial, depois do carrossel e dos atalhos: mais vendidos, promoções e
- * destaque da semana. O cardápio completo fica em /cardapio (atalhos e menu); a história e
+ * feed de fotos. O cardápio completo fica em /cardapio (atalhos e menu); a história e
  * o fechamento vêm depois (app/(site)/page.tsx).
  */
-export function HomeShowcase({ catalog, bestSellerIds }: { catalog: Catalog; bestSellerIds: string[] }) {
+export function HomeShowcase({ catalog, bestSellerIds, feed }: { catalog: Catalog; bestSellerIds: string[]; feed: PublicBanner[] }) {
   const now = useNow(catalog.fetchedAt);
-  const weeklyProduct = catalog.products.find((p) => p.slug === WEEKLY_FEATURE.productSlug);
   const visible = catalog.products.filter((p) => !HOME_HIDDEN_CATEGORIES.includes(p.categorySlug));
   const promos = visible.filter((p) => isProductOrderable(p, now) && hasActivePromotion(p, now));
   // Mais vendidos de verdade (pedidos registrados); sem pedidos suficientes, os destaques do painel.
@@ -53,7 +44,7 @@ export function HomeShowcase({ catalog, bestSellerIds }: { catalog: Catalog; bes
         href="/cardapio?colecao=promocoes"
         highlight
       />
-      <WeeklyFeature config={WEEKLY_FEATURE} product={weeklyProduct} fetchedAt={catalog.fetchedAt} />
+      <FeedCarousel items={feed} fetchedAt={catalog.fetchedAt} />
     </>
   );
 }

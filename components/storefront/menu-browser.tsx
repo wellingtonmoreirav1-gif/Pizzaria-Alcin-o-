@@ -9,7 +9,6 @@ import { normalizeSearch, cn } from '@/lib/utils';
 import { useNow } from '@/lib/use-now';
 import { EmptyState } from '@/components/ui/feedback';
 import { ProductCard } from './product-card';
-import { DRINK_CATEGORY, MENU_HIDDEN_CATEGORIES } from '@/lib/catalog/groups';
 import { OptionInfoSection } from './option-info-section';
 
 type Collection = 'promocoes' | 'mais-vendidos' | null;
@@ -55,25 +54,15 @@ export function MenuBrowser({
   }
 
   const groupsById = new Map(catalog.sharedGroups.map((g) => [g.id, g]));
-  // Bebidas ficam fora do cardápio, exceto quando pedidas pelo atalho "Bebidas" (?categoria=bebidas).
-  const showDrinks = category === DRINK_CATEGORY;
-  const hidden = showDrinks ? MENU_HIDDEN_CATEGORIES.filter((h) => h !== DRINK_CATEGORY) : MENU_HIDDEN_CATEGORIES;
+  // Bebidas entram no cardápio como qualquer categoria (pedido do dono, 02/12/2026).
   const categories = catalog.categories.filter((c) =>
-    (scope && !scope.includes(c.slug)) || hidden.includes(c.slug)
+    scope && !scope.includes(c.slug)
       ? false
       : c.sectionType === 'options'
         ? Boolean(c.sharedGroupId && groupsById.get(c.sharedGroupId)?.values.length)
         : catalog.products.some((p) => p.categoryId === c.id),
   );
-  const scopedProducts = useMemo(
-    () =>
-      catalog.products.filter(
-        (p) =>
-          (showDrinks || !MENU_HIDDEN_CATEGORIES.includes(p.categorySlug)) &&
-          (!scope || scope.includes(p.categorySlug) || (showDrinks && p.categorySlug === DRINK_CATEGORY)),
-      ),
-    [catalog.products, scope, showDrinks],
-  );
+  const scopedProducts = useMemo(() => catalog.products.filter((p) => !scope || scope.includes(p.categorySlug)), [catalog.products, scope]);
   const hasPromos = scopedProducts.some((p) => hasActivePromotion(p, now));
   const tags = [...new Set(scopedProducts.flatMap((p) => p.tags))].sort();
   // Mais vendidos de verdade; sem pedidos suficientes ainda, os destaques escolhidos no painel (igual à página inicial).

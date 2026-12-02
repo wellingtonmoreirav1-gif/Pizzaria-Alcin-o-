@@ -77,7 +77,7 @@ export function HalfPicker({
       </div>
 
       {two && chosen && !choosing ? (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-mist px-4 py-3" data-testid="half-chosen">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-600/15 px-4 py-3 ring-1 ring-brand-500/40" data-testid="half-chosen">
           <p className="font-semibold">
             ½ {flavorName(product.name)} + ½ {flavorName(chosen.name)}
           </p>
@@ -106,8 +106,8 @@ export function HalfPicker({
                       }}
                       aria-pressed={value === p.id}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-line transition-colors hover:ring-gold',
-                        value === p.id && 'ring-2 ring-gold',
+                        'flex w-full items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3 text-left ring-1 ring-white/10 transition-colors hover:bg-white/[0.07]',
+                        value === p.id && 'bg-brand-600/20 ring-2 ring-brand-500',
                       )}
                       data-testid="half-option"
                     >
@@ -132,7 +132,10 @@ function Choice({ pressed, onClick, title, subtitle, testId }: { pressed: boolea
       type="button"
       onClick={onClick}
       aria-pressed={pressed}
-      className={cn('rounded-2xl px-4 py-3 text-left ring-1 transition-colors', pressed ? 'bg-mist ring-2 ring-gold' : 'bg-surface ring-line hover:ring-gold')}
+      className={cn(
+        'rounded-2xl px-4 py-3 text-left ring-1 transition-colors',
+        pressed ? 'bg-brand-600/20 ring-2 ring-brand-500 shadow-[0_10px_24px_-14px_rgb(216_48_48/0.9)]' : 'bg-white/[0.04] ring-white/10 hover:bg-white/[0.07]',
+      )}
       data-testid={testId}
     >
       <span className="block text-lg font-bold">{title}</span>

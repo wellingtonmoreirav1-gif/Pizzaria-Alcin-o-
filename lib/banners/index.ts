@@ -14,6 +14,17 @@ export const BANNER_MAX_SIDE = 1920;
 
 export const BANNER_LIMITS = { title: 80, body: 200, ctaLabel: 30, imageAlt: 200 } as const;
 
+/** Onde o banner aparece: carrossel do topo ou feed de fotos (no lugar do "Destaque da semana"). */
+export const BANNER_PLACEMENTS = ['carrossel', 'feed'] as const;
+export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
+/** O feed mostra no máximo 3 fotos (as primeiras no ar, na ordem do painel). */
+export const FEED_LIMIT = 3;
+
+/** Local válido; qualquer outro valor (ou banco sem a coluna) vale como carrossel. */
+export function toPlacement(value: unknown): BannerPlacement {
+  return value === 'feed' ? 'feed' : 'carrossel';
+}
+
 export interface BannerFocus {
   x: number;
   y: number;
@@ -23,6 +34,7 @@ export const CENTER_FOCUS: BannerFocus = { x: 50, y: 50 };
 
 /** Valores do formulário do painel (Gerenciar banners → novo/editar). */
 export interface BannerFormValues {
+  placement: BannerPlacement;
   title: string;
   body: string;
   imageUrl: string;
@@ -38,6 +50,7 @@ export interface BannerFormValues {
 }
 
 export const EMPTY_BANNER: BannerFormValues = {
+  placement: 'carrossel',
   title: '',
   body: '',
   imageUrl: '',

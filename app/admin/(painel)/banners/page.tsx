@@ -4,7 +4,17 @@ import { connection } from 'next/server';
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Monitor, Pencil, Smartphone } from 'lucide-react';
 import { requireStaff, PERMISSIONS } from '@/lib/auth/session';
 import { createSessionClient } from '@/lib/supabase/server';
-import { BANNER_SIZES, EMPTY_BANNER, clampFocus, focusToObjectPosition, isBannerLive, type BannerFormValues } from '@/lib/banners';
+import {
+  BANNER_SIZES,
+  EMPTY_BANNER,
+  FEED_LIMIT,
+  clampFocus,
+  focusToObjectPosition,
+  isBannerLive,
+  toPlacement,
+  type BannerFormValues,
+  type BannerPlacement,
+} from '@/lib/banners';
 import { PageHeader, toLocalInput } from '@/components/admin/fields';
 import { ActionForm } from '@/components/admin/action-form';
 import { BannerEditor } from '@/components/admin/banners/banner-editor';
@@ -31,10 +41,13 @@ type Banner = {
   ends_at: string | null;
   is_active: boolean;
   sort_order: number;
+  /** Ausente enquanto o banco não recebe a migration de 01/12/2026. */
+  placement?: string | null;
 };
 
 function toForm(b: Banner): BannerFormValues {
   return {
+    placement: toPlacement(b.placement),
     title: b.title ?? '',
     body: b.body ?? '',
     imageUrl: b.image_url ?? '',
@@ -81,6 +94,7 @@ function SizeGuide() {
           </div>
           <figcaption className="text-sm">
             <strong>Celular</strong>: {BANNER_SIZES.mobile.width} × {BANNER_SIZES.mobile.height} px <span className="text-muted">(opcional)</span>
+            <span className="block text-muted">Fotos do feed: mesmo tamanho.</span>
           </figcaption>
         </figure>
         <ul className="min-w-60 flex-1 list-disc space-y-1 pl-5 text-sm text-muted">
@@ -126,7 +140,7 @@ export default async function BannersPage({ searchParams }: PageProps<'/admin/ba
         <BannerEditor
           key={editing?.id ?? 'novo'}
           action={saveBanner.bind(null, editing?.id ?? null)}
-          initial={editing ? toForm(editing) : EMPTY_BANNER}
+          initial={editing ? toForm(editing) : { ...EMPTY_BANNER, placement: params.local === 'feed' ? 'feed' : 'carrossel' }}
           products={products}
           isNew={!editing}
         />
@@ -138,11 +152,16 @@ export default async function BannersPage({ searchParams }: PageProps<'/admin/ba
     <div className="space-y-5">
       <PageHeader
         title="Gerenciar banners"
-        description={`Imagens do carrossel no topo da página inicial, na ordem abaixo. ${liveCount} no ar agora. Sem nenhum banner no ar, o site mostra o banner da marca.`}
+        description={`Carrossel do topo e feed de fotos da página inicial, na ordem abaixo. ${liveCount} no ar agora.`}
         actions={
-          <ButtonLink href="/admin/banners?novo=1">
-            <ImagePlus className="size-4" aria-hidden /> Novo banner
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/admin/banners?novo=1&local=feed" variant="outline">
+              <ImagePlus className="size-4" aria-hidden /> Nova foto do feed
+            </ButtonLink>
+            <ButtonLink href="/admin/banners?novo=1">
+              <ImagePlus className="size-4" aria-hidden /> Novo banner
+            </ButtonLink>
+          </div>
         }
       />
       <SizeGuide />
@@ -154,119 +173,150 @@ export default async function BannersPage({ searchParams }: PageProps<'/admin/ba
       {banners.length === 0 && !error ? (
         <EmptyState title="Nenhum banner cadastrado">Clique em “Novo banner” para colocar a primeira promoção no carrossel da página inicial.</EmptyState>
       ) : (
-        <ol className="space-y-3" aria-label="Banners na ordem do carrossel">
-          {banners.map((b, i) => {
-            const status = statusOf(b, now);
-            const name = b.title ?? b.image_alt ?? 'Banner sem título';
-            return (
-              <li
-                key={b.id}
-                className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-card)] sm:flex-row sm:items-center"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink-900 text-sm font-bold text-white">
-                    <span className="sr-only">Posição </span>
-                    {i + 1}
-                  </span>
-                  <div className="relative aspect-[1920/700] w-44 shrink-0 overflow-hidden rounded-xl bg-ink-900 sm:w-56">
-                    {b.image_url ? (
-                      // biome-ignore lint/performance/noImgElement: miniatura pequena da lista, com o recorte escolhido
-                      <img
-                        src={b.image_url}
-                        alt=""
-                        className="size-full object-cover"
-                        style={{ objectPosition: focusToObjectPosition({ x: clampFocus(b.image_focus_x), y: clampFocus(b.image_focus_y) }) }}
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span className="grid size-full place-items-center px-2 text-center text-xs text-white/70">Sem imagem</span>
-                    )}
-                    {b.mobile_image_url ? (
-                      <span className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
-                        <Smartphone className="size-3" aria-hidden /> celular
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-semibold">{name}</p>
-                    <Badge tone={status.tone}>{status.label}</Badge>
-                  </div>
-                  {b.body ? <p className="line-clamp-1 text-sm text-muted">{b.body}</p> : null}
-                  <p className="text-xs text-muted">
-                    {b.cta_href ? (
-                      <>
-                        Leva para <code className="rounded bg-mist px-1">{b.cta_href}</code>
-                      </>
-                    ) : (
-                      'Sem link'
-                    )}
-                    {b.ends_at ? ` · até ${fmt(b.ends_at)}` : ''}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <ActionForm
-                    action={moveBanner.bind(null, b.id, -1)}
-                    submitLabel={
-                      <>
-                        <ArrowUp className="size-4" aria-hidden />
-                        <span className="sr-only">Subir {name}</span>
-                      </>
-                    }
-                    size="sm"
-                    variant="outline"
-                    inline
-                  />
-                  <ActionForm
-                    action={moveBanner.bind(null, b.id, 1)}
-                    submitLabel={
-                      <>
-                        <ArrowDown className="size-4" aria-hidden />
-                        <span className="sr-only">Descer {name}</span>
-                      </>
-                    }
-                    size="sm"
-                    variant="outline"
-                    inline
-                  />
-                  <ActionForm
-                    action={setBannerActive.bind(null, b.id, !b.is_active)}
-                    submitLabel={
-                      b.is_active ? (
-                        <>
-                          <EyeOff className="size-4" aria-hidden /> Desativar
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="size-4" aria-hidden /> Ativar
-                        </>
-                      )
-                    }
-                    size="sm"
-                    variant="outline"
-                    inline
-                  />
-                  <Link
-                    href={`/admin/banners?editar=${b.id}`}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-ink-900 px-3 text-sm font-semibold text-white hover:bg-ink-800"
-                  >
-                    <Pencil className="size-4" aria-hidden /> Editar
-                  </Link>
-                  <ActionForm
-                    action={deleteBanner.bind(null, b.id)}
-                    submitLabel="Excluir"
-                    size="sm"
-                    variant="ghost"
-                    confirm="Excluir este banner? A imagem sai do carrossel."
-                    inline
-                  />
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        (['carrossel', 'feed'] as const).map((place) => {
+          const list = banners.filter((b) => toPlacement(b.placement) === place);
+          return (
+            <section key={place} aria-labelledby={`lista-${place}`} className="space-y-3">
+              <h2 id={`lista-${place}`} className="flex flex-wrap items-baseline gap-x-2 font-display text-xl font-bold">
+                {PLACE_LABEL[place].title}
+                <span className="text-sm font-normal text-muted">{PLACE_LABEL[place].hint}</span>
+              </h2>
+              {list.length ? (
+                <BannerList banners={list} now={now} label={`${PLACE_LABEL[place].title}, na ordem do site`} />
+              ) : (
+                <p className="rounded-2xl border border-dashed border-line bg-white px-4 py-5 text-sm text-muted">{PLACE_LABEL[place].empty}</p>
+              )}
+            </section>
+          );
+        })
       )}
     </div>
+  );
+}
+
+const PLACE_LABEL: Record<BannerPlacement, { title: string; hint: string; empty: string }> = {
+  carrossel: {
+    title: 'Carrossel do topo',
+    hint: 'Imagens grandes no topo da página inicial.',
+    empty: 'Nenhum banner no carrossel: o site mostra o banner da marca.',
+  },
+  feed: {
+    title: 'Feed de fotos',
+    hint: `As ${FEED_LIMIT} primeiras no ar aparecem no lugar do antigo "Destaque da semana".`,
+    empty: 'Nenhuma foto no feed: o site mostra fotos da casa (X Frango, pratos e churrasco).',
+  },
+};
+
+function BannerList({ banners, now, label }: { banners: Banner[]; now: Date; label: string }) {
+  return (
+    <ol className="space-y-3" aria-label={label}>
+      {banners.map((b, i) => {
+        const status = statusOf(b, now);
+        const name = b.title ?? b.image_alt ?? 'Banner sem título';
+        return (
+          <li key={b.id} className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-3 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink-900 text-sm font-bold text-white">
+                <span className="sr-only">Posição </span>
+                {i + 1}
+              </span>
+              <div className="relative aspect-[1920/700] w-44 shrink-0 overflow-hidden rounded-xl bg-ink-900 sm:w-56">
+                {b.image_url ? (
+                  // biome-ignore lint/performance/noImgElement: miniatura pequena da lista, com o recorte escolhido
+                  <img
+                    src={b.image_url}
+                    alt=""
+                    className="size-full object-cover"
+                    style={{ objectPosition: focusToObjectPosition({ x: clampFocus(b.image_focus_x), y: clampFocus(b.image_focus_y) }) }}
+                    loading="lazy"
+                  />
+                ) : (
+                  <span className="grid size-full place-items-center px-2 text-center text-xs text-white/70">Sem imagem</span>
+                )}
+                {b.mobile_image_url ? (
+                  <span className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[0.65rem] font-semibold text-white">
+                    <Smartphone className="size-3" aria-hidden /> celular
+                  </span>
+                ) : null}
+              </div>
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="truncate font-semibold">{name}</p>
+                <Badge tone={status.tone}>{status.label}</Badge>
+              </div>
+              {b.body ? <p className="line-clamp-1 text-sm text-muted">{b.body}</p> : null}
+              <p className="text-xs text-muted">
+                {b.cta_href ? (
+                  <>
+                    Leva para <code className="rounded bg-mist px-1">{b.cta_href}</code>
+                  </>
+                ) : (
+                  'Sem link'
+                )}
+                {b.ends_at ? ` · até ${fmt(b.ends_at)}` : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <ActionForm
+                action={moveBanner.bind(null, b.id, -1)}
+                submitLabel={
+                  <>
+                    <ArrowUp className="size-4" aria-hidden />
+                    <span className="sr-only">Subir {name}</span>
+                  </>
+                }
+                size="sm"
+                variant="outline"
+                inline
+              />
+              <ActionForm
+                action={moveBanner.bind(null, b.id, 1)}
+                submitLabel={
+                  <>
+                    <ArrowDown className="size-4" aria-hidden />
+                    <span className="sr-only">Descer {name}</span>
+                  </>
+                }
+                size="sm"
+                variant="outline"
+                inline
+              />
+              <ActionForm
+                action={setBannerActive.bind(null, b.id, !b.is_active)}
+                submitLabel={
+                  b.is_active ? (
+                    <>
+                      <EyeOff className="size-4" aria-hidden /> Desativar
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="size-4" aria-hidden /> Ativar
+                    </>
+                  )
+                }
+                size="sm"
+                variant="outline"
+                inline
+              />
+              <Link
+                href={`/admin/banners?editar=${b.id}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-ink-900 px-3 text-sm font-semibold text-white hover:bg-ink-800"
+              >
+                <Pencil className="size-4" aria-hidden /> Editar
+              </Link>
+              <ActionForm
+                action={deleteBanner.bind(null, b.id)}
+                submitLabel="Excluir"
+                size="sm"
+                variant="ghost"
+                confirm="Excluir este banner? A imagem sai do carrossel."
+                inline
+              />
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

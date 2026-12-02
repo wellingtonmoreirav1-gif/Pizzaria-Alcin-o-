@@ -6,6 +6,7 @@ import { HeroCarousel, type HeroSlide } from '@/components/storefront/hero-carou
 import { BannerSlide } from '@/components/storefront/banner-slide';
 import { BrandSlide } from '@/components/storefront/brand-slide';
 import { CategoryShortcuts } from '@/components/storefront/category-shortcuts';
+import { CategoryBands } from '@/components/storefront/category-bands';
 import { HomeShowcase } from '@/components/storefront/home-showcase';
 import { ReviewsSection } from '@/components/storefront/info-sections';
 import { StoryTimeline } from '@/components/storefront/story-timeline';
@@ -25,9 +26,12 @@ export default async function HomePage() {
   const s = operation.settings;
   const city = `${s.city ?? 'São Bento'} (${s.state ?? 'PB'})`;
 
-  // Banners do painel (Gerenciar banners), na ordem escolhida. Sem nenhum no ar, entra o banner da marca.
+  // Banners do painel (Gerenciar banners), na ordem escolhida: carrossel do topo e feed de fotos.
+  // Sem nenhum banner no ar no carrossel, entra o banner da marca.
+  const heroBanners = banners.filter((b) => b.placement !== 'feed');
+  const feedBanners = banners.filter((b) => b.placement === 'feed');
   const slides: HeroSlide[] = [
-    ...banners.map((b, i) => ({
+    ...heroBanners.map((b, i) => ({
       id: b.id,
       label: b.title ?? bannerAlt(b),
       href: b.ctaHref,
@@ -40,7 +44,7 @@ export default async function HomePage() {
       label: `Pizzaria Alcinão em ${city}`,
       href: '/cardapio',
       fallback: true,
-      content: <BrandSlide priority={banners.length === 0} />,
+      content: <BrandSlide priority={heroBanners.length === 0} />,
     },
   ];
 
@@ -72,6 +76,8 @@ export default async function HomePage() {
           <CategoryShortcuts />
         </div>
       </section>
+      {/* Faixas de ponta a ponta com a foto de cada categoria (Painel → Fotos e logo). */}
+      <CategoryBands categories={catalog.categories} products={catalog.products} />
 
       {error ? (
         <div className="mx-auto max-w-3xl px-4 pt-8">
@@ -85,7 +91,7 @@ export default async function HomePage() {
           <EmptyState title="Cardápio em preparação">O cardápio completo será publicado em breve.</EmptyState>
         </div>
       ) : (
-        <HomeShowcase catalog={catalog} bestSellerIds={bestSellerIds} />
+        <HomeShowcase catalog={catalog} bestSellerIds={bestSellerIds} feed={feedBanners} />
       )}
       <ReviewsSection reviews={reviews} />
       {/* Fim da página: história → o que é bom saber → WhatsApp. */}

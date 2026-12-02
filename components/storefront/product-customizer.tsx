@@ -5,7 +5,8 @@ import { Check, Clock, ShoppingBag } from 'lucide-react';
 import type { CatalogOptionGroup, CatalogOptionValue, CatalogProduct, CatalogVariant, LineSelection } from '@/types/catalog';
 import { canBeHalved, flavorLimitsFor, flavorPriceFor, isOptionOfferedFor, optionPriceFor, isProductOrderable, priceLine, startingPrice } from '@/lib/pricing';
 import { findBestPromotion } from '@/lib/pricing/promotions';
-import { formatBRL } from '@/lib/money';
+import { formatBRL, type Cents } from '@/lib/money';
+import { DRINK_CATEGORY } from '@/lib/catalog/groups';
 import { cn } from '@/lib/utils';
 import { useNow } from '@/lib/use-now';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import { useCart, type CartLine } from '@/components/cart/cart-context';
 import { PizzaVisual } from './pizza-visual';
 import { HalfPicker } from './half-picker';
 import { useProductDialog } from './product-dialog-context';
+import { DrinkPicker, drinkOptions, useDrinkSelection } from './drink-picker';
 
 const SHIFT_NOTE = { lunch: 'Servido no horário do almoço', dinner: 'Servido no horário da noite' } as const;
 
@@ -70,6 +72,11 @@ export function ProductCustomizer({
   const cart = useCart();
   const toast = useToast();
   const dialog = useProductDialog();
+  // Bebidas oferecidas aqui mesmo (pedido do dono): só ao montar um item novo que não é bebida.
+  const offerDrinks = !editLine && product.categorySlug !== DRINK_CATEGORY;
+  const drinkList = useMemo(() => (offerDrinks ? drinkOptions(dialog.drinks, now) : []), [offerDrinks, dialog.drinks, now]);
+  const drinkSel = useDrinkSelection();
+  const drinksTotal = drinkSel.total(drinkList);
   const [variantId, setVariantId] = useState<string | null>(editLine?.variantId ?? initialVariantId ?? defaultVariant(product)?.id ?? null);
   const [options, setOptions] = useState<Record<string, string[]>>(editLine?.options ?? {});
   const [quantity, setQuantity] = useState(editLine?.quantity ?? 1);
@@ -141,8 +148,10 @@ export function ProductCustomizer({
       toast('Item atualizado no carrinho');
     } else {
       cart.add(payload);
-      toast(`Adicionado ao carrinho: ${line.productName}`);
-      dialog.suggestDrink(product);
+      const chosenDrinks = drinkSel.chosen(drinkList);
+      for (const { option, quantity: q } of chosenDrinks) dialog.addDirect(option.product, option.variantId, q, { silent: true });
+      const drinkCount = chosenDrinks.reduce((n, d) => n + d.quantity, 0);
+      toast(`Adicionado ao carrinho: ${line.productName}${drinkCount ? ` + ${drinkCount} ${drinkCount === 1 ? 'bebida' : 'bebidas'}` : ''}`);
     }
     onDone?.();
   }
@@ -196,7 +205,7 @@ export function ProductCustomizer({
         {result.ok ? (
           <span className="ml-auto flex items-center gap-3 tabular-nums">
             <span className="h-6 w-px bg-white/35" aria-hidden />
-            {formatBRL(result.line.lineTotal)}
+            {formatBRL((result.line.lineTotal + drinksTotal) as Cents)}
           </span>
         ) : null}
       </Button>
@@ -432,6 +441,9 @@ export function ProductCustomizer({
           );
         })}
 
+        <div className="space-y-2 empty:hidden">
+          <DrinkPicker options={drinkList} picked={drinkSel.picked} onChange={drinkSel.set} />
+        </div>
         <div className="space-y-2">
           <label htmlFor={`notes-${product.id}`} className="font-display text-lg font-bold">
             Observações <span className="font-sans text-xs font-normal text-white/55">(opcional)</span>

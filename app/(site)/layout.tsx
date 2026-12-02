@@ -33,7 +33,7 @@ export default async function SiteLayout({ children }: LayoutProps<'/'>) {
         <SiteFooter />
         {/* Leem a URL atual (usePathname): ficam fora do HTML estático e carregam no cliente. */}
         <Suspense fallback={null}>
-          <CartDrawer suggestions={drinks} fetchedAt={catalog.fetchedAt} />
+          <CartDrawer />
           <BottomNav />
         </Suspense>
       </StoreProviders>

@@ -37,6 +37,7 @@ export function BannerImageField({
   onUrl,
   onFocus,
   optional,
+  title,
 }: {
   target: 'desktop' | 'mobile';
   url: string;
@@ -45,6 +46,8 @@ export function BannerImageField({
   onUrl: (url: string) => void;
   onFocus: (focus: BannerFocus) => void;
   optional?: boolean;
+  /** Título do campo (padrão: "Imagem para computador/celular"). */
+  title?: string;
 }) {
   const size = BANNER_SIZES[target];
   const { upload, busy, error } = useImageUpload('banners', BANNER_MAX_SIDE);
@@ -77,7 +80,7 @@ export function BannerImageField({
     <fieldset className="space-y-3 rounded-2xl border border-line bg-white p-4" aria-describedby={`${id}-ajuda`}>
       <legend className="flex items-center gap-2 px-1 text-sm font-bold text-ink-900">
         <Icon className="size-4 text-brand-600" aria-hidden />
-        Imagem para {target === 'desktop' ? 'computador' : 'celular'}
+        {title ?? `Imagem para ${target === 'desktop' ? 'computador' : 'celular'}`}
         {optional ? <span className="font-normal text-muted">(opcional)</span> : <span className="text-brand-600">*</span>}
       </legend>
       <p id={`${id}-ajuda`} className="text-xs text-muted">

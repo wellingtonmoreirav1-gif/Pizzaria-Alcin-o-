@@ -18,8 +18,8 @@
    *   Burger  #D83030 → ações (Pedir agora, "+", Adicionar ao carrinho, carrinho, promoção)
    *   Barbecue #3C1518 → fundo e superfícies (cartões, cabeçalho, barra de baixo, janelas)
    *   Chicken #DE994E → preços, destaques, ícones, estrelas e foco
-   *   Fish    #F2D7AD → textos e títulos (no lugar do branco puro)
-   *   Mex&Veg #323832 → áreas neutras (atalhos, botões secundários, rodapé, "Bom saber")
+   *   Fish    #F2D7AD → textos e títulos (no lugar do branco puro); faixa "Bom saber"
+   *   Mex&Veg #323832 → ladrilhos dos atalhos de categoria
    */
   --color-burger: #d83030;
   --color-barbecue: #3c1518;
@@ -131,10 +131,11 @@
 }
 
 .theme-dark {
-  /* Fundo: Barbecue bem escuro; cartões e janelas no Barbecue; neutros no Mex&Veg. */
+  /* Fundo: Barbecue bem escuro; cartões, janelas e áreas secundárias em tons de Barbecue.
+     (O Mex&Veg ficou só nos ladrilhos das categorias: em áreas grandes destoava.) */
   --color-canvas: #1c0d0e;
   --color-surface: #2c1315;
-  --color-mist: #323832;
+  --color-mist: #3d1d1f;
   --color-line: #4a3230;
   --color-muted: #c2ab8f;
   --color-muted-strong: #e4cfae;
@@ -192,6 +193,20 @@ body:has(.theme-dark) {
   background-color: rgb(60 21 24 / 0.82);
   border: 1px solid rgb(255 255 255 / 0.07);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 40px -24px rgb(0 0 0 / 0.9);
+}
+
+/* Comidas do banner da marca "levitando": sobe e desce devagar (só transform). */
+:root {
+  --ease-float: cubic-bezier(0.45, 0, 0.55, 1);
+}
+@keyframes levitate {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4%, 0);
+  }
 }
 
 /* Barrinha de tempo do carrossel (fora do @theme: é usada direto no style do componente). */

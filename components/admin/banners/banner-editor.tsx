@@ -54,6 +54,7 @@ export function BannerEditor({
     if (state?.ok) router.push('/admin/banners');
   }, [state, router]);
 
+  const feed = v.placement === 'feed';
   const preview = {
     title: v.title.trim() || null,
     body: v.body.trim() || null,
@@ -74,26 +75,65 @@ export function BannerEditor({
         startTransition(() => formAction(data));
       }}
     >
+      <input type="hidden" name="placement" value={v.placement} />
       <input type="hidden" name="imageUrl" value={v.imageUrl} />
-      <input type="hidden" name="mobileImageUrl" value={v.mobileImageUrl} />
+      {/* No feed a foto é uma só (1080 × 1350): não há imagem separada para o celular. */}
+      <input type="hidden" name="mobileImageUrl" value={feed ? '' : v.mobileImageUrl} />
       <input type="hidden" name="focusX" value={v.focus.x} />
       <input type="hidden" name="focusY" value={v.focus.y} />
       <input type="hidden" name="mobileFocusX" value={v.mobileFocus.x} />
       <input type="hidden" name="mobileFocusY" value={v.mobileFocus.y} />
 
       <div className="space-y-5">
-        <div className="grid gap-4 lg:grid-cols-2">
-          <BannerImageField target="desktop" url={v.imageUrl} focus={v.focus} onUrl={(url) => set('imageUrl', url)} onFocus={(f) => set('focus', f)} />
+        <fieldset className="grid gap-2 rounded-2xl border border-line bg-white p-4 sm:grid-cols-2">
+          <legend className="px-1 text-sm font-bold text-ink-900">Onde aparece</legend>
+          {(
+            [
+              ['carrossel', 'Carrossel do topo', 'Imagem grande no topo da página inicial.'],
+              ['feed', 'Feed de fotos', 'Uma das 3 fotos do feed, no meio da página inicial.'],
+            ] as const
+          ).map(([value, label, hint]) => (
+            <label
+              key={value}
+              className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-line p-3 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50"
+            >
+              <input
+                type="radio"
+                name="placementChoice"
+                checked={v.placement === value}
+                onChange={() => set('placement', value)}
+                className="mt-1 accent-brand-600"
+              />
+              <span>
+                <span className="block font-semibold">{label}</span>
+                <span className="block text-xs text-muted">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {feed ? (
           <BannerImageField
             target="mobile"
-            optional
-            url={v.mobileImageUrl}
-            fallbackUrl={v.imageUrl}
-            focus={v.mobileFocus}
-            onUrl={(url) => set('mobileImageUrl', url)}
-            onFocus={(f) => set('mobileFocus', f)}
+            title="Foto do feed"
+            url={v.imageUrl}
+            focus={v.focus}
+            onUrl={(url) => set('imageUrl', url)}
+            onFocus={(f) => set('focus', f)}
           />
-        </div>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <BannerImageField target="desktop" url={v.imageUrl} focus={v.focus} onUrl={(url) => set('imageUrl', url)} onFocus={(f) => set('focus', f)} />
+            <BannerImageField
+              target="mobile"
+              optional
+              url={v.mobileImageUrl}
+              fallbackUrl={v.imageUrl}
+              focus={v.mobileFocus}
+              onUrl={(url) => set('mobileImageUrl', url)}
+              onFocus={(f) => set('mobileFocus', f)}
+            />
+          </div>
+        )}
 
         <fieldset className="grid gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-2">
           <legend className="px-1 text-sm font-bold text-ink-900">Textos do banner (todos opcionais)</legend>
@@ -217,32 +257,47 @@ export function BannerEditor({
         </div>
       </div>
 
-      {/* Prévia: o mesmo banner do site, nos dois formatos. */}
+      {/* Prévia: o mesmo banner do site, nos dois formatos (no feed, a foto 4:5). */}
       <aside className="space-y-4 xl:sticky xl:top-6 xl:self-start" aria-label="Prévia do banner">
-        <div className="rounded-2xl bg-ink-950 p-4 text-white">
-          <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-            <Monitor className="size-4" aria-hidden /> Prévia no computador
-          </p>
-          {/* Banner no tamanho real de um computador (1280 px), reduzido para caber aqui. */}
-          <div className="overflow-hidden rounded-xl ring-1 ring-white/10">
-            <ScaledPreview width={1280} height={467}>
-              <BannerSlide banner={preview} mode="desktop" />
-            </ScaledPreview>
-          </div>
-        </div>
-        <div className="rounded-2xl bg-ink-950 p-4 text-white">
-          <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-white/60">
-            <Smartphone className="size-4" aria-hidden /> Prévia no celular
-          </p>
-          <div className="mx-auto w-[min(100%,15.5rem)] rounded-[2rem] bg-black p-2 ring-1 ring-white/15">
-            {/* Banner no tamanho de um celular comum (390 px de largura), reduzido. */}
-            <div className="overflow-hidden rounded-[1.5rem]">
+        {feed ? (
+          <div className="rounded-2xl bg-ink-950 p-4 text-white">
+            <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-white/60">
+              <Smartphone className="size-4" aria-hidden /> Prévia no feed
+            </p>
+            <div className="mx-auto w-[min(100%,15.5rem)] overflow-hidden rounded-[1.5rem]">
               <ScaledPreview width={390} height={488}>
-                <BannerSlide banner={preview} mode="mobile" />
+                <BannerSlide banner={{ ...preview, mobileImageUrl: null, mobileFocus: v.focus }} mode="mobile" />
               </ScaledPreview>
             </div>
           </div>
-        </div>
+        ) : (
+          <>
+            <div className="rounded-2xl bg-ink-950 p-4 text-white">
+              <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-white/60">
+                <Monitor className="size-4" aria-hidden /> Prévia no computador
+              </p>
+              {/* Banner no tamanho real de um computador (1280 px), reduzido para caber aqui. */}
+              <div className="overflow-hidden rounded-xl ring-1 ring-white/10">
+                <ScaledPreview width={1280} height={467}>
+                  <BannerSlide banner={preview} mode="desktop" />
+                </ScaledPreview>
+              </div>
+            </div>
+            <div className="rounded-2xl bg-ink-950 p-4 text-white">
+              <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-white/60">
+                <Smartphone className="size-4" aria-hidden /> Prévia no celular
+              </p>
+              <div className="mx-auto w-[min(100%,15.5rem)] rounded-[2rem] bg-black p-2 ring-1 ring-white/15">
+                {/* Banner no tamanho de um celular comum (390 px de largura), reduzido. */}
+                <div className="overflow-hidden rounded-[1.5rem]">
+                  <ScaledPreview width={390} height={488}>
+                    <BannerSlide banner={preview} mode="mobile" />
+                  </ScaledPreview>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </aside>
     </form>
   );

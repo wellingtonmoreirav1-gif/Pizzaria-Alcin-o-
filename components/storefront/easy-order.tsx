@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 import type { Catalog, CatalogProduct, CatalogVariant } from '@/types/catalog';
 import type { MenuGroup } from '@/lib/catalog/groups';
@@ -12,6 +12,9 @@ import { Dialog } from '@/components/ui/dialog';
 import { HalfPicker } from './half-picker';
 import { QuantityStepper } from '@/components/ui/quantity';
 import { useProductDialog } from './product-dialog';
+import { DrinkPicker, drinkOptions, useDrinkSelection, type DrinkOption } from './drink-picker';
+import { useToast } from '@/components/ui/toast';
+import { cn } from '@/lib/utils';
 
 /** Chave do tamanho: o código (P, M, G…) ou, sem código, o nome da variante. */
 const sizeKey = (v: CatalogVariant) => v.sizeCode ?? v.name;
@@ -32,6 +35,7 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
   const router = useRouter();
   const now = useNow(catalog.fetchedAt);
   const dialog = useProductDialog();
+  const toast = useToast();
   const [picked, setPicked] = useState<{ product: CatalogProduct; variant: CatalogVariant | null } | null>(null);
 
   const categories = catalog.categories.filter((c) => group.slugs.includes(c.slug) && catalog.products.some((p) => p.categoryId === c.id));
@@ -146,17 +150,17 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
                   type="button"
                   disabled={price == null}
                   onClick={() => setPicked({ product: p, variant })}
-                  className="flex w-full items-center gap-4 rounded-2xl bg-surface px-5 py-4 text-left ring-1 ring-line transition-colors hover:ring-gold disabled:opacity-55"
+                  className={cn(CTA_CARD, 'disabled:bg-none disabled:bg-white/5 disabled:text-white/60 disabled:shadow-none disabled:ring-white/10')}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block font-display text-2xl font-semibold leading-tight">{p.name}</span>
-                    {describe(p) ? <span className="mt-1 block text-base text-muted">{describe(p)}</span> : null}
+                    <span className="block font-display text-2xl font-bold leading-tight">{p.name}</span>
+                    {describe(p) ? <span className="mt-1 block text-base font-medium text-white">{describe(p)}</span> : null}
                   </span>
                   <span className="shrink-0 text-right">
                     {price != null ? (
-                      <span className="block text-lg font-bold tabular-nums text-gold">{formatBRL(price)}</span>
+                      <span className="block rounded-full bg-black/25 px-3 py-1.5 text-lg font-extrabold tabular-nums text-white">{formatBRL(price)}</span>
                     ) : (
-                      <span className="block text-sm text-muted">{isProductOrderable(p, now) ? 'Indisponível' : 'Preço a definir'}</span>
+                      <span className="block text-sm">{isProductOrderable(p, now) ? 'Indisponível' : 'Preço a definir'}</span>
                     )}
                   </span>
                 </button>
@@ -175,8 +179,13 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
           pizzas={pizzas}
           now={now}
           onClose={() => setPicked(null)}
-          onAdd={(qty, half) => {
-            if (dialog.addDirect(picked.product, picked.variant?.id ?? null, qty, { half })) setPicked(null);
+          onAdd={(qty, half, drinks) => {
+            const name = dialog.addDirect(picked.product, picked.variant?.id ?? null, qty, { half, silent: true });
+            if (!name) return;
+            for (const d of drinks) dialog.addDirect(d.option.product, d.option.variantId, d.quantity, { silent: true });
+            const count = drinks.reduce((n, d) => n + d.quantity, 0);
+            toast(`Adicionado ao carrinho: ${name}${count ? ` + ${count} ${count === 1 ? 'bebida' : 'bebidas'}` : ''}`);
+            setPicked(null);
           }}
           onCustomize={(half) => {
             const { product, variant } = picked;
@@ -188,6 +197,10 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
     </div>
   );
 }
+
+/** Cada escolha do passo a passo é um botão de ação (vermelho da marca), como pediu o dono. */
+const CTA_CARD =
+  'group flex w-full items-center gap-4 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 px-5 py-4 text-left text-white ring-1 ring-brand-500/40 shadow-[0_16px_34px_-18px_rgb(216_48_48/0.95)] transition-[transform,box-shadow] duration-200 ease-[var(--ease-out-soft)] hover:shadow-[0_20px_40px_-16px_rgb(216_48_48/1)] active:scale-[0.99]';
 
 function Step({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -202,16 +215,14 @@ function Step({ title, hint, children }: { title: string; hint?: string; childre
 function BigChoice({ title, subtitle, onClick }: { title: string; subtitle: string; onClick: () => void }) {
   return (
     <li>
-      <button
-        type="button"
-        onClick={onClick}
-        className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-surface px-5 py-4 text-left ring-1 ring-line transition-colors hover:ring-gold"
-      >
+      <button type="button" onClick={onClick} className={cn(CTA_CARD, 'min-h-20')}>
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-2xl font-semibold leading-tight sm:text-3xl">{title}</span>
-          <span className="mt-1 block text-base text-muted">{subtitle}</span>
+          <span className="block font-display text-2xl font-bold leading-tight sm:text-3xl">{title}</span>
+          <span className="mt-1 block text-base font-medium text-white">{subtitle}</span>
         </span>
-        <ChevronRight className="size-7 shrink-0 text-gold" aria-hidden />
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 transition-transform duration-200 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5">
+          <ChevronRight className="size-6" aria-hidden />
+        </span>
       </button>
     </li>
   );
@@ -239,13 +250,17 @@ function AddSheet({
   pizzas: CatalogProduct[];
   now: Date;
   onClose: () => void;
-  onAdd: (quantity: number, half: CatalogProduct | null) => void;
+  onAdd: (quantity: number, half: CatalogProduct | null, drinks: { option: DrinkOption; quantity: number }[]) => void;
   onCustomize: (half: CatalogProduct | null) => void;
 }) {
   const [qty, setQty] = useState(1);
   const [halfId, setHalfId] = useState<string | null>(null);
   const half = pizzas.find((p) => p.id === halfId) ?? null;
   const unitPrice = priceFor(half);
+  const dialog = useProductDialog();
+  const drinks = useMemo(() => drinkOptions(dialog.drinks, now), [dialog.drinks, now]);
+  const drinkSel = useDrinkSelection();
+  const total = unitPrice != null ? ((unitPrice * qty + drinkSel.total(drinks)) as Cents) : null;
   // "Quero borda, molho ou observação" só com o que este produto tem (lanche não tem borda).
   const available = product.groups.filter((g) => g.values.some((v) => v.isAvailable));
   const extras = [
@@ -256,28 +271,36 @@ function AddSheet({
   ].filter((x): x is string => Boolean(x));
   const extrasLabel = `Quero ${extras.length > 1 ? `${extras.slice(0, -1).join(', ')} ou ${extras.at(-1)}` : 'escrever uma observação'}`;
   return (
+    // No meio da tela (não sobe até o topo nem fica escondida embaixo); o botão de adicionar
+    // fica sempre visível no rodapé da janela, com o total já somando as bebidas.
     <Dialog
       open
       onClose={onClose}
       title={product.name}
       description={variant && product.variants.length > 1 ? variant.name : product.categoryName}
-      side="bottom"
-    >
-      <div className="space-y-5 pb-2">
-        {description ? <p className="text-lg text-muted">{description}</p> : null}
-        <HalfPicker product={product} variant={variant} pizzas={pizzas} value={halfId} onChange={setHalfId} now={now} />
-        <div className="flex items-center justify-between gap-4">
-          <QuantityStepper value={qty} onChange={setQty} max={product.maxQuantity} />
-          {unitPrice != null ? <p className="text-2xl font-bold tabular-nums text-gold">{formatBRL((unitPrice * qty) as Cents)}</p> : null}
+      side="center"
+      className="ring-1 ring-white/8"
+      footer={
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <QuantityStepper value={qty} onChange={setQty} max={product.maxQuantity} />
+            {total != null ? <p className="text-2xl font-extrabold tabular-nums text-gold">{formatBRL(total)}</p> : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => onAdd(qty, half, drinkSel.chosen(drinks))}
+            className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-brand-600 text-xl font-bold text-white shadow-[0_16px_34px_-14px_rgb(216_48_48/0.95)] transition-colors duration-150 hover:bg-brand-700"
+            data-testid="easy-add"
+          >
+            <ShoppingBag className="size-6" aria-hidden /> Adicionar ao pedido
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => onAdd(qty, half)}
-          className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-brand-600 text-xl font-bold text-white shadow-[var(--shadow-float)] hover:bg-brand-700"
-          data-testid="easy-add"
-        >
-          <ShoppingBag className="size-6" aria-hidden /> Adicionar ao pedido
-        </button>
+      }
+    >
+      <div className="space-y-5">
+        {description ? <p className="text-lg text-white/80">{description}</p> : null}
+        <HalfPicker product={product} variant={variant} pizzas={pizzas} value={halfId} onChange={setHalfId} now={now} />
+        <DrinkPicker options={drinks} picked={drinkSel.picked} onChange={drinkSel.set} />
         <button
           type="button"
           onClick={() => onCustomize(half)}

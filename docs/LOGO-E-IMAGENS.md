@@ -38,7 +38,7 @@ O topo da página inicial é um carrossel de banners gerenciado pelo painel, **s
 - **Textos opcionais:** título, descrição e texto do botão aparecem por cima da foto, com sombra. Se a arte já tem o texto, deixe em branco.
 - **Link de destino:** página do site (`/cardapio?colecao=promocoes`, `/pizzas`, `/produto/x-bacon`…) ou endereço `https://`. Há atalhos prontos e a lista de produtos para escolher.
 - **Ativar/desativar, editar, excluir e mudar a ordem** (setas ↑ ↓) direto na lista. Período opcional ("exibir a partir de / até"): ofertas vencidas saem sozinhas.
-- **Sem nenhum banner no ar**, o carrossel mostra o **banner da marca**: logo oficial e uma composição com pizza, refrigerante, hambúrguer e folhas de manjericão (imagens enviadas pelo dono em 02/12/2026, recortadas com fundo transparente em `public/marca/banner/`), sobre o fundo preto texturizado da arte do restaurante (`public/hero/fundo-preto.webp`). O banner inteiro leva ao cardápio. A frase de **Configurações → Chamada principal** não aparece mais na página inicial.
+- **Sem nenhum banner no ar**, o carrossel mostra o **banner da marca**: logo oficial em cima e, mais abaixo e separada dela, uma composição "levitando" (sobe e desce devagar; parada para quem pede menos movimento) com pizza, refrigerante, hambúrguer e folhas de manjericão (imagens enviadas pelo dono em 02/12/2026, recortadas com fundo transparente em `public/marca/banner/`), sobre o fundo preto texturizado da arte do restaurante (`public/hero/fundo-preto.webp`). O banner inteiro leva ao cardápio. A frase de **Configurações → Chamada principal** não aparece mais na página inicial.
 - **Comportamento:** passa sozinho a cada 6,5 s (a barrinha amarela mostra o tempo), pausa ao passar o mouse, tocar num botão, trocar de aba ou rolar para longe; setas, indicadores, teclado (← →) e deslizar com o dedo. Com "reduzir movimento" ligado no aparelho, não passa sozinho.
 - **Código:** `components/storefront/hero-carousel.tsx`, `banner-slide.tsx`, `brand-slide.tsx`; regras em `lib/banners/` (testadas em `tests/unit/banners.test.ts`); painel em `app/admin/(painel)/banners/` e `components/admin/banners/`; banco na migration `20261201000100_banners_carrossel.sql`.
 
@@ -58,15 +58,16 @@ Cada um dos 46 produtos do cardápio oficial (40 + 6 bebidas) tem uma **ilustra�
 - **Para trocar pela foto real:** Painel → **Fotos e logo** — lista todos os produtos por categoria, com a situação de cada um (“Ilustração provisória”, “Foto enviada”, “Sem imagem”) e o filtro **Sem foto real**. Em cada produto: **Substituir** → escolha a foto → **Salvar foto**. O texto alternativo “imagem ilustrativa” é trocado automaticamente pelo nome do produto (ou pelo texto que você escrever). Também dá para trocar no editor do produto. Reaplicar as migrations **não** sobrescreve uma foto já enviada.
 - Produto sem foto nem ilustração mostra uma arte neutra com “Foto em breve” — nunca a foto de outro produto.
 
-### Destaque da semana (página inicial)
+### Feed de fotos (página inicial)
 
-Logo depois do topo, uma faixa com a foto grande do lanche à direita e, à esquerda, "Destaque da semana: …" com o botão **Pedir agora** (abre o produto para pedir).
-- Hoje: **X Frango Assado**, que abre o **X-Frango** do cardápio. Vídeo em loop (`public/destaques/x-frango-loop-v2.mp4` e `.webm`, 960×540, ≈1,1 MB, sem som, feito no Google Flow e enviado pelo restaurante em 26/10/2026; tocado para frente e para trás, para o loop não ter corte) com a imagem parada `x-frango-poster.webp` (1º quadro), que aparece na hora e fica no lugar do vídeo para quem pede menos movimento. O vídeo só baixa quando metade dele aparece na tela. Para trocar: mandar o vídeo novo (de preferência 16:9, fundo vermelho escuro).
-- Para trocar o destaque: altere `WEEKLY_FEATURE` em `components/storefront/home-showcase.tsx` (nome, produto e foto) e coloque a nova foto em `public/destaques/`. Use foto horizontal com fundo escuro/vermelho, de preferência 1600 px de largura.
+Desde 02/12/2026 (Issue #36), no lugar do antigo "Destaque da semana", um **feed de 3 fotos** em formato 4:5 (como no Instagram): no celular desliza de lado, no computador as 3 ficam lado a lado.
+- **Onde cadastrar:** Painel → **Gerenciar banners** → **Nova foto do feed** (ou, no banner, "Onde aparece: Feed de fotos"). Foto **1080 × 1350 px**, com enquadramento, título, texto, botão e link opcionais. Aparecem as 3 primeiras no ar, na ordem da lista.
+- **Sem fotos no painel**, o feed mostra fotos da casa: o X Frango Assado (`public/destaques/x-frango-poster.webp`, leva ao produto), um prato e o churrasco (quadros dos vídeos do restaurante em `public/historia/`).
+- Código: `components/storefront/feed-carousel.tsx`. Os vídeos do antigo destaque (`public/destaques/x-frango-loop-v2.*`) não são mais usados na página.
 
 ### Página inicial (ordem)
 
-- Carrossel de banners → "Bateu a fome?" com busca → atalhos com ícones (Pizzas, Lanches, Petiscos da casa, Pratos, Bebidas, Promoções, Mais vendidos) → Mais vendidos (ou Destaques, enquanto não há pedidos suficientes) → Promoções (quando houver) → Destaque da semana → avaliações → história → Bom saber → WhatsApp.
+- Carrossel de banners → "Bateu a fome?" com busca → atalhos com ícones (Pizzas, Lanches, Petiscos da casa, Pratos, Bebidas, Promoções, Mais vendidos) → **faixas de categoria de ponta a ponta** → Mais vendidos (ou Destaques, enquanto não há pedidos suficientes) → Promoções (quando houver) → **feed de 3 fotos** → avaliações → história → Bom saber → WhatsApp.
 - Desde 01/12/2026, a pedido do dono, a página inicial **não repete o cardápio completo** ("O que você quer hoje?"): ele fica em /cardapio e nas páginas /pizzas, /lanches, /petiscos e /pratos (pedido passo a passo).
 
 ### Nossa história (página inicial)
@@ -76,9 +77,12 @@ Logo abaixo dos blocos "Pedir …": linha do tempo que desce com a rolagem — "
 - Para recomprimir um vídeo novo: `ffmpeg -i entrada.mp4 -vf scale=540:960 -c:v libx264 -preset slow -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart public/historia/video-N.mp4`.
 - Código: `components/storefront/story-timeline.tsx`.
 
-### Fotos das categorias
+### Fotos das categorias (faixas de ponta a ponta)
 
-- Desde 17/11/2026 a página inicial mostra os produtos direto, sem faixas de categoria; as fotos de **Painel → Fotos e logo → Fotos das categorias** ficam guardadas, mas não aparecem lá.
+- Desde 02/12/2026 (Issue #36), logo abaixo dos atalhos, a página inicial tem **faixas largas de ponta a ponta**, uma por categoria: Pizzas, Calzones, Lanches, Petiscos da casa, Pratos e Bebidas. Cada faixa leva à categoria.
+- **Foto:** Painel → **Fotos e logo → Fotos das categorias**, tamanho recomendado **1290 × 480 px**. Nos grupos com várias categorias (Pizzas, Lanches, Pratos) vale a foto da primeira que tiver foto, na ordem do cardápio (ex.: **Pizzas tradicionais** para a faixa Pizzas).
+- **Sem foto**, a faixa mostra o nome da categoria sobre o fundo da marca. A foto cobre a faixa inteira (sem esticar); se ela já tiver o nome escrito, fica só o botão "Ver …".
+- Código: `components/storefront/category-bands.tsx`.
 
 ### Direção de arte (todo o cardápio)
 
@@ -88,8 +92,8 @@ Logo abaixo dos blocos "Pedir …": linha do tempo que desce com a rolagem — "
   - **Burger `#D83030`** — ações: Pedir agora, botão "+" dos cartões, Adicionar ao carrinho, carrinho, selo de promoção, opção escolhida, atalho Promoções.
   - **Barbecue `#3C1518`** — fundo (versão mais escura `#1C0D0E`) e superfícies: cartões, cabeçalho, barra de baixo, janelas, faixa final do WhatsApp; também o menu do painel.
   - **Chicken `#DE994E`** — preços, palavras em destaque, ícones, estrelas, barrinha do carrossel, foco do teclado, atalho Mais vendidos.
-  - **Fish `#F2D7AD`** — textos e títulos (creme no lugar do branco puro); no painel, o fundo creme bem claro.
-  - **Mex & Veg `#323832`** — áreas neutras: ladrilhos dos atalhos, botões e campos secundários, "Bom saber" e rodapé.
+  - **Fish `#F2D7AD`** — textos e títulos (creme no lugar do branco puro); faixa "Bom saber" (creme com texto Barbecue e destaques em Burger); no painel, o fundo creme bem claro.
+  - **Mex & Veg `#323832`** — só os ladrilhos dos atalhos de categoria (em áreas grandes destoava, 02/12/2026). Áreas secundárias e o rodapé usam tons de Barbecue.
   - O verde do WhatsApp fica só no botão "Falar no WhatsApp" (cor reconhecida pelos clientes). Títulos em Plus Jakarta Sans e textos em Inter.
 - Luz quente lateral (pizzas, churrasco) ou luz natural suave (almoço, sobremesas).
 - Proporção **4:3** (1600×1200 px), produto ocupando o quadro.

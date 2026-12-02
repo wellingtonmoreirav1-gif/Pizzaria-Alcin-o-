@@ -64,8 +64,8 @@ test.beforeEach(async ({ page }) => {
 test('todas as categorias e produtos aparecem no cardápio, na ordem e sem duplicatas', async ({ page }) => {
   await page.goto('/cardapio');
   await page.waitForLoadState('networkidle');
-  // Bebidas ficam fora do cardápio (são oferecidas no carrinho).
-  await expect(page.locator('section#bebidas')).toHaveCount(0);
+  // Bebidas aparecem no cardápio (e também dentro da janela do pedido).
+  await expect(page.locator('section#bebidas').getByTestId('product-card').filter({ hasText: 'Coca-Cola' })).toBeVisible();
   for (const [slug, names] of Object.entries(CATEGORIES).filter(([slug]) => slug !== 'bebidas')) {
     const section = page.locator(`section#${slug}`);
     await expect(section.getByTestId('product-card').first()).toBeVisible();
@@ -168,10 +168,13 @@ test('pizzas especiais liberadas, molhos grátis e bebida sem preço não pode s
   await page.getByText('Maionese verde').click();
   await page.getByText('Maionese de alho').click();
   await expect(addButton(page)).toContainText('R$ 19,00');
-  // Bebida nova (sem preço): fica fora do cardápio e, na própria página, não pode ser pedida.
+  // Bebida nova (sem preço): aparece no cardápio como "Preço a definir", sem botão ativo, e na
+  // própria página não pode ser pedida.
   await page.goto('/cardapio');
   await page.waitForLoadState('networkidle');
-  await expect(page.getByTestId('product-card').filter({ hasText: 'Coca-Cola' })).toHaveCount(0);
+  const coca = page.getByTestId('product-card').filter({ hasText: 'Coca-Cola' });
+  await expect(coca).toContainText('Preço a definir');
+  await expect(coca.getByRole('button', { name: /Coca-Cola/ }).last()).toBeDisabled();
   await openProduct(page, 'coca-cola');
   await expect(page.getByText('a definir').first()).toBeVisible();
   await expect(addButton(page)).toBeDisabled();

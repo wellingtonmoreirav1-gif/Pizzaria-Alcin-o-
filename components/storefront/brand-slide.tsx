@@ -1,11 +1,13 @@
 import Image from 'next/image';
+import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
  * Comidas do banner da marca (imagens enviadas pelo dono em 02/12/2026, recortadas com fundo
  * transparente em public/marca/banner/). Posições em % do próprio banner: a primeira linha
  * vale para o formato alto (celular) e a com `@[42rem]:` para o largo (computador).
- * Decorativas: o nome do banner já é lido pelo carrossel.
+ * Decorativas: o nome do banner já é lido pelo carrossel. Ficam abaixo da logo, separadas
+ * dela, flutuando (`float`: duração e atraso em segundos de cada uma).
  */
 const FOOD = [
   {
@@ -13,35 +15,40 @@ const FOOD = [
     width: 1000,
     height: 923,
     sizes: '(min-width: 768px) 34vw, 80vw',
-    className: 'left-[13%] top-[34%] w-[74%] @[42rem]:left-[51%] @[42rem]:top-[6%] @[42rem]:w-[33%] z-10 drop-shadow-[0_24px_40px_rgb(0_0_0/0.7)]',
+    className: 'left-[18%] top-[41%] w-[64%] @[42rem]:left-[53%] @[42rem]:top-[9%] @[42rem]:w-[31%] z-10 drop-shadow-[0_30px_40px_rgb(0_0_0/0.7)]',
+    float: { duration: 6.5, delay: 0 },
   },
   {
     src: '/marca/banner/refrigerante.webp',
     width: 631,
     height: 700,
     sizes: '(min-width: 768px) 16vw, 36vw',
-    className: '-left-[3%] top-[60%] w-[36%] @[42rem]:left-[42%] @[42rem]:top-[40%] @[42rem]:w-[15%] z-20 drop-shadow-[0_18px_30px_rgb(0_0_0/0.65)]',
+    className: 'left-[1%] top-[63%] w-[31%] @[42rem]:left-[47%] @[42rem]:top-[44%] @[42rem]:w-[13%] z-20 drop-shadow-[0_24px_30px_rgb(0_0_0/0.65)]',
+    float: { duration: 5.5, delay: -1.8 },
   },
   {
     src: '/marca/banner/hamburguer.webp',
     width: 608,
     height: 455,
     sizes: '(min-width: 768px) 24vw, 46vw',
-    className: '-right-[4%] top-[66%] w-[48%] @[42rem]:right-[3%] @[42rem]:top-[44%] @[42rem]:w-[25%] z-20 drop-shadow-[0_18px_30px_rgb(0_0_0/0.65)]',
+    className: '-right-[2%] top-[70%] w-[43%] @[42rem]:right-[3%] @[42rem]:top-[46%] @[42rem]:w-[24%] z-20 drop-shadow-[0_24px_30px_rgb(0_0_0/0.65)]',
+    float: { duration: 6, delay: -3.2 },
   },
   {
     src: '/marca/banner/manjericao-1.webp',
     width: 181,
     height: 219,
     sizes: '120px',
-    className: 'left-[4%] top-[29%] w-[12%] -rotate-12 @[42rem]:left-[47%] @[42rem]:top-[8%] @[42rem]:w-[5.5%] z-0',
+    className: 'left-[5%] top-[43%] w-[11%] -rotate-12 @[42rem]:left-[48%] @[42rem]:top-[10%] @[42rem]:w-[5.5%] z-0',
+    float: { duration: 5, delay: -0.6 },
   },
   {
     src: '/marca/banner/manjericao-2.webp',
     width: 141,
     height: 223,
     sizes: '100px',
-    className: 'right-[5%] top-[31%] w-[10%] rotate-12 @[42rem]:right-[7%] @[42rem]:top-[9%] @[42rem]:w-[4.5%] z-0',
+    className: 'right-[5%] top-[46%] w-[9%] rotate-12 @[42rem]:right-[7%] @[42rem]:top-[11%] @[42rem]:w-[4.5%] z-0',
+    float: { duration: 5.8, delay: -2.4 },
   },
   {
     src: '/marca/banner/manjericao-3.webp',
@@ -49,14 +56,16 @@ const FOOD = [
     height: 147,
     sizes: '90px',
     // Folha "perto da câmera", desfocada: dá profundidade.
-    className: 'left-[44%] top-[88%] w-[11%] rotate-45 blur-[1.5px] @[42rem]:left-[70%] @[42rem]:top-[80%] @[42rem]:w-[5%] z-30',
+    className: 'left-[46%] top-[89%] w-[10%] rotate-45 blur-[1.5px] @[42rem]:left-[70%] @[42rem]:top-[82%] @[42rem]:w-[5%] z-30',
+    float: { duration: 4.6, delay: -1.2 },
   },
   {
     src: '/marca/banner/manjericao-4.webp',
     width: 143,
     height: 187,
     sizes: '90px',
-    className: 'hidden @[42rem]:block @[42rem]:left-[88%] @[42rem]:top-[34%] @[42rem]:w-[4%] -rotate-[20deg] z-0 opacity-90',
+    className: 'hidden @[42rem]:block @[42rem]:left-[88%] @[42rem]:top-[36%] @[42rem]:w-[4%] -rotate-[20deg] z-0 opacity-90',
+    float: { duration: 5.2, delay: -3.6 },
   },
 ] as const;
 
@@ -102,7 +111,13 @@ export function BrandSlide({ priority }: { priority?: boolean }) {
           height={f.height}
           sizes={f.sizes}
           loading={priority ? 'eager' : 'lazy'}
-          className={cn('pointer-events-none absolute h-auto select-none', f.className)}
+          // "Levitando" (pedido do dono): sobe e desce devagar, cada uma no seu ritmo. Só transform;
+          // com "reduzir movimento" no aparelho fica parada.
+          className={cn(
+            'pointer-events-none absolute h-auto select-none animate-[levitate_var(--float-d)_var(--ease-float)_infinite] motion-reduce:animate-none',
+            f.className,
+          )}
+          style={{ '--float-d': `${f.float.duration}s`, animationDelay: `${f.float.delay}s` } as CSSProperties}
           draggable={false}
         />
       ))}

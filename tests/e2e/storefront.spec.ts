@@ -29,7 +29,14 @@ test('página inicial: carrossel, atalhos, destaque da semana e fechamento (sem 
   await expect(appNav.getByRole('button', { name: /Abrir carrinho/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Peça agora pelo WhatsApp' })).toBeVisible();
   await expect(page.getByTestId('store-status').first()).toContainText('Aberto');
-  await expect(page.getByRole('heading', { name: /Destaque da semana:\s*X Frango Assado/ })).toBeVisible();
+  // Faixas de ponta a ponta por categoria, logo abaixo dos atalhos (foto do painel ou nome da categoria).
+  const faixas = page.getByTestId('category-bands');
+  await expect(faixas.getByRole('link', { name: 'Ver pizzas' })).toHaveAttribute('href', '/pizzas');
+  await expect(faixas.getByRole('link', { name: 'Ver bebidas' })).toHaveAttribute('href', '/cardapio?categoria=bebidas');
+  // Feed de 3 fotos no lugar do antigo "Destaque da semana" (sem fotos no painel, as fotos da casa).
+  const feed = page.getByTestId('feed');
+  await expect(feed.getByRole('listitem')).toHaveCount(3);
+  await expect(feed).toContainText('X Frango Assado');
   // O cardápio completo fica em /cardapio (atalhos e menu): a página inicial não repete os catálogos.
   await expect(page.getByRole('heading', { name: 'O que você quer hoje?' })).toHaveCount(0);
   await expect(page.getByTestId('home-catalog')).toHaveCount(0);
@@ -55,17 +62,13 @@ test('atalho Bebidas mostra as bebidas no cardápio', async ({ page }) => {
   await expect(page.getByTestId('product-card').filter({ hasText: 'Refrigerante' }).first()).toBeVisible();
 });
 
-test('destaque da semana abre o lanche para pedir', async ({ page }) => {
+test('feed de fotos: o X Frango abre o lanche para pedir', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByTestId('hero-carousel')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
-  const weekly = page.locator('#em-alta');
-  // Vídeo em loop, sem som, que só começa perto da tela.
-  await weekly.scrollIntoViewIfNeeded();
-  const video = weekly.getByTestId('weekly-video');
-  await expect(video).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
-  expect(await video.evaluate((v: HTMLVideoElement) => v.muted && v.loop && !v.paused)).toBe(true);
-  await weekly.getByRole('link', { name: /Pedir agora/ }).click();
-  await expect(page.getByRole('dialog', { name: 'X-Frango' })).toBeVisible();
+  const feed = page.getByTestId('feed');
+  await feed.scrollIntoViewIfNeeded();
+  await feed.getByRole('link', { name: /X Frango Assado/ }).click();
+  await expect(page).toHaveURL(/\/produto\/x-frango$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'X-Frango' })).toBeVisible();
 });
 
 test('Pedir pizzas: passo a passo tipo → tamanho → sabor', async ({ page }) => {
@@ -155,40 +158,42 @@ test('história da Alcinão: vídeo com capa, carrossel e Instagram', async ({ p
   await expect(story.getByRole('link', { name: /Seguir @pizzariaalcinao no Instagram/ })).toHaveAttribute('href', 'https://www.instagram.com/pizzariaalcinao/');
 });
 
-test('busca e filtros do cardápio funcionam (bebidas ficam fora do cardápio)', async ({ page }) => {
+test('busca e filtros do cardápio funcionam (bebidas aparecem no cardápio)', async ({ page }) => {
   await page.goto('/cardapio');
   const search = page.getByRole('searchbox', { name: 'Buscar no cardápio' });
   await search.fill('picanha');
   await expect(page.getByTestId('product-card').filter({ hasText: 'Picanha na Chapa' })).toHaveCount(1);
   await expect(page.getByTestId('product-card').filter({ hasText: 'Pizza Muçarela' })).toHaveCount(0);
-  // Bebidas não aparecem no cardápio (nem na busca): são oferecidas no carrinho.
+  // Bebidas aparecem no cardápio e na busca.
   await search.fill('refrigerante');
-  await expect(page.getByTestId('product-card')).toHaveCount(0);
+  await expect(page.getByTestId('product-card').filter({ hasText: 'Refrigerante' }).first()).toBeVisible();
   await search.fill('');
-  await expect(page.getByRole('button', { name: 'Bebidas', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Bebidas', exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: 'Pizzas tradicionais', exact: true }).click();
   await expect(page).toHaveURL(/categoria=pizzas-tradicionais/);
 });
 
-test('depois de adicionar um lanche, sugere uma bebida; o carrinho também oferece', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByTestId('hero-carousel')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 });
-  await page
-    .locator('#em-alta')
-    .getByRole('link', { name: /Pedir agora/ })
-    .click();
-  const dialog = page.getByRole('dialog', { name: 'X-Frango' });
-  await dialog.getByTestId('add-to-cart').click();
-  const nudge = page.getByTestId('drink-nudge');
-  await expect(nudge).toContainText('Vai uma bebida gelada?');
-  await expect(nudge).toContainText('Refrigerante');
-  await nudge.getByRole('button', { name: 'Agora não' }).click();
-  await expect(nudge).toHaveCount(0);
-  await page
-    .getByRole('button', { name: /carrinho/i })
+test('bebida entra na mesma janela do pedido; nada de sugestão depois, no carrinho ou na finalização', async ({ page }) => {
+  await page.goto('/produto/x-frango');
+  await page.waitForLoadState('networkidle');
+  const picker = page.getByTestId('drink-picker');
+  await expect(picker).toContainText('Vai uma bebida?');
+  await picker
+    .getByRole('button', { name: /Incluir .*Refrigerante/ })
     .first()
     .click();
-  await expect(page.getByRole('dialog', { name: 'Seu carrinho' })).toContainText('Vai uma bebida gelada?');
+  await page.getByTestId('add-to-cart').filter({ visible: true }).click();
+  await expect(page.getByText(/Adicionado ao carrinho: X-Frango \+ 1 bebida/)).toBeVisible();
+  // Sem a janelinha "Vai uma bebida gelada?" depois de adicionar.
+  await expect(page.getByText('Vai uma bebida gelada?')).toHaveCount(0);
+  const cart = page.getByRole('dialog', { name: 'Seu carrinho' });
+  await expect(cart).toBeVisible();
+  await expect(cart.getByTestId('cart-lines')).toContainText('X-Frango');
+  await expect(cart.getByTestId('cart-lines')).toContainText('Refrigerante');
+  await expect(cart).not.toContainText('Vai uma bebida');
+  await page.goto('/checkout');
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByText(/Vai uma bebida/)).toHaveCount(0);
 });
 
 test('montagem da pizza aplica regras de sabores, borda e preço', async ({ page }) => {

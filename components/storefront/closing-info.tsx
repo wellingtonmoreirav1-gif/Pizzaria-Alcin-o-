@@ -22,7 +22,7 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
             icon: <Bike className="size-8 sm:size-10" aria-hidden />,
             title: (
               <>
-                Fazemos <span className="italic text-gold">entrega</span>
+                Fazemos <span className="italic text-brand-600">entrega</span>
               </>
             ),
             text: 'Monte o pedido aqui no site e receba em casa. A taxa é confirmada pela equipe no WhatsApp.',
@@ -33,7 +33,7 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
       icon: <Flame className="size-8 sm:size-10" aria-hidden />,
       title: (
         <>
-          Rodízio de <span className="italic text-gold">churrasco</span>
+          Rodízio de <span className="italic text-brand-600">churrasco</span>
         </>
       ),
       text: 'A partir de R$ 49,90. Presencial, no restaurante.',
@@ -46,7 +46,7 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
             title: (
               <>
                 {closedDays[0] === 0 || closedDays[0] === 6 ? 'Fechamos aos' : 'Fechamos às'}{' '}
-                <span className="italic text-gold">{joinPt(closedDays.map((d) => DAY_PLURAL[d]!))}</span>
+                <span className="italic text-brand-600">{joinPt(closedDays.map((d) => DAY_PLURAL[d]!))}</span>
               </>
             ),
             text: closedDays.length === 1 ? `${DAY_FULL[closedDays[0]!]} o restaurante não abre.` : 'Nesses dias o restaurante não abre.',
@@ -55,17 +55,17 @@ export function ClosingInfo({ delivery, hours }: { delivery: boolean; hours: Bus
       : []),
   ];
   return (
-    <section aria-labelledby="fechamento-titulo" className="bg-veg py-16 text-white sm:py-24">
+    <section aria-labelledby="fechamento-titulo" className="bg-fish py-16 text-barbecue sm:py-24">
       <div className="mx-auto max-w-5xl px-4 sm:px-6">
         <h2 id="fechamento-titulo" className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
-          Bom <span className="italic text-gold">saber</span>
+          Bom <span className="italic text-brand-600">saber</span>
         </h2>
-        <ul className="mt-8 divide-y divide-white/15 border-y border-white/15">
+        <ul className="mt-8 divide-y divide-barbecue/15 border-y border-barbecue/15">
           {rows.map((r, i) => (
             <li key={i} className="grid grid-cols-[auto_1fr] items-center gap-x-5 gap-y-2 py-8 sm:grid-cols-[auto_1fr_minmax(0,18rem)] sm:gap-x-8 sm:py-10">
-              <span className="text-gold">{r.icon}</span>
+              <span className="text-brand-600">{r.icon}</span>
               <p className="min-w-0 font-display text-[2rem] font-bold leading-tight [overflow-wrap:anywhere] sm:text-5xl lg:text-6xl">{r.title}</p>
-              <p className="col-start-2 text-pretty text-white/80 sm:col-start-3 sm:text-right sm:text-lg">{r.text}</p>
+              <p className="col-start-2 text-pretty text-barbecue/80 sm:col-start-3 sm:text-right sm:text-lg">{r.text}</p>
             </li>
           ))}
         </ul>

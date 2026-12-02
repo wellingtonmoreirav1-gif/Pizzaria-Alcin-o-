@@ -7,7 +7,7 @@ import { reportError } from '@/lib/observability/report';
 import { BUSINESS_DEFAULTS } from '@/config/business';
 import { createPublicClient, isSupabaseConfigured } from '@/lib/supabase/public';
 import { toCentsOrNull } from '@/lib/money';
-import { clampFocus } from '@/lib/banners';
+import { clampFocus, toPlacement } from '@/lib/banners';
 import type { Catalog } from '@/types/catalog';
 import type { DeliveryZone, PublicBanner, PublicReview, SiteSettings } from '@/types/settings';
 import type { HoursConfig } from '@/lib/business-hours';
@@ -257,7 +257,7 @@ export async function getOperationFresh(): Promise<OperationSnapshot> {
 
 const BANNER_COLUMNS = 'id, title, body, image_url, image_alt, cta_label, cta_href, starts_at, ends_at';
 /** Colunas da migration 20261201000100 (imagem do celular e enquadramento). */
-const BANNER_CAROUSEL_COLUMNS = 'mobile_image_url, image_focus_x, image_focus_y, mobile_focus_x, mobile_focus_y';
+const BANNER_CAROUSEL_COLUMNS = 'mobile_image_url, image_focus_x, image_focus_y, mobile_focus_x, mobile_focus_y, placement';
 
 type BannerRow = {
   id: string;
@@ -274,6 +274,7 @@ type BannerRow = {
   image_focus_y?: number | null;
   mobile_focus_x?: number | null;
   mobile_focus_y?: number | null;
+  placement?: string | null;
 };
 
 export async function getActiveBanners(): Promise<PublicBanner[]> {
@@ -293,6 +294,7 @@ export async function getActiveBanners(): Promise<PublicBanner[]> {
   }
   return (data as unknown as BannerRow[]).map((b) => ({
     id: b.id,
+    placement: toPlacement(b.placement),
     title: b.title,
     body: b.body,
     imageUrl: b.image_url,
