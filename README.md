@@ -49,7 +49,7 @@ O cliente monta o pedido no site (celular ou computador), o pedido é **registra
 - **Bordas e molhos**: grupos cadastrados uma vez e usados por vários produtos (tabela de valores por tamanho, produtos ligados, disponível/esgotado).
 - **Conferência de preços**: lista o que está “a confirmar”, permite corrigir e confirmar; quem confirmou e quando fica registrado.
 - **Fotos e logo**: página só para envio da logo, da foto principal e das fotos de cada produto, com a situação de cada um e filtro “Sem foto real”.
-- Categorias, promoções com período, banners com período, horários (turnos, feriados, horários especiais, tolerância), entrega e pagamento por modalidade, bairros com taxa prevista.
+- Categorias, promoções com período, banners do carrossel da página inicial (Painel → Gerenciar banners: imagem do computador e do celular, enquadramento, prévia, ordem e período), horários (turnos, feriados, horários especiais, tolerância), entrega e pagamento por modalidade, bairros com taxa prevista.
 - Relatórios com dados reais (faturamento, vendas, ticket médio, produtos e categorias, sem vendas, vendidos juntos, recorrentes, modalidades, pagamentos, cancelamentos) e exportação CSV.
 - Clientes (consulta por telefone, recorrentes, anonimização LGPD), avaliações (moderação), equipe (papéis) e auditoria das alterações.
 

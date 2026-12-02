@@ -42,11 +42,9 @@ export const MENU_GROUPS: MenuGroup[] = [
 ];
 
 export const menuGroup = (key: MenuGroup['key']) => MENU_GROUPS.find((g) => g.key === key)!;
-export const groupOfCategory = (slug: string) => MENU_GROUPS.find((g) => g.slugs.includes(slug)) ?? null;
 /**
- * Bebidas não aparecem no cardápio nem na página inicial: são oferecidas no carrinho
- * ("Vai uma bebida gelada?") e logo depois de adicionar um lanche ou uma pizza.
+ * Bebidas (pedido do dono, 02/12/2026): aparecem no cardápio e são oferecidas DENTRO da
+ * janela do pedido (DrinkPicker). Não entram nas fileiras de destaque da página inicial.
  */
 export const DRINK_CATEGORY = 'bebidas';
 export const HOME_HIDDEN_CATEGORIES = [DRINK_CATEGORY];
-export const MENU_HIDDEN_CATEGORIES = [DRINK_CATEGORY];

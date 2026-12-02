@@ -6,6 +6,10 @@ import { cn } from '@/lib/utils';
 import type { CatalogProduct } from '@/types/catalog';
 import { ProductCard } from './product-card';
 
+/**
+ * Fileira de produtos (mais vendidos, promoções…). No celular rola de lado, como nos apps
+ * de delivery, com o próximo cartão aparecendo na borda; no computador vira grade.
+ */
 export function ProductRail({
   id,
   title,
@@ -16,7 +20,7 @@ export function ProductRail({
   href,
   badges,
   priority,
-  tone = 'default',
+  highlight,
 }: {
   id?: string;
   title: string;
@@ -27,17 +31,18 @@ export function ProductRail({
   href?: string;
   badges?: Record<string, string>;
   priority?: boolean;
-  /** "wine": faixa com o fundo vermelho da marca (destaques e promoções). */
-  tone?: 'default' | 'wine';
+  /** Cartões com destaque (mais vendidos e ofertas). */
+  highlight?: boolean;
 }) {
   if (products.length === 0) return null;
+  const titleId = `${id ?? title}-titulo`;
   return (
-    <section id={id} aria-labelledby={`${id ?? title}-titulo`} className={cn('scroll-mt-28 py-10 sm:py-14', tone === 'wine' && 'bg-wine text-white')}>
+    <section id={id} aria-labelledby={titleId} className="scroll-mt-28 pt-10 sm:pt-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-6 flex items-end justify-between gap-4">
+        <div className="mb-4 flex items-end justify-between gap-4 sm:mb-6">
           <div>
             {eyebrow ? <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">{eyebrow}</p> : null}
-            <h2 id={`${id ?? title}-titulo`} className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 id={titleId} className="font-display text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-4xl">
               {title}
             </h2>
             {description ? <p className="mt-1 max-w-xl text-muted">{description}</p> : null}
@@ -45,30 +50,26 @@ export function ProductRail({
           {href ? (
             <Link
               href={href}
-              className={cn(
-                'hidden shrink-0 items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold sm:inline-flex',
-                tone === 'wine' ? 'hover:bg-white/10' : 'hover:bg-mist',
-              )}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold text-gold transition-colors duration-150 hover:bg-white/5 sm:px-4"
             >
               Ver todos <ArrowRight className="size-4" aria-hidden />
             </Link>
           ) : null}
         </div>
       </div>
-      <ul className="mx-auto flex max-w-7xl snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 scrollbar-none sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-6 md:grid-cols-3 lg:grid-cols-4">
+      <ul className="mx-auto flex max-w-7xl snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 scrollbar-none sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-6 md:grid-cols-3 lg:grid-cols-4">
         {products.map((p, i) => (
-          <li key={p.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
-            <ProductCard product={p} fetchedAt={fetchedAt} badge={badges?.[p.id]} priority={priority && i < 2} className="h-full" />
+          <li key={p.id} className="w-[min(72%,17rem)] shrink-0 snap-start sm:w-auto">
+            <ProductCard
+              product={p}
+              fetchedAt={fetchedAt}
+              badge={badges?.[p.id]}
+              priority={priority && i < 2}
+              className={cn('h-full', highlight && 'ring-gold/25')}
+            />
           </li>
         ))}
       </ul>
-      {href ? (
-        <div className="mt-2 px-4 sm:hidden">
-          <Link href={href} className={cn('inline-flex items-center gap-1 text-sm font-semibold', 'text-gold')}>
-            Ver todos <ArrowRight className="size-4" aria-hidden />
-          </Link>
-        </div>
-      ) : null}
     </section>
   );
 }

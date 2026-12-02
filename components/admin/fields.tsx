@@ -80,11 +80,13 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section className={cn('rounded-2xl border border-line bg-white p-5', className)}>
+    <section
+      className={cn('rounded-2xl border border-line/80 bg-white p-5 shadow-[0_1px_2px_rgb(12_10_9/0.04),0_12px_32px_-24px_rgb(12_10_9/0.25)]', className)}
+    >
       {title || actions ? (
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
-            {title ? <h2 className="font-display text-lg font-semibold">{title}</h2> : null}
+            {title ? <h2 className="font-display text-lg font-bold">{title}</h2> : null}
             {description ? <p className="text-sm text-muted">{description}</p> : null}
           </div>
           {actions}
@@ -99,7 +101,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-3xl font-semibold">{title}</h1>
+        <h1 className="font-display text-3xl font-extrabold tracking-tight">{title}</h1>
         {description ? <p className="mt-1 max-w-2xl text-sm text-muted">{description}</p> : null}
       </div>
       {actions}

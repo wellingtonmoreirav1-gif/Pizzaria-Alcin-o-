@@ -7,8 +7,6 @@ import { useToast } from '@/components/ui/toast';
 import { priceLine } from '@/lib/pricing';
 import { useCart, type CartLine } from '@/components/cart/cart-context';
 import { ProductCustomizer } from './product-customizer';
-import { DrinkNudge, availableDrinks } from './drink-nudge';
-import { DRINK_CATEGORY } from '@/lib/catalog/groups';
 import { type AddDirectOptions, ProductDialogContext } from './product-dialog-context';
 
 export { useProductDialog } from './product-dialog-context';
@@ -30,25 +28,20 @@ export function needsCustomization(product: CatalogProduct): boolean {
   return product.groups.some((g) => g.minSelect > 0 || g.values.some((v) => v.isAvailable && v.priceConfirmed));
 }
 
-export function ProductDialogProvider({ children, drinks = [], pizzas = [] }: { children: ReactNode; drinks?: CatalogProduct[]; pizzas?: CatalogProduct[] }) {
+const NONE: CatalogProduct[] = [];
+
+export function ProductDialogProvider({
+  children,
+  drinks = NONE,
+  pizzas = NONE,
+}: {
+  children: ReactNode;
+  drinks?: CatalogProduct[];
+  pizzas?: CatalogProduct[];
+}) {
   const [state, setState] = useState<DialogState | null>(null);
-  const [nudge, setNudge] = useState<CatalogProduct[] | null>(null);
   const cart = useCart();
   const toast = useToast();
-
-  // Depois de adicionar um lanche, pizza etc. (não uma bebida), sugere uma bebida —
-  // só se ainda não houver bebida no carrinho.
-  const suggestDrink = useCallback(
-    (added: CatalogProduct) => {
-      if (added.categorySlug === DRINK_CATEGORY) return;
-      const inCart = new Set(cart.lines.map((l) => l.productId));
-      if (drinks.some((d) => inCart.has(d.id))) return;
-      const options = availableDrinks(drinks, inCart, 3);
-      if (options.length) setNudge(options);
-    },
-    [drinks, cart.lines],
-  );
-  const closeNudge = useCallback(() => setNudge(null), []);
 
   const open = useCallback(
     (product: CatalogProduct, fetchedAt: string, editLine?: CartLine | null, variantId?: string | null, halfProductId?: string | null) => {
@@ -57,14 +50,14 @@ export function ProductDialogProvider({ children, drinks = [], pizzas = [] }: { 
     [],
   );
 
-  /** Adiciona direto ao carrinho (tamanho já escolhido, sem adicionais). Retorna false se não deu. */
+  /** Adiciona direto ao carrinho (tamanho já escolhido, sem adicionais). Retorna o nome do item, ou null se não deu. */
   const addDirect = useCallback(
     (product: CatalogProduct, variantId: string | null, quantity = 1, opts: AddDirectOptions = {}) => {
       const selection: LineSelection = { productId: product.id, variantId, options: {}, quantity, halfProductId: opts.half?.id ?? null };
       const result = priceLine(product, selection, { now: new Date(), openShifts: null }, opts.half ?? undefined);
       if (!result.ok) {
         toast(result.error.message, 'error');
-        return false;
+        return null;
       }
       cart.add({
         ...selection,
@@ -79,10 +72,9 @@ export function ProductDialogProvider({ children, drinks = [], pizzas = [] }: { 
         maxQuantity: product.maxQuantity,
       });
       if (!opts.silent) toast(`Adicionado ao carrinho: ${result.line.productName}`);
-      if (opts.suggest !== false) suggestDrink(product);
-      return true;
+      return result.line.productName;
     },
-    [cart, toast, suggestDrink],
+    [cart, toast],
   );
 
   const quickAdd = useCallback(
@@ -96,13 +88,21 @@ export function ProductDialogProvider({ children, drinks = [], pizzas = [] }: { 
     [addDirect],
   );
 
-  const value = useMemo(() => ({ open, quickAdd, addDirect, suggestDrink, pizzas }), [open, quickAdd, addDirect, suggestDrink, pizzas]);
+  const value = useMemo(() => ({ open, quickAdd, addDirect, drinks, pizzas }), [open, quickAdd, addDirect, drinks, pizzas]);
 
   return (
     <ProductDialogContext value={value}>
       {children}
       {state ? (
-        <Dialog open onClose={() => setState(null)} title={state.product.name} description={state.product.categoryName} side="bottom">
+        <Dialog
+          open
+          onClose={() => setState(null)}
+          title={state.product.name}
+          description={state.product.categoryName}
+          side="bottom"
+          bare
+          className="ring-1 ring-white/8 sm:max-w-3xl"
+        >
           <ProductCustomizer
             key={`${state.product.id}-${state.editLine?.lineId ?? 'new'}`}
             product={state.product}
@@ -113,16 +113,6 @@ export function ProductDialogProvider({ children, drinks = [], pizzas = [] }: { 
             onDone={() => setState(null)}
           />
         </Dialog>
-      ) : null}
-      {nudge ? (
-        <DrinkNudge
-          drinks={nudge}
-          onClose={closeNudge}
-          onPick={(d) => {
-            setNudge(null);
-            quickAdd(d, new Date().toISOString());
-          }}
-        />
       ) : null}
     </ProductDialogContext>
   );

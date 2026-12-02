@@ -29,6 +29,7 @@ layers:
       - "lib/business-hours/**/*.ts"
       - "lib/validation/**/*.ts"
       - "lib/whatsapp/**/*.ts"
+      - "lib/banners/**/*.ts"
       - "lib/utils.ts"
       - "lib/orders/labels.ts"
       - "types/**/*.ts"

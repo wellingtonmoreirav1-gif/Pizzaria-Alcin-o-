@@ -3,7 +3,6 @@
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { ShoppingBag } from 'lucide-react';
-import type { CatalogProduct } from '@/types/catalog';
 import { formatBRL } from '@/lib/money';
 import { Dialog } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -11,9 +10,8 @@ import { EmptyState, Notice } from '@/components/ui/feedback';
 import { useCart } from './cart-context';
 import { CartLines } from './cart-lines';
 import { useCartQuote } from './use-cart-quote';
-import { CartSuggestions } from './cart-suggestions';
 
-export function CartDrawer({ suggestions, fetchedAt }: { suggestions: CatalogProduct[]; fetchedAt: string }) {
+export function CartDrawer() {
   const cart = useCart();
   const router = useRouter();
   const pathname = usePathname();
@@ -72,7 +70,6 @@ export function CartDrawer({ suggestions, fetchedAt }: { suggestions: CatalogPro
           ) : null}
           {quote.pricesChanged ? <Notice tone="info">Os preços foram atualizados com os valores atuais do cardápio.</Notice> : null}
           <CartLines lineErrors={quote.lineErrors} onNavigate={() => cart.setDrawerOpen(false)} compact />
-          <CartSuggestions products={suggestions} fetchedAt={fetchedAt} />
         </div>
       )}
     </Dialog>

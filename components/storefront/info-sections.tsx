@@ -9,14 +9,13 @@ export function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
   return (
     <section aria-labelledby="avaliacoes" className="py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Quem pediu, contou</p>
         <h2 id="avaliacoes" className="font-display text-3xl font-semibold sm:text-4xl">
           Avaliações de clientes
         </h2>
         <ul className="mt-6 grid gap-4 md:grid-cols-3">
           {reviews.slice(0, 6).map((r) => (
             <li key={r.id} className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-5 ring-1 ring-line">
-              <div className="flex gap-0.5" aria-label={`${r.rating} de 5 estrelas`}>
+              <div className="flex gap-0.5" role="img" aria-label={`${r.rating} de 5 estrelas`}>
                 {Array.from({ length: 5 }, (_, i) => (
                   <Star key={i} className={i < r.rating ? 'size-4 fill-brand-600 text-brand-600' : 'size-4 text-line'} aria-hidden />
                 ))}

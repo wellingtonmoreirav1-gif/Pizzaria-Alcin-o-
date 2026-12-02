@@ -13,17 +13,16 @@ interface ProductDialogValue {
   open: (product: CatalogProduct, fetchedAt: string, editLine?: CartLine | null, variantId?: string | null, halfProductId?: string | null) => void;
   /** Adiciona direto quando o produto não precisa de escolhas; senão abre o montador. */
   quickAdd: (product: CatalogProduct, fetchedAt: string) => void;
-  /** Adiciona com o tamanho escolhido, sem adicionais (pedido passo a passo). */
-  addDirect: (product: CatalogProduct, variantId: string | null, quantity?: number, opts?: AddDirectOptions) => boolean;
+  /** Adiciona com o tamanho escolhido, sem adicionais (pedido passo a passo). Devolve o nome do item no carrinho, ou null se não deu. */
+  addDirect: (product: CatalogProduct, variantId: string | null, quantity?: number, opts?: AddDirectOptions) => string | null;
   /** Sabores de pizza para a segunda metade (metade/metade). */
   pizzas: CatalogProduct[];
-  /** Depois de adicionar um item que não é bebida: sugere uma bebida (se houver). */
-  suggestDrink: (added: CatalogProduct) => void;
+  /** Bebidas oferecidas dentro da janela do pedido (DrinkPicker). */
+  drinks: CatalogProduct[];
 }
 
 export interface AddDirectOptions {
   silent?: boolean;
-  suggest?: boolean;
   /** Pizza metade/metade: o outro sabor. */
   half?: CatalogProduct | null;
 }

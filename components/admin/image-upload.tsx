@@ -3,24 +3,9 @@
 import Image from 'next/image';
 import { useRef, useState } from 'react';
 import { ImageUp, Trash2 } from 'lucide-react';
-import { getBrowserClient } from '@/lib/supabase/browser';
-import { storagePath, validateImage, type ImageFolder } from '@/lib/uploads';
+import type { ImageFolder } from '@/lib/uploads';
 import { Button } from '@/components/ui/button';
-
-const MAX_SIDE = 1600;
-
-/** Reduz e converte para WebP no navegador (fotos mais leves para o celular). */
-async function compress(file: File): Promise<Blob> {
-  if (file.type === 'image/avif') return file;
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  if (scale === 1 && file.size < 400 * 1024) return file;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? file), 'image/webp', 0.85));
-}
+import { useImageUpload } from './use-image-upload';
 
 /**
  * Envio de imagem direto para o Supabase Storage (bucket "catalog") com a sessão
@@ -29,33 +14,17 @@ async function compress(file: File): Promise<Blob> {
  */
 export function ImageUpload({ name, folder, defaultUrl, label = 'Imagem' }: { name: string; folder: ImageFolder; defaultUrl: string | null; label?: string }) {
   const [url, setUrl] = useState(defaultUrl ?? '');
-  const [status, setStatus] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const { upload, busy, error } = useImageUpload(folder);
   const input = useRef<HTMLInputElement>(null);
+  const status = error ?? (sent ? 'Imagem enviada. Clique em Salvar para aplicar.' : null);
 
   async function onFile(file: File) {
-    setStatus(null);
-    const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-    const problem = validateImage(file, header);
-    if (problem) {
-      setStatus(problem);
-      return;
-    }
-    setBusy(true);
-    try {
-      const blob = await compress(file);
-      const type = blob.type || file.type;
-      const path = storagePath(folder, file.name, type);
-      const supabase = getBrowserClient();
-      const { error } = await supabase.storage.from('catalog').upload(path, blob, { contentType: type, cacheControl: '31536000', upsert: false });
-      if (error) throw error;
-      const { data } = supabase.storage.from('catalog').getPublicUrl(path);
-      setUrl(data.publicUrl);
-      setStatus('Imagem enviada. Clique em Salvar para aplicar.');
-    } catch {
-      setStatus('Falha no envio. Verifique sua conexão e se o Storage está configurado (veja o README).');
-    } finally {
-      setBusy(false);
+    setSent(false);
+    const result = await upload(file);
+    if (result) {
+      setUrl(result.url);
+      setSent(true);
     }
   }
 

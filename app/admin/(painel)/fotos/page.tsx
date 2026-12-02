@@ -77,7 +77,7 @@ export default async function PhotosPage({ searchParams }: PageProps<'/admin/fot
 
       <Card
         title="Fotos das categorias"
-        description="Aparecem nas faixas largas da página inicial (“O que você quer hoje?”). Use foto horizontal, de preferência 1600×600. O lado esquerdo fica mais escuro para o nome aparecer. Sem foto, a faixa usa a foto do primeiro produto da categoria."
+        description="Aparecem na seção “Escolha pela categoria” da página inicial, em faixas largas de ponta a ponta (depois do feed de fotos). Tamanho recomendado: 1290 × 480 px. Em Pizzas, Lanches e Pratos vale a foto da primeira categoria do grupo que tiver foto (ex.: Pizzas tradicionais). Sem foto, a categoria aparece como um cartão pequeno com o nome."
       >
         <ul className="grid gap-3 md:grid-cols-2">
           {categories.map((c) => (

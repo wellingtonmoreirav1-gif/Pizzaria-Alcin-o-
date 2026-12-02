@@ -1,17 +1,21 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
-import { ArrowLeft, ChevronRight, ShoppingBag } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import type { Catalog, CatalogProduct, CatalogVariant } from '@/types/catalog';
 import type { MenuGroup } from '@/lib/catalog/groups';
 import { formatBRL, type Cents } from '@/lib/money';
 import { isProductOrderable, priceLine } from '@/lib/pricing';
 import { useNow } from '@/lib/use-now';
+import Image from 'next/image';
 import { Dialog } from '@/components/ui/dialog';
 import { HalfPicker } from './half-picker';
-import { QuantityStepper } from '@/components/ui/quantity';
+import { OrderFooter } from './order-footer';
 import { useProductDialog } from './product-dialog';
+import { DrinkPicker, drinkOptions, useDrinkSelection, type DrinkOption } from './drink-picker';
+import { useToast } from '@/components/ui/toast';
+import { cn } from '@/lib/utils';
 
 /** Chave do tamanho: o código (P, M, G…) ou, sem código, o nome da variante. */
 const sizeKey = (v: CatalogVariant) => v.sizeCode ?? v.name;
@@ -32,6 +36,7 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
   const router = useRouter();
   const now = useNow(catalog.fetchedAt);
   const dialog = useProductDialog();
+  const toast = useToast();
   const [picked, setPicked] = useState<{ product: CatalogProduct; variant: CatalogVariant | null } | null>(null);
 
   const categories = catalog.categories.filter((c) => group.slugs.includes(c.slug) && catalog.products.some((p) => p.categoryId === c.id));
@@ -145,20 +150,26 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
                 <button
                   type="button"
                   disabled={price == null}
+                  data-picked={picked?.product.id === p.id || undefined}
                   onClick={() => setPicked({ product: p, variant })}
-                  className="flex w-full items-center gap-4 rounded-2xl bg-surface px-5 py-4 text-left ring-1 ring-line transition-colors hover:ring-gold disabled:opacity-55"
+                  className={cn(CTA_CARD, 'disabled:bg-white/5 disabled:text-white/60 disabled:shadow-none disabled:ring-white/10')}
                 >
                   <span className="min-w-0 flex-1">
-                    <span className="block font-display text-2xl font-semibold leading-tight">{p.name}</span>
-                    {describe(p) ? <span className="mt-1 block text-base text-muted">{describe(p)}</span> : null}
-                  </span>
-                  <span className="shrink-0 text-right">
+                    <span className="block font-display text-2xl font-bold leading-tight">{p.name}</span>
+                    {describe(p) ? <span className="mt-1 block text-base font-medium text-white/85">{describe(p)}</span> : null}
                     {price != null ? (
-                      <span className="block text-lg font-bold tabular-nums text-gold">{formatBRL(price)}</span>
+                      <span className="mt-2 block text-lg font-extrabold tabular-nums text-gold group-active:text-white group-data-picked:text-white">
+                        {formatBRL(price)}
+                      </span>
                     ) : (
-                      <span className="block text-sm text-muted">{isProductOrderable(p, now) ? 'Indisponível' : 'Preço a definir'}</span>
+                      <span className="mt-2 block text-sm">{isProductOrderable(p, now) ? 'Indisponível' : 'Preço a definir'}</span>
                     )}
                   </span>
+                  {price != null ? (
+                    <span className={CTA_ARROW}>
+                      <ChevronRight className="size-6" aria-hidden />
+                    </span>
+                  ) : null}
                 </button>
               </li>
             );
@@ -175,8 +186,13 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
           pizzas={pizzas}
           now={now}
           onClose={() => setPicked(null)}
-          onAdd={(qty, half) => {
-            if (dialog.addDirect(picked.product, picked.variant?.id ?? null, qty, { half })) setPicked(null);
+          onAdd={(qty, half, drinks) => {
+            const name = dialog.addDirect(picked.product, picked.variant?.id ?? null, qty, { half, silent: true });
+            if (!name) return;
+            for (const d of drinks) dialog.addDirect(d.option.product, d.option.variantId, d.quantity, { silent: true });
+            const count = drinks.reduce((n, d) => n + d.quantity, 0);
+            toast(`Adicionado ao carrinho: ${name}${count ? ` + ${count} ${count === 1 ? 'bebida' : 'bebidas'}` : ''}`);
+            setPicked(null);
           }}
           onCustomize={(half) => {
             const { product, variant } = picked;
@@ -188,6 +204,17 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
     </div>
   );
 }
+
+/**
+ * Cada escolha do passo a passo tem cara de botão de ação (pedido do dono): fundo vinho com
+ * seta vermelha. O vermelho cheio fica para a opção tocada e para o "Adicionar ao pedido",
+ * assim o próximo passo nunca disputa atenção com o resto.
+ */
+const CTA_CARD =
+  'group flex w-full items-center gap-4 rounded-2xl bg-barbecue px-5 py-4 text-left text-white ring-1 ring-brand-600/35 shadow-[0_16px_34px_-22px_rgb(0_0_0/0.9)] transition-[transform,background-color,box-shadow] duration-200 ease-[var(--ease-out-soft)] hover:ring-brand-500/70 active:scale-[0.99] active:bg-brand-600 data-picked:bg-brand-600 data-picked:ring-brand-500';
+/** Seta vermelha das escolhas; na opção tocada vira branca sobre o vermelho. */
+const CTA_ARROW =
+  'grid size-11 shrink-0 place-items-center rounded-full bg-brand-600 text-white shadow-[0_8px_18px_-8px_rgb(216_48_48/0.9)] transition-transform duration-200 ease-[var(--ease-out-soft)] group-hover:translate-x-0.5 group-active:bg-white/20 group-data-picked:bg-white/20';
 
 function Step({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -202,23 +229,21 @@ function Step({ title, hint, children }: { title: string; hint?: string; childre
 function BigChoice({ title, subtitle, onClick }: { title: string; subtitle: string; onClick: () => void }) {
   return (
     <li>
-      <button
-        type="button"
-        onClick={onClick}
-        className="flex min-h-20 w-full items-center gap-4 rounded-2xl bg-surface px-5 py-4 text-left ring-1 ring-line transition-colors hover:ring-gold"
-      >
+      <button type="button" onClick={onClick} className={cn(CTA_CARD, 'min-h-20')}>
         <span className="min-w-0 flex-1">
-          <span className="block font-display text-2xl font-semibold leading-tight sm:text-3xl">{title}</span>
-          <span className="mt-1 block text-base text-muted">{subtitle}</span>
+          <span className="block font-display text-2xl font-bold leading-tight sm:text-3xl">{title}</span>
+          <span className="mt-1 block text-base font-medium text-white/85">{subtitle}</span>
         </span>
-        <ChevronRight className="size-7 shrink-0 text-gold" aria-hidden />
+        <span className={CTA_ARROW}>
+          <ChevronRight className="size-6" aria-hidden />
+        </span>
       </button>
     </li>
   );
 }
 
 /**
- * Confirmação simples: quantidade e "Adicionar ao pedido". Na pizza G, GG ou F dá para
+ * Confirmação simples: foto, quantidade e "Adicionar ao pedido" (mesmo botão da janela do produto). Na pizza G, GG ou F dá para
  * escolher 2 sabores (metade/metade). Borda, molho e observação ficam num link.
  */
 function AddSheet({
@@ -239,13 +264,17 @@ function AddSheet({
   pizzas: CatalogProduct[];
   now: Date;
   onClose: () => void;
-  onAdd: (quantity: number, half: CatalogProduct | null) => void;
+  onAdd: (quantity: number, half: CatalogProduct | null, drinks: { option: DrinkOption; quantity: number }[]) => void;
   onCustomize: (half: CatalogProduct | null) => void;
 }) {
   const [qty, setQty] = useState(1);
   const [halfId, setHalfId] = useState<string | null>(null);
   const half = pizzas.find((p) => p.id === halfId) ?? null;
   const unitPrice = priceFor(half);
+  const dialog = useProductDialog();
+  const drinks = useMemo(() => drinkOptions(dialog.drinks, now), [dialog.drinks, now]);
+  const drinkSel = useDrinkSelection();
+  const total = unitPrice != null ? ((unitPrice * qty + drinkSel.total(drinks)) as Cents) : null;
   // "Quero borda, molho ou observação" só com o que este produto tem (lanche não tem borda).
   const available = product.groups.filter((g) => g.values.some((v) => v.isAvailable));
   const extras = [
@@ -256,28 +285,40 @@ function AddSheet({
   ].filter((x): x is string => Boolean(x));
   const extrasLabel = `Quero ${extras.length > 1 ? `${extras.slice(0, -1).join(', ')} ou ${extras.at(-1)}` : 'escrever uma observação'}`;
   return (
+    // No meio da tela (não sobe até o topo nem fica escondida embaixo); o botão de adicionar
+    // fica sempre visível no rodapé da janela, com o total já somando as bebidas.
     <Dialog
       open
       onClose={onClose}
       title={product.name}
       description={variant && product.variants.length > 1 ? variant.name : product.categoryName}
-      side="bottom"
+      side="center"
+      className="ring-1 ring-white/8"
+      footer={
+        <OrderFooter
+          quantity={qty}
+          onQuantity={setQty}
+          max={product.maxQuantity}
+          total={total}
+          onSubmit={() => onAdd(qty, half, drinkSel.chosen(drinks))}
+          testId="easy-add"
+        />
+      }
     >
-      <div className="space-y-5 pb-2">
-        {description ? <p className="text-lg text-muted">{description}</p> : null}
+      <div className="space-y-5">
+        {/* Foto pequena do produto, como na janela do cardápio: o cliente confere o que escolheu. */}
+        {product.imageUrl || description ? (
+          <div className="flex items-center gap-4">
+            {product.imageUrl ? (
+              <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-ink-900 ring-1 ring-white/10">
+                <Image src={product.imageUrl} alt="" fill sizes="80px" unoptimized={product.imageUrl.endsWith('.svg')} className="object-cover" />
+              </div>
+            ) : null}
+            {description ? <p className="min-w-0 text-lg text-white/80">{description}</p> : null}
+          </div>
+        ) : null}
         <HalfPicker product={product} variant={variant} pizzas={pizzas} value={halfId} onChange={setHalfId} now={now} />
-        <div className="flex items-center justify-between gap-4">
-          <QuantityStepper value={qty} onChange={setQty} max={product.maxQuantity} />
-          {unitPrice != null ? <p className="text-2xl font-bold tabular-nums text-gold">{formatBRL((unitPrice * qty) as Cents)}</p> : null}
-        </div>
-        <button
-          type="button"
-          onClick={() => onAdd(qty, half)}
-          className="flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-brand-600 text-xl font-bold text-white shadow-[var(--shadow-float)] hover:bg-brand-700"
-          data-testid="easy-add"
-        >
-          <ShoppingBag className="size-6" aria-hidden /> Adicionar ao pedido
-        </button>
+        <DrinkPicker options={drinks} picked={drinkSel.picked} onChange={drinkSel.set} />
         <button
           type="button"
           onClick={() => onCustomize(half)}

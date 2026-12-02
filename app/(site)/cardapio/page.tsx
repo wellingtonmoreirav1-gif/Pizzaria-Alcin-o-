@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { getBestSellerIds, getCatalog } from '@/lib/catalog/queries';
 import { MenuBrowser } from '@/components/storefront/menu-browser';
 import { Notice, Skeleton } from '@/components/ui/feedback';
+import { PageHero } from '@/components/storefront/page-hero';
 
 export const metadata: Metadata = {
   title: 'Cardápio',
@@ -15,13 +16,7 @@ export default async function MenuPage() {
   const [{ data: catalog, error }, bestSellerIds] = await Promise.all([getCatalog(), getBestSellerIds()]);
   return (
     <>
-      <div className="bg-wine border-b border-line text-white">
-        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Alcinão</p>
-          <h1 className="font-display text-4xl font-semibold sm:text-5xl">Cardápio</h1>
-          <p className="mt-2 max-w-xl text-white/70">Busque, filtre e monte seu pedido. Os preços são conferidos de novo na finalização.</p>
-        </div>
-      </div>
+      <PageHero title="Cardápio">Busque, filtre e monte seu pedido. Os preços são conferidos de novo na finalização.</PageHero>
       {error ? (
         <div className="mx-auto max-w-3xl px-4 pt-6">
           <Notice tone="warning">{error}</Notice>

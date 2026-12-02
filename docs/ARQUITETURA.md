@@ -23,7 +23,7 @@ Separação de responsabilidades:
 |---|---|
 | Interface pública | `app/(site)`, `components/storefront`, `components/cart`, `components/checkout`, `components/order`, `components/account` |
 | Painel | `app/admin`, `components/admin` |
-| Lógica de negócio (pura, testável) | `lib/pricing`, `lib/business-hours`, `lib/whatsapp`, `lib/orders/labels.ts`, `lib/images/prompts.ts`, `lib/uploads.ts` |
+| Lógica de negócio (pura, testável) | `lib/pricing`, `lib/banners`, `lib/business-hours`, `lib/whatsapp`, `lib/orders/labels.ts`, `lib/images/prompts.ts`, `lib/uploads.ts` |
 | Acesso a dados | `lib/catalog` (leituras com cache), `lib/orders/snapshot.ts`, consultas nas Server Actions |
 | APIs de servidor | `app/api/*` e `app/admin/**/actions.ts` (Server Actions) |
 | Autenticação/autorização | `lib/auth/session.ts`, `proxy.ts`, RLS e funções SQL |
@@ -85,7 +85,7 @@ Migrations em `supabase/migrations/` (aplicar em ordem). Principais tabelas:
 | `product_variants` | tamanhos/porções; para pizza: preço-base, máx. de sabores, regra de preço, mistura de tipos |
 | `option_groups`, `option_values`, `option_value_variant_prices` | sabores, bordas, adicionais, escolhas; preço e oferta por tamanho |
 | `product_shared_groups`, `option_value_size_prices` | grupos compartilhados (bordas, molhos) ligados a vários produtos; valor por código de tamanho (P/M/G/GG/F) |
-| `combo_items`, `promotions`, `banners` | combos, promoções e banners com período |
+| `combo_items`, `promotions`, `banners` | combos, promoções e banners do carrossel (imagem do computador e do celular, ponto de foco do recorte, título opcional, link, período e ordem) |
 | `business_settings`, `business_hours`, `business_hour_exceptions`, `delivery_zones` | operação, horários, feriados, bairros |
 | `customer_addresses`, `favorites`, `reviews` | dados do cliente e avaliações moderadas |
 | `orders`, `order_items`, `order_item_options` | pedido com **fotografia** dos nomes/preços no momento da compra |

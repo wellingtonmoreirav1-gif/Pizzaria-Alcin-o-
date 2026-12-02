@@ -16,6 +16,7 @@ export function Dialog({
   children,
   footer,
   side = 'center',
+  bare,
   className,
 }: {
   open: boolean;
@@ -25,6 +26,9 @@ export function Dialog({
   children: ReactNode;
   footer?: ReactNode;
   side?: 'center' | 'right' | 'bottom';
+  /** Sem barra de título: o conteúdo vai até a borda de cima (ex.: foto grande do produto) e o
+   *  botão de fechar flutua por cima. O título continua dando nome à janela para leitores de tela. */
+  bare?: boolean;
   className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -63,22 +67,42 @@ export function Dialog({
         if (e.target === ref.current) onClose();
       }}
       aria-labelledby={titleId}
-      className={cn('bg-surface p-0 text-fg shadow-[var(--shadow-float)] open:flex open:animate-[var(--animate-sheet)] open:flex-col', position, className)}
+      className={cn(
+        'relative bg-surface p-0 text-fg shadow-[var(--shadow-float)] open:flex open:animate-[var(--animate-sheet)] open:flex-col motion-reduce:open:animate-none',
+        position,
+        className,
+      )}
     >
-      <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4">
-        <div>
-          <h2 id={titleId} className="font-display text-xl font-semibold leading-tight">
+      {bare ? (
+        <>
+          <h2 id={titleId} className="sr-only">
             {title}
           </h2>
-          {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
-        </div>
-        <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full bg-mist hover:bg-line" aria-label="Fechar">
-          <X className="size-5" aria-hidden />
-        </button>
-      </header>
+          <button
+            type="button"
+            onClick={onClose}
+            className="glass absolute right-3 top-3 z-20 grid size-11 place-items-center rounded-full text-white transition-colors duration-150 hover:bg-white/15"
+            aria-label="Fechar"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+        </>
+      ) : (
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div>
+            <h2 id={titleId} className="font-display text-xl font-semibold leading-tight">
+              {title}
+            </h2>
+            {description ? <p className="mt-0.5 text-sm text-muted">{description}</p> : null}
+          </div>
+          <button type="button" onClick={onClose} className="grid size-11 shrink-0 place-items-center rounded-full bg-mist hover:bg-line" aria-label="Fechar">
+            <X className="size-5" aria-hidden />
+          </button>
+        </header>
+      )}
       {/* flex-auto (não flex-1): no Safari/iPhone, com a altura da janela automática, "flex: 1 1 0%"
           zerava a área do conteúdo e só o título aparecia. min-h-0 deixa encolher e rolar. */}
-      <div className="min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+      <div className={cn('min-h-0 flex-auto overflow-y-auto overscroll-contain px-5 py-4', bare && 'pt-0')}>{children}</div>
       {footer ? <footer className="shrink-0 border-t border-line bg-surface px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</footer> : null}
     </dialog>
   );
