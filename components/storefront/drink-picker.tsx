@@ -63,7 +63,7 @@ export function DrinkPicker({
 }) {
   if (options.length === 0) return null;
   return (
-    <fieldset className="space-y-2" data-testid="drink-picker">
+    <fieldset className="min-w-0 space-y-2" data-testid="drink-picker">
       <legend className="mb-2 font-display text-lg font-bold">
         Vai uma bebida? <span className="font-sans text-xs font-normal text-white/60">(opcional)</span>
       </legend>
