@@ -94,13 +94,13 @@ export function BannerSlide({
 
   return (
     <div className="@container relative isolate size-full overflow-hidden bg-ink-900 text-white" style={style}>
-      {image ?? <div className="grain absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgb(200_16_46/0.45),transparent_60%)]" aria-hidden />}
+      {image ?? <div className="grain absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgb(216_48_48/0.45),transparent_60%)]" aria-hidden />}
       {hasText ? (
         <>
           {/* Sombra só onde fica o texto: embaixo no formato alto, à esquerda no largo. */}
           <div
             aria-hidden
-            className="absolute inset-0 bg-[linear-gradient(to_top,rgb(8_7_7/0.92)_0%,rgb(8_7_7/0.55)_38%,transparent_68%)] @[42rem]:bg-[linear-gradient(to_right,rgb(8_7_7/0.9)_0%,rgb(8_7_7/0.55)_36%,transparent_66%)]"
+            className="absolute inset-0 bg-[linear-gradient(to_top,rgb(28_13_14/0.92)_0%,rgb(28_13_14/0.55)_38%,transparent_68%)] @[42rem]:bg-[linear-gradient(to_right,rgb(28_13_14/0.9)_0%,rgb(28_13_14/0.55)_36%,transparent_66%)]"
           />
           <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 p-5 pb-12 @[22rem]:p-6 @[22rem]:pb-14 @[42rem]:inset-y-0 @[42rem]:right-auto @[42rem]:w-[58%] @[42rem]:justify-center @[42rem]:gap-4 @[42rem]:p-12 @[64rem]:pl-16">
             {banner.title ? (
@@ -110,7 +110,7 @@ export function BannerSlide({
             ) : null}
             {banner.body ? <p className="max-w-[34ch] text-[0.95rem] leading-snug text-white/85 @[42rem]:text-lg">{banner.body}</p> : null}
             {banner.ctaLabel ? (
-              <span className="mt-1 inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-6 text-[0.95rem] font-bold text-white shadow-[0_12px_28px_-10px_rgb(200_16_46/0.9)] transition-colors duration-150 group-hover/slide:bg-brand-500">
+              <span className="mt-1 inline-flex h-12 items-center gap-2 rounded-full bg-brand-600 px-6 text-[0.95rem] font-bold text-white shadow-[0_12px_28px_-10px_rgb(216_48_48/0.9)] transition-colors duration-150 group-hover/slide:bg-brand-700">
                 {banner.ctaLabel}
                 <ArrowRight className="size-4" aria-hidden />
               </span>

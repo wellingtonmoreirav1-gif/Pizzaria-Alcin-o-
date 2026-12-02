@@ -38,12 +38,16 @@ export function CategoryShortcuts({ items = HOME_SHORTCUTS }: { items?: Category
             >
               <span
                 className={cn(
-                  'glass-card grid size-16 place-items-center rounded-[1.25rem] transition-transform duration-200 ease-[var(--ease-out-soft)] group-hover:-translate-y-0.5 group-active:scale-[0.97] sm:size-[4.5rem]',
-                  tone === 'brand' && 'bg-brand-700/60 [background-image:linear-gradient(180deg,rgb(229_40_59/0.55),rgb(132_11_32/0.6))]',
-                  tone === 'gold' && '[background-image:linear-gradient(180deg,rgb(255_199_44/0.22),rgb(255_199_44/0.05))]',
+                  'grid size-16 place-items-center rounded-[1.25rem] bg-veg ring-1 ring-white/8 shadow-[0_14px_30px_-18px_rgb(0_0_0/0.9)] transition-transform duration-200 ease-[var(--ease-out-soft)] group-hover:-translate-y-0.5 group-active:scale-[0.97] sm:size-[4.5rem]',
+                  tone === 'brand' && 'bg-brand-600 ring-brand-500/40',
+                  tone === 'gold' && 'bg-gold ring-gold/40',
                 )}
               >
-                <Icon className={cn('size-7 sm:size-8', tone === 'brand' ? 'text-white' : 'text-gold')} strokeWidth={1.9} aria-hidden />
+                <Icon
+                  className={cn('size-7 sm:size-8', tone === 'brand' ? 'text-white' : tone === 'gold' ? 'text-ink-950' : 'text-gold')}
+                  strokeWidth={1.9}
+                  aria-hidden
+                />
               </span>
               <span className="text-[0.8rem] font-semibold leading-tight text-white/90 sm:text-sm">{label}</span>
             </Link>

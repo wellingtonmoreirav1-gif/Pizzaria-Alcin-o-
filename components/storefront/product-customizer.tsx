@@ -178,7 +178,7 @@ export function ProductCustomizer({
       <QuantityStepper value={quantity} onChange={setQuantity} max={product.maxQuantity} />
       <Button
         size="lg"
-        className="h-auto min-h-14 min-w-[12rem] flex-1 whitespace-normal rounded-full py-2 pl-6 pr-5 shadow-[0_14px_30px_-12px_rgb(200_16_46/0.95)]"
+        className="h-auto min-h-14 min-w-[12rem] flex-1 whitespace-normal rounded-full py-2 pl-6 pr-5 shadow-[0_14px_30px_-12px_rgb(216_48_48/0.95)]"
         onClick={submit}
         disabled={!orderable}
         data-testid="add-to-cart"
@@ -211,7 +211,7 @@ export function ProductCustomizer({
           {product.kind === 'pizza' && flavorGroup ? (
             <div
               className={cn(
-                'flex flex-col items-center gap-3 bg-[radial-gradient(70%_70%_at_50%_40%,rgb(200_16_46/0.35),transparent_70%)] p-6',
+                'flex flex-col items-center gap-3 bg-[radial-gradient(70%_70%_at_50%_40%,rgb(216_48_48/0.35),transparent_70%)] p-6',
                 layout === 'dialog' ? 'pb-16 pt-12' : 'rounded-[1.75rem] ring-1 ring-white/8',
               )}
             >
@@ -301,7 +301,7 @@ export function ProductCustomizer({
                   className={cn(
                     'relative flex cursor-pointer flex-col items-start gap-0.5 rounded-2xl p-3 ring-1 transition-[background-color,box-shadow] duration-150 has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-gold',
                     variantId === v.id
-                      ? 'bg-brand-600/20 ring-2 ring-brand-500 shadow-[0_10px_24px_-14px_rgb(200_16_46/0.9)]'
+                      ? 'bg-brand-600/20 ring-2 ring-brand-500 shadow-[0_10px_24px_-14px_rgb(216_48_48/0.9)]'
                       : 'bg-white/[0.04] ring-white/10 hover:bg-white/[0.07]',
                     !v.isAvailable && 'cursor-not-allowed opacity-50',
                   )}

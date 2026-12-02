@@ -84,7 +84,13 @@ Logo abaixo dos blocos "Pedir …": linha do tempo que desce com a rolagem — "
 
 - Fotografia gastronômica profissional e realista; ingredientes nítidos; queijo derretido natural; massa e borda realistas.
 - Fundo escuro (pedra/carvão fosco) com toques discretos de vermelho e dourado, coerente com a identidade do site (fundo preto, cinza, dourado nos preços, vermelho nas ações).
-- **Visual da loja (01/12/2026, Issue #35):** fundo preto/grafite com brilhos quentes discretos (`.ambient`), superfícies de vidro (`glass`, `glass-strong`, `glass-card` em `app/globals.css`), vermelho da marca nos botões de ação ("+" dos cartões, Adicionar ao carrinho, Pedir agora) e amarelo nos preços e destaques. Títulos em Plus Jakarta Sans e textos em Inter.
+- **Paleta de cores (02/12/2026, escolhida pelo dono)** — cada cor tem uma função fixa (tokens em `app/globals.css`):
+  - **Burger `#D83030`** — ações: Pedir agora, botão "+" dos cartões, Adicionar ao carrinho, carrinho, selo de promoção, opção escolhida, atalho Promoções.
+  - **Barbecue `#3C1518`** — fundo (versão mais escura `#1C0D0E`) e superfícies: cartões, cabeçalho, barra de baixo, janelas, faixa final do WhatsApp; também o menu do painel.
+  - **Chicken `#DE994E`** — preços, palavras em destaque, ícones, estrelas, barrinha do carrossel, foco do teclado, atalho Mais vendidos.
+  - **Fish `#F2D7AD`** — textos e títulos (creme no lugar do branco puro); no painel, o fundo creme bem claro.
+  - **Mex & Veg `#323832`** — áreas neutras: ladrilhos dos atalhos, botões e campos secundários, "Bom saber" e rodapé.
+  - O verde do WhatsApp fica só no botão "Falar no WhatsApp" (cor reconhecida pelos clientes). Títulos em Plus Jakarta Sans e textos em Inter.
 - Luz quente lateral (pizzas, churrasco) ou luz natural suave (almoço, sobremesas).
 - Proporção **4:3** (1600×1200 px), produto ocupando o quadro.
 - Sem marca d’água, sem texto, sem mãos/pessoas, sem ingredientes que o produto não tem.

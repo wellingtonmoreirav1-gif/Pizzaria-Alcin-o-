@@ -124,7 +124,7 @@ export function MenuBrowser({
   const chip = (active: boolean) =>
     cn(
       'inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors',
-      active ? 'bg-brand-600 text-white shadow-[0_8px_20px_-10px_rgb(200_16_46/0.9)]' : 'bg-white/6 text-white/85 ring-1 ring-white/8 hover:bg-white/10',
+      active ? 'bg-brand-600 text-white shadow-[0_8px_20px_-10px_rgb(216_48_48/0.9)]' : 'bg-white/6 text-white/85 ring-1 ring-white/8 hover:bg-white/10',
     );
 
   return (

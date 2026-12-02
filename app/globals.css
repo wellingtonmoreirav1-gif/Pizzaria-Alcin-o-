@@ -13,19 +13,35 @@
 }
 
 @theme {
-  --color-ink-950: #0c0a09;
-  --color-ink-900: #151211;
-  --color-ink-800: #211d1b;
-  --color-ink-700: #2f2a27;
-  --color-ink-600: #4a4440;
+  /*
+   * Paleta do Alcinão (02/12/2026), cada cor com uma função:
+   *   Burger  #D83030 → ações (Pedir agora, "+", Adicionar ao carrinho, carrinho, promoção)
+   *   Barbecue #3C1518 → fundo e superfícies (cartões, cabeçalho, barra de baixo, janelas)
+   *   Chicken #DE994E → preços, destaques, ícones, estrelas e foco
+   *   Fish    #F2D7AD → textos e títulos (no lugar do branco puro)
+   *   Mex&Veg #323832 → áreas neutras (atalhos, botões secundários, rodapé, "Bom saber")
+   */
+  --color-burger: #d83030;
+  --color-barbecue: #3c1518;
+  --color-chicken: #de994e;
+  --color-fish: #f2d7ad;
+  --color-veg: #323832;
 
-  --color-brand-50: #fff1f2;
-  --color-brand-100: #ffe0e3;
-  --color-brand-200: #fec5cc;
-  --color-brand-500: #e5283b;
-  --color-brand-600: #c8102e;
-  --color-brand-700: #a50d26;
-  --color-brand-800: #840b20;
+  /* "Tinta": tons escuros derivados do Barbecue (fundo, painel lateral, textos escuros). */
+  --color-ink-950: #170a0b;
+  --color-ink-900: #22100f;
+  --color-ink-800: #3c1518;
+  --color-ink-700: #4e2426;
+  --color-ink-600: #6b3c3c;
+
+  /* Vermelho de ação: Burger e variações. */
+  --color-brand-50: #fdf0ee;
+  --color-brand-100: #fadcd7;
+  --color-brand-200: #f2b8b0;
+  --color-brand-500: #e24a45;
+  --color-brand-600: #d83030;
+  --color-brand-700: #b42424;
+  --color-brand-800: #8e1c1c;
 
   --color-paper: #ffffff;
   /* Tokens semânticos (claros por padrão; a loja usa o escopo .theme-dark). */
@@ -33,16 +49,17 @@
   --color-surface: #ffffff;
   --color-fg: #151211;
   --color-danger: #a50d26;
-  --color-gold: #8a6416;
-  --color-gold-soft: #fbf3dc;
+  /* Destaque (Chicken). No fundo claro do painel, versão mais escura para dar leitura. */
+  --color-gold: #94551a;
+  --color-gold-soft: #fbefdf;
   /* Vermelho do vídeo da pizza (fundo da primeira dobra e das seções de destaque). */
-  --color-wine-900: #380507;
-  --color-wine-700: #5e060b;
-  --color-wine-500: #7a0a12;
-  --color-mist: #f6f4f2;
-  --color-line: #e7e3df;
-  --color-muted: #6b6560;
-  --color-muted-strong: #4a4440;
+  --color-wine-900: #240c0e;
+  --color-wine-700: #3c1518;
+  --color-wine-500: #5a2023;
+  --color-mist: #f7efe3;
+  --color-line: #eadccb;
+  --color-muted: #75625a;
+  --color-muted-strong: #4e3a35;
 
   --color-success-600: #1f7a3f;
   /* Verde do WhatsApp: botões de enviar (600/700) e a chamada final "Peça pelo WhatsApp". */
@@ -63,8 +80,8 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 1.25rem;
-  --shadow-card: 0 1px 2px rgb(12 10 9 / 0.06), 0 8px 24px -12px rgb(12 10 9 / 0.18);
-  --shadow-float: 0 18px 50px -20px rgb(12 10 9 / 0.45);
+  --shadow-card: 0 1px 2px rgb(23 10 11 / 0.06), 0 8px 24px -12px rgb(23 10 11 / 0.18);
+  --shadow-float: 0 18px 50px -20px rgb(23 10 11 / 0.45);
 
   --animate-rise: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-title-in: title-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
@@ -114,27 +131,29 @@
 }
 
 .theme-dark {
-  /* Fundo da loja preto quente (igual ao da capa); o vinho fica só nos blocos de destaque
-     (bg-wine: destaque da semana, ofertas, títulos das páginas). Cartões e campos em preto mais claro. */
-  --color-canvas: #0c0b0b;
-  --color-surface: #171514;
-  --color-mist: #23201f;
-  --color-line: #36312f;
-  --color-muted: #aaa29b;
-  --color-muted-strong: #d6cfc8;
-  --color-fg: #f6f2ee;
-  --color-danger: #ff8593;
-  /* Amarelo de destaque (pinceladas): palavras em itálico, preços, ícones e detalhes. */
-  --color-gold: #ffc72c;
-  --color-gold-soft: #2a2210;
-  --color-brand-50: #2b1015;
-  --color-brand-100: #3b141b;
-  --color-brand-200: #6a1f2a;
+  /* Fundo: Barbecue bem escuro; cartões e janelas no Barbecue; neutros no Mex&Veg. */
+  --color-canvas: #1c0d0e;
+  --color-surface: #2c1315;
+  --color-mist: #323832;
+  --color-line: #4a3230;
+  --color-muted: #c2ab8f;
+  --color-muted-strong: #e4cfae;
+  /* Textos e títulos em creme (Fish, um pouco mais claro para leitura longa). O "branco" dos
+     botões e ícones vira um branco quente: o creme puro sobre o vermelho Burger não dá contraste. */
+  --color-fg: #f8ead4;
+  --color-white: #fffaf3;
+  --color-danger: #f28b82;
+  /* Chicken: preços, palavras em destaque, ícones e detalhes. */
+  --color-gold: #de994e;
+  --color-gold-soft: #3d2616;
+  --color-brand-50: #3a1214;
+  --color-brand-100: #4a1618;
+  --color-brand-200: #7a2626;
   --color-success-50: #0f2418;
   --color-success-600: #74dd9c;
   --color-warning-50: #2a1f0b;
   --color-warning-600: #f3c46a;
-  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d6cfc8' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e4cfae' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 10px 30px -18px rgb(0 0 0 / 0.9);
   color-scheme: dark;
   background: var(--color-canvas);
@@ -142,7 +161,7 @@
 }
 
 body:has(.theme-dark) {
-  background: #0c0b0b;
+  background: #1c0d0e;
 }
 
 /*
@@ -150,27 +169,27 @@ body:has(.theme-dark) {
  * do fundo com brilhos quentes. Sem suporte a blur, vira um cinza quase opaco.
  */
 @utility glass {
-  background-color: rgb(28 25 24 / 0.94);
+  background-color: rgb(44 19 21 / 0.95);
   border: 1px solid rgb(255 255 255 / 0.07);
   @supports (backdrop-filter: blur(1px)) {
-    background-color: rgb(28 25 24 / 0.62);
+    background-color: rgb(60 21 24 / 0.58);
     backdrop-filter: blur(18px) saturate(150%);
     -webkit-backdrop-filter: blur(18px) saturate(150%);
   }
 }
 @utility glass-strong {
-  background-color: rgb(20 18 18 / 0.96);
+  background-color: rgb(36 15 17 / 0.96);
   border: 1px solid rgb(255 255 255 / 0.08);
   @supports (backdrop-filter: blur(1px)) {
-    background-color: rgb(20 18 18 / 0.78);
+    background-color: rgb(40 16 18 / 0.8);
     backdrop-filter: blur(22px) saturate(160%);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
   }
 }
 /* Cartão de vidro: degradê sutil de cima para baixo e brilho fino na borda de cima. */
 @utility glass-card {
-  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.015));
-  background-color: rgb(24 22 21 / 0.9);
+  background-image: linear-gradient(180deg, rgb(242 215 173 / 0.07), rgb(242 215 173 / 0.015));
+  background-color: rgb(60 21 24 / 0.82);
   border: 1px solid rgb(255 255 255 / 0.07);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 40px -24px rgb(0 0 0 / 0.9);
 }
@@ -185,17 +204,17 @@ body:has(.theme-dark) {
   }
 }
 
-/* Fundo da loja: grafite com brilhos quentes (vermelho e âmbar) fixos atrás do conteúdo. */
+/* Fundo da loja: Barbecue escuro com brilhos quentes (Burger e Chicken) fixos atrás do conteúdo. */
 .ambient {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(200 16 46 / 0.16), transparent 60%),
-    radial-gradient(50rem 36rem at -10% 30%, rgb(255 140 0 / 0.07), transparent 60%),
-    radial-gradient(40rem 30rem at 70% 110%, rgb(200 16 46 / 0.1), transparent 60%),
-    #0c0b0b;
+    radial-gradient(60rem 40rem at 85% -10%, rgb(216 48 48 / 0.16), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 30%, rgb(222 153 78 / 0.08), transparent 60%),
+    radial-gradient(40rem 30rem at 70% 110%, rgb(60 21 24 / 0.9), transparent 60%),
+    #1c0d0e;
 }
 
 @layer base {
@@ -248,7 +267,7 @@ body:has(.theme-dark) {
     border-radius: 6px;
   }
   dialog::backdrop {
-    background: rgb(12 10 9 / 0.6);
+    background: rgb(23 10 11 / 0.6);
     backdrop-filter: blur(2px);
   }
   ::selection {

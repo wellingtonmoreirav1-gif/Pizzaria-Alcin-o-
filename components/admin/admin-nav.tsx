@@ -144,7 +144,7 @@ export function AdminNav({ items, userLabel, roleLabel, signOut }: { items: NavI
           </div>
         </div>
       ) : null}
-      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 overflow-y-auto bg-ink-950 bg-[radial-gradient(120%_40%_at_0%_0%,rgb(200_16_46/0.22),transparent_60%)] p-4 lg:block">
+      <aside className="sticky top-0 hidden h-screen w-72 shrink-0 overflow-y-auto bg-ink-950 bg-[radial-gradient(120%_40%_at_0%_0%,rgb(216_48_48/0.22),transparent_60%)] p-4 lg:block">
         <div className="mb-6 flex items-center gap-2 px-2">
           <BrandLockup className="h-12" />
           <span className="rounded-full bg-white/10 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.14em] text-white/70">Painel</span>

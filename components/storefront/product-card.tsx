@@ -62,7 +62,7 @@ export function ProductCard({
           {/* Sem valor nenhum, o "Preço a definir" embaixo já diz tudo; o selo fica para o valor de referência. */}
           {reason === 'price' && price ? <Badge className="bg-ink-950/90 text-gold ring-1 ring-gold/40">Preço em conferência</Badge> : null}
           {houseSpecial ? <Badge className="bg-gold text-ink-950">Especial da casa</Badge> : null}
-          {orderable && promo ? <Badge className="bg-brand-600 text-white shadow-[0_6px_16px_-6px_rgb(200_16_46/0.9)]">Promoção</Badge> : null}
+          {orderable && promo ? <Badge className="bg-brand-600 text-white shadow-[0_6px_16px_-6px_rgb(216_48_48/0.9)]">Promoção</Badge> : null}
           {badge && orderable ? <Badge className="bg-ink-950/80 text-gold ring-1 ring-gold/35 backdrop-blur-sm">{badge}</Badge> : null}
         </div>
         <button
@@ -95,10 +95,10 @@ export function ProductCard({
           <div className="min-w-0 leading-tight">
             {price ? (
               <>
-                {fromLabel ? <span className="block text-[0.68rem] font-medium uppercase tracking-wide text-white/50">{fromLabel}</span> : null}
-                {onSale ? <s className="mr-1.5 text-xs text-white/45">{formatBRL(price.regular)}</s> : null}
+                {fromLabel ? <span className="block text-[0.68rem] font-medium uppercase tracking-wide text-white/65">{fromLabel}</span> : null}
+                {onSale ? <s className="mr-1.5 text-xs text-white/65">{formatBRL(price.regular)}</s> : null}
                 <span className="text-[1.05rem] font-extrabold tabular-nums text-gold @[15rem]:text-xl">{formatBRL(price.current)}</span>
-                {reason === 'price' ? <span className="block text-[0.68rem] text-white/50">valor de referência</span> : null}
+                {reason === 'price' ? <span className="block text-[0.68rem] text-white/65">valor de referência</span> : null}
               </>
             ) : (
               <span className="text-sm text-white/55">Preço a definir</span>
@@ -108,7 +108,7 @@ export function ProductCard({
             type="button"
             disabled={!orderable || !price}
             onClick={() => dialog.quickAdd(product, fetchedAt)}
-            className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full bg-brand-600 text-white shadow-[0_10px_22px_-10px_rgb(200_16_46/0.95)] transition-[transform,background-color] duration-150 hover:bg-brand-500 active:scale-90 disabled:bg-white/10 disabled:text-white/40 disabled:shadow-none"
+            className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full bg-brand-600 text-white shadow-[0_10px_22px_-10px_rgb(216_48_48/0.95)] transition-[transform,background-color] duration-150 hover:bg-brand-500 active:scale-90 disabled:bg-white/10 disabled:text-white/40 disabled:shadow-none"
             aria-label={
               reason === 'price' ? `Em breve: ${product.name}` : `${needsCustomization(product) ? 'Escolher opções de' : 'Adicionar'} ${product.name}`
             }

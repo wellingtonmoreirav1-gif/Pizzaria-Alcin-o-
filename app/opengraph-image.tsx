@@ -15,14 +15,25 @@ export default function OpengraphImage() {
         flexDirection: 'column',
         justifyContent: 'center',
         padding: 80,
-        background: '#0c0a09',
-        color: 'white',
+        background: '#3c1518',
+        color: '#f2d7ad',
       }}
     >
-      <div style={{ fontSize: 28, letterSpacing: 8, textTransform: 'uppercase', color: '#e5283b' }}>Pizzaria &amp; Churrascaria</div>
+      <div style={{ fontSize: 28, letterSpacing: 8, textTransform: 'uppercase', color: '#de994e' }}>Pizzaria &amp; Churrascaria</div>
       <div style={{ fontSize: 140, fontWeight: 700, fontStyle: 'italic' }}>Alcinão</div>
-      <div style={{ fontSize: 40, color: 'rgba(255,255,255,0.75)' }}>Pizzas, lanches e pratos da casa · São Bento (PB)</div>
-      <div style={{ marginTop: 40, display: 'flex', fontSize: 30, background: '#c8102e', padding: '16px 28px', borderRadius: 20, alignSelf: 'flex-start' }}>
+      <div style={{ fontSize: 40, color: 'rgba(242,215,173,0.8)' }}>Pizzas, lanches e pratos da casa · São Bento (PB)</div>
+      <div
+        style={{
+          marginTop: 40,
+          display: 'flex',
+          fontSize: 30,
+          background: '#d83030',
+          color: '#fbf1e1',
+          padding: '16px 28px',
+          borderRadius: 20,
+          alignSelf: 'flex-start',
+        }}
+      >
         Peça pelo site e confirme no WhatsApp
       </div>
     </div>,

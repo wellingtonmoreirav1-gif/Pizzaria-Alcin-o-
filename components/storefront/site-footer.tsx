@@ -10,7 +10,7 @@ export async function SiteFooter() {
   const s = data.settings;
   const phone = s.whatsappNumber.startsWith('55') ? s.whatsappNumber.slice(2) : s.whatsappNumber;
   return (
-    <footer className="mt-20 border-t [main:has(#cta-whatsapp-titulo)+&]:mt-0 border-line bg-[#080606] text-white">
+    <footer className="mt-20 border-t [main:has(#cta-whatsapp-titulo)+&]:mt-0 border-white/10 bg-veg text-white">
       <div className="grain">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.3fr_1fr_1fr]">
           <div className="space-y-4">
@@ -75,14 +75,14 @@ export async function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link href="/admin" className="text-white/50 hover:text-white">
+                <Link href="/admin" className="text-white/70 hover:text-white">
                   Área da equipe
                 </Link>
               </li>
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-white/50">
+        <div className="border-t border-white/10 px-4 py-5 text-center text-xs text-white/70">
           © {s.businessName}. Pedidos confirmados pela equipe via WhatsApp.
         </div>
       </div>

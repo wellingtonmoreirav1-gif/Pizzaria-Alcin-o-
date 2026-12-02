@@ -50,7 +50,7 @@ export function HeaderActions() {
       </button>
       <Link
         href="/cardapio"
-        className={buttonClasses('primary', 'md', 'ml-1.5 hidden h-11 rounded-full px-5 shadow-[0_10px_24px_-10px_rgb(200_16_46/0.8)] lg:inline-flex')}
+        className={buttonClasses('primary', 'md', 'ml-1.5 hidden h-11 rounded-full px-5 shadow-[0_10px_24px_-10px_rgb(216_48_48/0.8)] lg:inline-flex')}
       >
         Pedir agora
       </Link>

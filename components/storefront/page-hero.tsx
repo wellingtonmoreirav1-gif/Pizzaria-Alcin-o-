@@ -7,7 +7,7 @@ export function PageHero({ eyebrow, title, children }: { eyebrow?: string; title
       <div className="relative isolate overflow-hidden rounded-[1.75rem] bg-ink-900 px-5 py-8 ring-1 ring-white/8 sm:px-10 sm:py-12 md:rounded-[2rem]">
         <div
           aria-hidden
-          className="absolute inset-0 -z-10 bg-[radial-gradient(60%_120%_at_100%_0%,rgb(200_16_46/0.5),transparent_60%),radial-gradient(40%_80%_at_0%_100%,rgb(255_199_44/0.12),transparent_70%)]"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(60%_120%_at_100%_0%,rgb(216_48_48/0.5),transparent_60%),radial-gradient(40%_80%_at_0%_100%,rgb(222_153_78/0.12),transparent_70%)]"
         />
         <div className="grain absolute inset-0 -z-10 opacity-50" aria-hidden />
         {eyebrow ? <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">{eyebrow}</p> : null}

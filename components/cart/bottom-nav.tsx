@@ -59,7 +59,7 @@ export function BottomNav() {
             aria-label={`Abrir carrinho, ${items} ${items === 1 ? 'item' : 'itens'}`}
             className={cn(
               'relative flex h-14 w-full items-center justify-center gap-1.5 rounded-2xl text-[0.7rem] font-semibold transition-colors duration-150',
-              items > 0 ? 'bg-brand-600 px-2 text-white shadow-[0_10px_24px_-10px_rgb(200_16_46/0.9)]' : 'flex-col gap-0.5 text-white/65',
+              items > 0 ? 'bg-brand-600 px-2 text-white shadow-[0_10px_24px_-10px_rgb(216_48_48/0.9)]' : 'flex-col gap-0.5 text-white/65',
             )}
           >
             <span className="relative">

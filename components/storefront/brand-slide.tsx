@@ -68,7 +68,7 @@ const FOOD = [
  */
 export function BrandSlide({ priority }: { priority?: boolean }) {
   return (
-    <div className="@container relative isolate size-full overflow-hidden bg-[#0b0b0b] text-white">
+    <div className="@container relative isolate size-full overflow-hidden bg-[#1c0d0e] text-white">
       <Image
         src="/hero/fundo-preto.webp"
         alt=""
@@ -80,7 +80,7 @@ export function BrandSlide({ priority }: { priority?: boolean }) {
       />
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 bg-[radial-gradient(60%_45%_at_50%_62%,rgb(200_16_46/0.5),transparent_70%),radial-gradient(ellipse_85%_85%_at_50%_50%,transparent_40%,rgb(0_0_0/0.75)_100%)] @[42rem]:bg-[radial-gradient(40%_70%_at_70%_50%,rgb(200_16_46/0.5),transparent_70%),radial-gradient(ellipse_85%_85%_at_50%_50%,transparent_40%,rgb(0_0_0/0.75)_100%)]"
+        className="absolute inset-0 -z-10 bg-[radial-gradient(60%_45%_at_50%_62%,rgb(216_48_48/0.5),transparent_70%),radial-gradient(ellipse_85%_85%_at_50%_50%,transparent_40%,rgb(0_0_0/0.75)_100%)] @[42rem]:bg-[radial-gradient(40%_70%_at_70%_50%,rgb(216_48_48/0.5),transparent_70%),radial-gradient(ellipse_85%_85%_at_50%_50%,transparent_40%,rgb(0_0_0/0.75)_100%)]"
       />
       <Image
         src="/marca/logo-alcinao-completa.webp"
