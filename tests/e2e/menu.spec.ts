@@ -42,7 +42,8 @@ const CATEGORIES: Record<string, string[]> = {
 
 /**
  * Simula uma bebida nova que a equipe ainda não precificou (todas as do cardápio definitivo
- * já têm preço): fica "em conferência" e com os tamanhos em R$ 0,00.
+ * já têm preço): fica "em conferência" e com os tamanhos em R$ 0,00. Muda só o banco; para a
+ * loja enxergar na hora, a última alteração precisa passar pelo painel (que limpa o cache).
  */
 async function pendingDrink(slug: string) {
   await sql(`update public.products set price_confirmed = false where slug = $1`, [slug]);
@@ -196,7 +197,15 @@ test('itens que saíram não aparecem nem pelo endereço; bebida sem preço não
   await expect(addButton(page)).toContainText('R$ 19,00');
   // Bebida nova (sem preço): aparece no cardápio como "Preço a definir", sem botão ativo, e na
   // própria página não pode ser pedida.
+  // O site guarda o cardápio por alguns minutos: a mudança passa pelo painel, que avisa o site.
   await pendingDrink('guarana');
+  await login(page, USERS.manager);
+  const [guaranaRow] = await sql<{ id: string }>(`select id from public.products where slug = 'guarana'`);
+  await page.goto(`/admin/cardapio/${guaranaRow!.id}`);
+  await page.waitForLoadState('networkidle');
+  page.once('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'Voltar para “preço em conferência”' }).filter({ visible: true }).click();
+  await expect(page.getByText('Produto marcado como “preço em conferência”').first()).toBeVisible();
   await page.goto('/cardapio');
   await page.waitForLoadState('networkidle');
   const guarana = page.getByTestId('product-card').filter({ hasText: 'Guaraná' });
