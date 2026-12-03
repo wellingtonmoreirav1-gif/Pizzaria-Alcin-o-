@@ -49,6 +49,8 @@ Enviado pelo dono como cardápio **definitivo**, com os preços. Tudo entra **co
 
 **Saíram do site** (ficam escondidos, **não apagados**, para os pedidos antigos): pizzas especiais, premium e doces; molhos; pratos da casa antigos (Picanha na Chapa, Filé Mignon na Chapa, Filé à Parmegiana de Frango, Peixe Frito); lasanhas antigas (P/M/G); “Cerveja” genérica e água mineral; tamanhos de bebida que não estão na lista (ex.: Coca-Cola 600 ml e 2 litros). Para voltar com algum, reative em Painel → Cardápio.
 
+**Fotos enviadas pelo dono** (03/12/2026): Isca de Frango, Pastel Aberto, Calabresa do Chef, Picanha à Moda Brasileira e Contra-Filé. Ficam em `public/images/cardapio/<slug>.webp` e são ligadas aos produtos pela migration `20261203000200_fotos_do_cardapio.sql`, que só preenche produto sem foto ou com ilustração provisória (foto enviada pelo painel nunca é trocada). Os demais produtos novos mostram “Foto em breve” até a foto chegar.
+
 Textos para conferir no painel: “queijo máximo” no Pastel Aberto foi mantido como o dono escreveu; “catrinado” virou “gratinado” no Filé Martin Siqueira.
 
 ## Preços que precisam ser confirmados

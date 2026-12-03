@@ -9,6 +9,7 @@ const migration = (name: string) => fs.readFileSync(path.resolve(__dirname, '../
 const MENU_SQL = migration('20261020000200_official_menu.sql');
 const REMOVE_DEMO_SQL = migration('20261021000200_remove_demo.sql');
 const CARDAPIO_SQL = migration('20261203000100_cardapio_definitivo.sql');
+const FOTOS_SQL = migration('20261203000200_fotos_do_cardapio.sql');
 
 beforeAll(async () => {
   resetDatabase();
@@ -177,9 +178,17 @@ describe('cardápio definitivo', () => {
       17, 22, 30.9, 30.9,
     ]);
     expect(rows.find((r) => r.name === 'Alcinão — Especial da Casa')?.is_featured).toBe(true);
-    // Produto novo entra sem foto (o site mostra "Foto em breve", nunca a foto de outro produto).
-    expect(rows.filter((r) => r.image_url === null).map((r) => r.name)).toContain('Picanha à Moda Brasileira');
-    expect(rows.filter((r) => r.image_url !== null).every((r) => r.image_url?.endsWith('.svg'))).toBe(true);
+    // Produto novo sem foto enviada mostra "Foto em breve" (nunca a foto de outro produto).
+    expect(rows.filter((r) => r.image_url === null).map((r) => r.name)).toContain('Filé de Tilápia');
+    // Fotos enviadas pelo dono (public/images/cardapio); o resto segue com a ilustração provisória.
+    const photo = (name: string) => rows.find((r) => r.name === name)?.image_url;
+    expect(photo('Picanha à Moda Brasileira')).toBe('/images/cardapio/picanha-a-moda-brasileira.webp');
+    expect(photo('Calabresa do Chef')).toBe('/images/cardapio/calabresa-do-chef.webp');
+    expect(
+      rows
+        .filter((r) => r.image_url !== null)
+        .every((r) => /^\/images\/products\/[a-z0-9-]+\.svg$|^\/images\/cardapio\/[a-z0-9-]+\.webp$/.test(r.image_url ?? '')),
+    ).toBe(true);
   });
 
   it('bordas: tabela por tamanho ligada às pizzas; molhos saem do site', async () => {
@@ -280,6 +289,7 @@ describe('cardápio definitivo', () => {
     await client.query(MENU_SQL);
     await client.query(CARDAPIO_SQL);
     await client.query(CARDAPIO_SQL);
+    await client.query(FOTOS_SQL);
     const rows = await snapshot();
     expect(rows).toHaveLength(60);
     for (const [category, names] of Object.entries(EXPECTED)) {

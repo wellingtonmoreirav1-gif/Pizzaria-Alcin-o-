@@ -307,7 +307,7 @@ test('administrador define preços e fotos pelo painel, sem mexer no código', a
   await expect(page.getByText('Valores por tamanho salvos.')).toBeVisible();
   // Fotos: página própria, com a situação de cada produto.
   await page.goto('/admin/fotos');
-  await expect(page.getByRole('heading', { name: /Fotos dos produtos \(0 de \d+ com foto real\)/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Fotos dos produtos \(\d+ de \d+ com foto real\)/ })).toBeVisible();
   const item = page.getByTestId('photo-item').filter({ hasText: 'Beirute' });
   await expect(item).toContainText('Ilustração provisória');
   await item.getByRole('button', { name: 'Salvar foto' }).click();
