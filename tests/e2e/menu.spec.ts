@@ -197,8 +197,9 @@ test('itens que saíram não aparecem nem pelo endereço; bebida sem preço não
   await expect(addButton(page)).toContainText('R$ 19,00');
   // Bebida nova (sem preço): aparece no cardápio como "Preço a definir", sem botão ativo, e na
   // própria página não pode ser pedida.
-  // O site guarda o cardápio por alguns minutos: a mudança passa pelo painel, que avisa o site.
-  await pendingDrink('guarana');
+  // O site guarda o cardápio por alguns minutos: o banco só zera os valores e o painel faz a
+  // marcação "em conferência" (assim o site é avisado na hora).
+  await sql(`update public.product_variants v set price = 0 from public.products p where p.id = v.product_id and p.slug = 'guarana' and v.deleted_at is null`);
   await login(page, USERS.manager);
   const [guaranaRow] = await sql<{ id: string }>(`select id from public.products where slug = 'guarana'`);
   await page.goto(`/admin/cardapio/${guaranaRow!.id}`);
