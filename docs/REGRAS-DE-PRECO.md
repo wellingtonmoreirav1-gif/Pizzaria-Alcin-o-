@@ -2,7 +2,7 @@
 
 Implementadas em `lib/pricing/index.ts` (mesmo código no navegador e no servidor). O servidor sempre recalcula a partir do banco; nenhum valor enviado pelo navegador é aceito como verdade. Valores são somados em **centavos inteiros**.
 
-## Produto simples (lanches, petiscos, pratos da casa, lasanhas, bebidas…)
+## Produto simples (lanches, petiscos, pratos executivos, parmegianas, lasanhas, massas, bebidas…)
 
 - **Sem tamanhos:** preço = `Preço (R$)` do produto.
 - **Com tamanhos/variantes:** o cliente escolhe um; preço = preço do tamanho.
@@ -48,7 +48,7 @@ Combinações inválidas são bloqueadas na tela e recusadas no servidor: sabor 
     | Cheddar | 4,00 | 6,00 | 8,00 | 8,00 | 10,00 |
 
     Exemplo: Pizza Grande tradicional (50,00) + Catupiry (16,00) = **66,00** por pizza; 2 unidades = **132,00**.
-  - **Molhos** (opcional, até 4) — ligados a lanches, Beirute e petiscos. **Grátis** (definido pelo restaurante). Uma opção sem valor definido fica visível, porém **não selecionável** (“Valor a definir pelo restaurante”) até o administrador informar o valor (0,00 = grátis).
+  - **Molhos** (opcional, até 4) — ligados a lanches, Beirute e petiscos. **Grátis** (definido pelo restaurante). **Fora do site desde 03/12/2026** (grupo desativado; para voltar, reative em Painel → Bordas e molhos). Uma opção sem valor definido fica visível, porém **não selecionável** (“Valor a definir pelo restaurante”) até o administrador informar o valor (0,00 = grátis).
 - **Prioridade do valor de uma opção:** valor cadastrado para aquele tamanho específico do produto (`option_value_variant_prices`) → valor pelo código do tamanho (`option_value_size_prices`) → valor padrão da opção. Um tamanho **sem código** usa o valor padrão — por isso, ao criar uma pizza nova, preencha o “Código do tamanho”.
 
 ## Pizza metade/metade (2 sabores)
@@ -57,7 +57,7 @@ Definido pelo restaurante em 21/10/2026:
 
 - Só nos tamanhos **G, GG e F** (P e M ficam com 1 sabor). Os tamanhos ficam em `HALF_SIZES` (`lib/pricing/index.ts`).
 - **Vale o preço do sabor mais caro** naquele tamanho. Ex.: ½ Calabresa (G, 50,00) + ½ Frango com Catupiry (G, 55,00) = **55,00**.
-- **Pode misturar tipos** (tradicional, especial, premium, doce).
+- Desde 03/12/2026 só há pizzas tradicionais; se outros tipos voltarem ao cardápio, a metade pode ser de qualquer tipo.
 - Borda recheada, molhos e observação seguem o 1º sabor e somam por cima (ex.: + Catupiry na G = 55,00 + 16,00).
 - Promoção: cada metade usa a promoção que tiver; vale o maior dos dois valores (uma promoção só baixa o preço se o sabor dela for o mais caro).
 - No pedido, o item fica como “Pizza ½ Calabresa + ½ Frango com Catupiry”, com o produto do 1º sabor em `order_items.product_id` e os dois sabores em `pricing_detail.halves`. **Relatório por produto** conta a pizza no 1º sabor.
@@ -72,6 +72,7 @@ Definido pelo restaurante em 21/10/2026:
 - Item **sem valor cadastrado** (ex.: bebidas novas) mostra “Preço a definir” — nunca “R$ 0,00” — e não entra nos dados do Google. Ao confirmar, valor zero é recusado; a confirmação em lote só vale para itens que já têm valor em todos os tamanhos.
 - Reaplicar as migrations do cardápio **nunca desfaz** uma conferência nem troca um valor conferido pelo valor de referência.
 - Definições do restaurante em 21/10/2026: pizzas especiais e premium confirmadas (30/45/55/65/80) e molhos grátis (`20261021000100_menu_confirmations_and_drinks.sql`).
+- Cardápio definitivo em 03/12/2026 (`20261203000100_cardapio_definitivo.sql`): todos os preços informados pelo dono entram conferidos; pizzas especiais, premium e doces e os molhos saíram do site (escondidos, não apagados). Lista completa em [PENDENCIAS.md](PENDENCIAS.md#cardápio-definitivo-03122026).
 
 ## Combo
 

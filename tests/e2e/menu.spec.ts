@@ -5,29 +5,49 @@ import { PASSWORD, USERS } from './global-setup';
 
 /** Testes do cardápio oficial (categorias, tamanhos, bordas, carrinho, pedido e conferência de preços). */
 
+/** Cardápio definitivo do dono (03/12/2026, Issue #40), na ordem do site. */
 const CATEGORIES: Record<string, string[]> = {
   'pizzas-tradicionais': ['Pizza Muçarela', 'Pizza Calabresa', 'Pizza Frango', 'Pizza Marguerita', 'Pizza Portuguesa', 'Pizza Bacon'],
-  'pizzas-especiais': [
-    'Pizza Frango com Catupiry',
-    'Pizza Calabresa com Catupiry',
-    'Pizza Carne de Sol',
-    'Pizza Carne de Sol com Queijo Coalho',
-    'Pizza Quatro Queijos',
-    'Pizza Frango com Cheddar',
-    'Pizza Pepperoni',
-    'Pizza Costela',
-  ],
-  'pizzas-premium': ['Pizza Camarão com Catupiry', 'Pizza Camarão aos Quatro Queijos'],
-  'pizzas-doces': ['Pizza Chocolate', 'Pizza Banana com Canela', 'Pizza Prestígio', 'Pizza Romeu e Julieta'],
-  'lanches-tradicionais': ['Misto Quente', 'X-Burguer', 'X-Frango', 'X-Bacon', 'X-Calabresa'],
-  'lanches-especiais': ['Cheddar Bacon', 'Duplo Burguer', 'Alcinão — Especial da Casa'],
-  beirute: ['Beirute'],
-  petiscos: ['Batata Frita 400 g', 'Batata Frita com Cheddar e Bacon', 'Isca de Frango Crocante', 'Calabresa do Chef'],
-  'pratos-da-casa': ['Picanha na Chapa', 'Filé Mignon na Chapa', 'Filé à Parmegiana de Frango', 'Peixe Frito'],
-  lasanhas: ['Lasanha de Carne', 'Lasanha de Frango', 'Lasanha Mista'],
   calzones: ['Calzone de Carne de Sol', 'Calzone de Frango', 'Calzone do Chef', 'Calzone de Chocolate', 'Calzone de Chocolate Branco'],
-  bebidas: ['Coca-Cola', 'Fanta Laranja', 'Cajuína', 'Cerveja', 'H2OH! 500 ml', 'Água mineral 500 ml'],
+  'lanches-tradicionais': ['Misto Quente', 'X-Burguer', 'X-Frango', 'X-Bacon', 'X-Calabresa', 'X-Salada', 'X-Filé de Frango'],
+  'lanches-especiais': ['Cheddar Bacon', 'Duplo Burguer', 'Alcinão — Especial da Casa', 'Pastel Aberto'],
+  beirute: ['Beirute'],
+  petiscos: [
+    'Frango à Passarinho',
+    'Isca de Frango',
+    'Isca de Peixe (Tilápia)',
+    'Batata Frita 400 g',
+    'Batata Frita com Cheddar e Bacon',
+    'Isca de Frango Crocante',
+    'Calabresa do Chef',
+  ],
+  'pratos-da-casa': [
+    'Picanha à Moda Brasileira',
+    'Contra-Filé',
+    'Filé de Tilápia',
+    'Filé de Frango',
+    'Filé Mignon Executivo',
+    'Filé ao Molho Madeira',
+    'Filé Martin Siqueira',
+    'Picanha na Brasa 1 kg',
+    'Picanha na Brasa 1,5 kg',
+    'Contra-Filé na Brasa 1 kg',
+    'Contra-Filé na Brasa 1,5 kg',
+  ],
+  parmegianas: ['Parmegiana de Carne Especial', 'Parmegiana de Frango Especial', 'Parmegiana de Carne', 'Parmegiana de Frango'],
+  lasanhas: ['Lasanha à Bolonhesa', 'Lasanha de Presunto e Queijo', 'Lasanha de Frango e Queijo'],
+  massas: ['Espaguete à Bolonhesa', 'Espaguete ao Molho Branco'],
+  bebidas: ['Coca-Cola', 'Fanta Laranja', 'Guaraná', 'Cajuína', 'H2OH! 500 ml', 'Red Bull', 'Cachaça', 'Brahma Long Neck', 'Budweiser', 'Heineken'],
 };
+
+/**
+ * Simula uma bebida nova que a equipe ainda não precificou (todas as do cardápio definitivo
+ * já têm preço): fica "em conferência" e com os tamanhos em R$ 0,00.
+ */
+async function pendingDrink(slug: string) {
+  await sql(`update public.products set price_confirmed = false where slug = $1`, [slug]);
+  await sql(`update public.product_variants v set price = 0 from public.products p where p.id = v.product_id and p.slug = $1 and v.deleted_at is null`, [slug]);
+}
 
 const addButton = (page: Page) => page.getByTestId('add-to-cart').filter({ visible: true });
 
@@ -75,9 +95,10 @@ test('todas as categorias e produtos aparecem no cardápio, na ordem e sem dupli
       .filter((t) => !t.startsWith('[EXEMPLO]') && t !== 'Suco Teste E2E');
     expect(shown, slug).toEqual(names);
   }
-  // Bordas e molhos aparecem como seções informativas.
+  // Bordas aparecem como seção informativa; molhos e pizzas especiais, premium e doces saíram do cardápio.
   await expect(page.getByTestId('info-bordas-recheadas')).toContainText('Catupiry Original');
-  await expect(page.getByTestId('info-molhos')).toContainText('Maionese verde');
+  await expect(page.getByTestId('info-molhos')).toHaveCount(0);
+  await expect(page.locator('section#pizzas-especiais, section#pizzas-premium, section#pizzas-doces')).toHaveCount(0);
   const allNames = await page.getByTestId('product-card').locator('h3').allTextContents();
   expect(new Set(allNames).size).toBe(allNames.length);
   // Navegação por categoria.
@@ -129,58 +150,64 @@ test('carrinho: preço unitário, subtotal, quantidade, remoção e persistênci
   await expect(page.getByText('Seu carrinho está vazio').first()).toBeVisible();
 });
 
-test('Beirute serve até 3 pessoas e pratos da casa servem 2', async ({ page }) => {
+test('Beirute serve 3 pessoas e pratos executivos mostram preço e porção', async ({ page }) => {
   await page.goto('/cardapio?categoria=beirute');
   await page.waitForLoadState('networkidle');
   const beirute = page.getByTestId('product-card').filter({ hasText: 'Beirute', visible: true });
-  await expect(beirute).toContainText('Serve até 3 pessoas');
-  await expect(beirute).toContainText('R$ 49,90');
+  await expect(beirute).toContainText('Serve 3 pessoas');
+  await expect(beirute).toContainText('R$ 59,90');
   await expect(beirute).toContainText('batata frita');
   await page.goto('/cardapio?categoria=pratos-da-casa');
   await page.waitForLoadState('networkidle');
   const pratos = page.getByTestId('product-card').filter({ visible: true });
-  await expect(pratos).toHaveCount(4);
-  for (const card of await pratos.all()) await expect(card).toContainText('Serve 2 pessoas');
+  await expect(pratos).toHaveCount(11);
+  const picanha = pratos.filter({ hasText: 'Picanha à Moda Brasileira' });
+  await expect(picanha).toContainText('Serve 1 pessoa');
+  await expect(picanha).toContainText('R$ 49,90');
+  const brasa = pratos.filter({ hasText: 'Contra-Filé na Brasa 1,5 kg' });
+  await expect(brasa).toContainText('Serve 3 pessoas');
+  await expect(brasa).toContainText('R$ 179,90');
 });
 
-test('lasanha exige a escolha de um dos 3 tamanhos', async ({ page }) => {
-  await openProduct(page, 'lasanha-mista');
+test('calzone exige a escolha de um dos 3 tamanhos; lasanha tem preço único', async ({ page }) => {
+  await openProduct(page, 'calzone-frango');
   await expect(page.getByRole('radio')).toHaveCount(3);
   await addButton(page).click();
-  await expect(page.getByText('Escolha o tamanho de Lasanha Mista.').filter({ visible: true })).toBeVisible();
-  await page.getByText('Média').click();
-  await expect(addButton(page)).toContainText('R$ 48,00');
-  await page.getByText('Grande').click();
-  await expect(addButton(page)).toContainText('R$ 57,00');
+  await expect(page.getByText('Escolha o tamanho de Calzone de Frango.').filter({ visible: true })).toBeVisible();
+  await page.getByText('Médio').click();
+  await expect(addButton(page)).toContainText('R$ 42,00');
+  await page.getByText('Grande', { exact: true }).click();
+  await expect(addButton(page)).toContainText('R$ 47,00');
+  await openProduct(page, 'lasanha-a-bolonhesa');
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await expect(addButton(page)).toBeEnabled();
+  await expect(addButton(page)).toContainText('R$ 69,90');
 });
 
-test('pizzas especiais liberadas, molhos grátis e bebida sem preço não pode ser pedida (nem pela API)', async ({ page, request }) => {
-  // Especiais/premium confirmadas: G (55,00) + borda de Catupiry (16,00).
-  await openProduct(page, 'pizza-quatro-queijos');
-  await expect(page.getByText('Preço em conferência')).toHaveCount(0);
-  await page.getByText('Grande (G)').click();
-  await page.getByText('Catupiry Original').click();
-  await expect(addButton(page)).toBeEnabled();
-  await expect(addButton(page)).toContainText('R$ 71,00');
-  // Molhos grátis: selecionáveis sem alterar o valor.
+test('itens que saíram não aparecem nem pelo endereço; bebida sem preço não pode ser pedida (nem pela API)', async ({ page, request }) => {
+  // Pizza especial e prato antigo saíram do cardápio: o endereço antigo mostra "não encontrado".
+  for (const slug of ['pizza-quatro-queijos', 'picanha-na-chapa', 'lasanha-mista']) {
+    await page.goto(`/produto/${slug}`);
+    await expect(page.getByRole('heading', { name: 'Essa fatia sumiu do forno.' }), slug).toBeVisible();
+  }
+  // Molhos saíram: o lanche vai direto com o preço dele.
   await openProduct(page, 'x-bacon');
-  await expect(page.getByText('Valor a definir pelo restaurante')).toHaveCount(0);
-  await page.getByText('Maionese verde').click();
-  await page.getByText('Maionese de alho').click();
+  await expect(page.getByText('Maionese verde')).toHaveCount(0);
   await expect(addButton(page)).toContainText('R$ 19,00');
   // Bebida nova (sem preço): aparece no cardápio como "Preço a definir", sem botão ativo, e na
   // própria página não pode ser pedida.
+  await pendingDrink('guarana');
   await page.goto('/cardapio');
   await page.waitForLoadState('networkidle');
-  const coca = page.getByTestId('product-card').filter({ hasText: 'Coca-Cola' });
-  await expect(coca).toContainText('Preço a definir');
-  await expect(coca.getByRole('button', { name: /Coca-Cola/ }).last()).toBeDisabled();
-  await openProduct(page, 'coca-cola');
+  const guarana = page.getByTestId('product-card').filter({ hasText: 'Guaraná' });
+  await expect(guarana).toContainText('Preço a definir');
+  await expect(guarana.getByRole('button', { name: /Guaraná/ }).last()).toBeDisabled();
+  await openProduct(page, 'guarana');
   await expect(page.getByText('a definir').first()).toBeVisible();
   await expect(addButton(page)).toBeDisabled();
 
   const [row] = await sql<{ product: string; variant: string }>(
-    `select p.id as product, v.id as variant from public.products p join public.product_variants v on v.product_id = p.id where p.slug = 'coca-cola' and v.name = 'Lata'`,
+    `select p.id as product, v.id as variant from public.products p join public.product_variants v on v.product_id = p.id where p.slug = 'guarana' and v.name = 'Lata'`,
   );
   const res = await request.post('/api/orders', {
     data: {
@@ -227,7 +254,7 @@ test('pedido com pizza e borda: total correto, registrado uma vez e resumo do Wh
 test('telas pequenas (320 px): cardápio, produto e carrinho sem rolagem horizontal', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await addCalabresaG(page);
-  for (const path of ['/cardapio', '/produto/pizza-calabresa', '/produto/lasanha-mista', '/carrinho', '/']) {
+  for (const path of ['/cardapio', '/produto/pizza-calabresa', '/produto/calzone-frango', '/carrinho', '/']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     // Mede contra a área visível: se a página passar da tela, o celular reduz o zoom e
@@ -238,6 +265,9 @@ test('telas pequenas (320 px): cardápio, produto e carrinho sem rolagem horizon
 });
 
 test('administrador define preços e fotos pelo painel, sem mexer no código', async ({ page }) => {
+  // Duas bebidas "novas", ainda sem preço (a equipe precifica pelo painel).
+  await pendingDrink('fanta-laranja');
+  await pendingDrink('coca-cola');
   await login(page, USERS.manager);
   await page.goto('/admin/precos');
   // Confirmar em lote não libera item sem valor (nunca R$ 0,00 por engano).
@@ -245,13 +275,12 @@ test('administrador define preços e fotos pelo painel, sem mexer no código', a
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Confirmar os selecionados sem alterar valores' }).click();
   await expect(page.getByText(/Sem valor cadastrado: Fanta Laranja/).first()).toBeVisible();
-  // Valor zero é recusado; valores reais liberam o item.
+  // Valor zero é recusado; valores reais liberam o item. Tamanhos removidos não aparecem.
   const coca = page.getByTestId('pending-product').filter({ hasText: 'Coca-Cola' });
+  await expect(coca.getByLabel('600 ml', { exact: true })).toHaveCount(0);
   const values: [string, string][] = [
     ['Lata', '0,00'],
-    ['600 ml', '8,00'],
-    ['1 litro', '10,00'],
-    ['2 litros', '14,00'],
+    ['1 litro (vidro)', '10,00'],
   ];
   for (const [size, price] of values) {
     await coca.getByLabel(size, { exact: true }).fill(price);
@@ -284,11 +313,11 @@ test('administrador define preços e fotos pelo painel, sem mexer no código', a
   expect(beirute).toEqual({ image_url: '/images/products/beirute.svg', image_alt: 'Imagem ilustrativa provisória de Beirute (foto oficial em breve)' });
 
   await openProduct(page, 'coca-cola');
-  await page.getByText('2 litros', { exact: true }).click();
+  await page.getByText('1 litro (vidro)', { exact: true }).click();
   await expect(addButton(page)).toBeEnabled();
-  await expect(addButton(page)).toContainText('R$ 14,00');
-  await openProduct(page, 'pizza-quatro-queijos');
+  await expect(addButton(page)).toContainText('R$ 10,00');
+  await openProduct(page, 'pizza-calabresa');
   await page.getByText('Grande (G)').click();
-  await page.getByText('Cheddar').click();
+  await page.getByText('Cheddar', { exact: true }).click();
   await expect(addButton(page)).toContainText('R$ 64,00');
 });

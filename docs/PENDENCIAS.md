@@ -9,12 +9,9 @@ Tudo abaixo é preenchido **pelo painel**, sem mexer no código.
 | Logo oficial | **Painel → Fotos e logo** | **upload manual pela equipe** — arquivo recebido em 21/10/2026; não foi colocado no código. Envie de preferência a versão com fundo transparente (PNG) |
 | Foto principal da página inicial | Painel → Fotos e logo | upload manual pela equipe (opcional) |
 | Fotos dos produtos | **Painel → Fotos e logo** (lista de todos os produtos, com filtro “Sem foto real”) | **upload manual pela equipe** — até lá aparecem **ilustrações provisórias** identificadas como tal |
-| Cardápio oficial | Cardápio | **cadastrado** (40 produtos em 12 categorias + 6 bebidas) |
-| Preços das pizzas especiais e premium | — | **confirmados** em 21/10/2026: P 30,00 · M 45,00 · G 55,00 · GG 65,00 · F 80,00 |
-| Molhos | — | **confirmados como grátis** (R$ 0,00) em 21/10/2026 |
-| **Preços das bebidas** | **Conferência de preços** | **a definir** (ver abaixo) |
-| **Marcas/tamanhos de cerveja** | Cardápio → Cerveja → Tamanhos/variantes | **não informados** |
-| Pizza meio a meio (2 sabores) | — | **definido** em 21/10/2026: só G, GG e F, vale o sabor mais caro, pode misturar tipos (ver REGRAS-DE-PRECO.md). Em aberto: permitir metade doce + metade salgada? (hoje permite) |
+| Cardápio | Cardápio | **definitivo, cadastrado** em 03/12/2026 (Issue #40, migration `20261203000100_cardapio_definitivo.sql`): 60 produtos à venda, todos com preço informado pelo dono (ver abaixo) |
+| Fotos dos produtos novos | **Painel → Fotos e logo** | **upload manual pela equipe** — até lá mostram “Foto em breve” |
+| Pizza meio a meio (2 sabores) | — | **definido** em 21/10/2026: só G, GG e F, vale o sabor mais caro (ver REGRAS-DE-PRECO.md). Desde 03/12/2026 só há pizzas tradicionais |
 | Sobremesas, almoço, churrasco, combos | Cardápio | não informados (categorias antigas ficaram ocultas, não apagadas) |
 | Taxas de entrega / bairros atendidos | Entrega e pagamento | pendente (opcional; senão a taxa é sempre confirmada pela equipe) |
 | Horários por dia da semana | Horários | hoje todos os dias ativos com 10h30 (almoço até encerrar) e 18h30–23h |
@@ -31,24 +28,32 @@ Tudo abaixo é preenchido **pelo painel**, sem mexer no código.
 - [x] **Bebidas (decidido em 02/12/2026):** aparecem no cardápio e são oferecidas **dentro da janela do pedido** (todas as que têm preço), para incluir na mesma hora. Não há mais sugestão depois de adicionar, no carrinho nem na finalização. Só aparecem as que têm preço cadastrado (Painel → Conferência de preços).
 - [ ] **Telefone para ligação:** só há o número de WhatsApp cadastrado. Se ele também atende ligações, dá para incluir um botão "Ligar".
 - [ ] **Primeiro destaque:** hoje é o lanche "Alcinão — Especial da Casa" (marcado como destaque no cadastro). Para abrir com uma pizza, ajustar em Painel → Cardápio.
-- [ ] **Churrasco:** a vitrine "Pratos da casa" mostra os pratos na chapa. Itens de churrasco de verdade (ex.: espetinhos) precisam ser cadastrados para aparecer.
+- [x] **Churrasco (03/12/2026):** os cortes na brasa (picanha e contra-filé de 1 kg e 1,5 kg) estão em Pratos executivos. O rodízio continua só presencial.
+
+## Cardápio definitivo (03/12/2026)
+
+Enviado pelo dono como cardápio **definitivo**, com os preços. Tudo entra **conferido** (pode ser pedido na hora).
+
+| Grupo | Itens |
+|---|---|
+| Pizzas | **Só as tradicionais** (Muçarela, Calabresa, Frango, Marguerita, Portuguesa e Bacon): P 30,00 · M 45,00 · G 55,00 · GG 65,00 · F 80,00, com bordas recheadas |
+| Calzones | Mantidos (P 38,00 · M 42,00 · G 47,00) |
+| Lanches | Os que já existiam + **X-Salada** 19,90, **X-Filé de Frango** 19,90, **Pastel Aberto** 29,90 e **Beirute** 59,90 (serve 3) |
+| Porções e petiscos | **Frango à Passarinho**, **Isca de Frango** e **Isca de Peixe (Tilápia)**, 59,90 cada (servem 3), + os que já existiam |
+| Pratos executivos (servem 1) | Picanha à Moda Brasileira 49,90 · Contra-Filé 39,90 · Filé de Tilápia 39,90 · Filé de Frango 34,90 · Filé Mignon Executivo 49,90 · Filé ao Molho Madeira 49,90 |
+| Pratos executivos (servem 3) | Filé Martin Siqueira 159,90 · Picanha na Brasa 1 kg 149,90 · 1,5 kg 199,90 · Contra-Filé na Brasa 1 kg 139,90 · 1,5 kg 179,90 (confirmado pelo dono: o de 179,90 é o de 1,5 kg) |
+| Parmegianas | Carne Especial 99,90 e Frango Especial 89,90 (finalizadas na mesa, servem 3) · Carne 69,90 e Frango 59,90 (servem 2) |
+| Lasanhas (servem 2) | À Bolonhesa, Presunto e Queijo, Frango e Queijo — 69,90 cada (preço único) |
+| Massas (servem 1) | Espaguete à Bolonhesa e Espaguete ao Molho Branco (com filé de frango) — 39,90 cada |
+| Bebidas | Coca-Cola lata 6,00 / 1 litro vidro 10,00 · Fanta Laranja lata 6,00 / 1 litro 10,00 · Guaraná lata 6,00 · Cajuína lata 6,00 / 1 litro 8,00 · H2OH! 500 ml 8,00 · Red Bull 14,00 · Cachaça lata 10,00 / garrafa 15,00 · Brahma Long Neck 5,00 · Budweiser 10,00 · Heineken 10,00 |
+
+**Saíram do site** (ficam escondidos, **não apagados**, para os pedidos antigos): pizzas especiais, premium e doces; molhos; pratos da casa antigos (Picanha na Chapa, Filé Mignon na Chapa, Filé à Parmegiana de Frango, Peixe Frito); lasanhas antigas (P/M/G); “Cerveja” genérica e água mineral; tamanhos de bebida que não estão na lista (ex.: Coca-Cola 600 ml e 2 litros). Para voltar com algum, reative em Painel → Cardápio.
+
+Textos para conferir no painel: “queijo máximo” no Pastel Aberto foi mantido como o dono escreveu; “catrinado” virou “gratinado” no Filé Martin Siqueira.
 
 ## Preços que precisam ser confirmados
 
-Esses itens **aparecem no site** com “Preço a definir” e **não podem ser pedidos** (nem pela tela nem pela API) até alguém com papel de gerente/administrador informar o valor em **Painel → Conferência de preços** → **Salvar e confirmar valores**. Valor 0,00 não é aceito para produto (evita liberar um item de graça por engano). Quem confirmou e quando fica gravado pelo banco e na Auditoria.
-
-| Bebida | Tamanhos cadastrados | Situação |
-|---|---|---|
-| Coca-Cola | Lata · 600 ml · 1 litro · 2 litros | sem preço (não havia preço antigo no banco) |
-| Fanta Laranja | Lata · 600 ml · 1 litro · 2 litros | sem preço — **tamanhos supostos iguais aos da Coca-Cola**; remova no editor do produto o que não for vendido |
-| Cajuína | Lata · 600 ml · 1 litro · 2 litros | sem preço — **tamanhos supostos iguais aos da Coca-Cola**; ajuste no editor |
-| Cerveja | nenhum (marcas não informadas) | cadastre as marcas como tamanhos/variantes (ex.: “Lata 350 ml”) e confirme os preços |
-| H2OH! 500 ml | — | sem preço |
-| Água mineral 500 ml | — | sem preço |
-
-Já confirmados: todas as pizzas (tradicionais, doces, especiais e premium), bordas por tamanho, lanches, Beirute, petiscos, pratos da casa, lasanhas e molhos (grátis).
-
-Produtos **novos** criados pelo painel também entram “em conferência” até a confirmação.
+Hoje **nenhum** item à venda está sem preço. Produto **novo** criado pelo painel entra “em conferência”: aparece com “Preço a definir” e **não pode ser pedido** (nem pela tela nem pela API) até alguém com papel de gerente/administrador informar o valor em **Painel → Conferência de preços** → **Salvar e confirmar valores**. Valor 0,00 não é aceito para produto (evita liberar um item de graça por engano). Quem confirmou e quando fica gravado pelo banco e na Auditoria.
 
 ## Dados de exemplo
 

@@ -15,29 +15,30 @@ export const MENU_GROUPS: MenuGroup[] = [
     key: 'pizzas',
     path: '/pizzas',
     title: 'Pizzas',
-    description: 'Tradicionais, especiais, premium e doces. Escolha o tamanho e os sabores de cada pizza.',
+    description: 'Pizzas tradicionais em 5 tamanhos, com até 2 sabores a partir da Grande.',
     slugs: ['pizzas-tradicionais', 'pizzas-especiais', 'pizzas-premium', 'pizzas-doces'],
   },
   {
     key: 'lanches',
     path: '/lanches',
     title: 'Lanches',
-    description: 'Lanches tradicionais, especiais e Beirute, feitos na chapa.',
+    description: 'Lanches tradicionais, especiais, Pastel Aberto e Beirute.',
     slugs: ['lanches-tradicionais', 'lanches-especiais', 'beirute'],
   },
   {
     key: 'petiscos',
     path: '/petiscos',
     title: 'Petiscos da casa',
-    description: 'Para dividir com a turma.',
+    description: 'Porções e petiscos para dividir com a turma.',
     slugs: ['petiscos'],
   },
   {
     key: 'pratos',
     path: '/pratos',
     title: 'Pratos',
-    description: 'Pratos da casa e lasanhas.',
-    slugs: ['pratos-da-casa', 'lasanhas'],
+    description: 'Pratos executivos, parmegianas, lasanhas e massas.',
+    // "pratos-da-casa" é a categoria dos Pratos executivos (o endereço antigo foi mantido).
+    slugs: ['pratos-da-casa', 'parmegianas', 'lasanhas', 'massas'],
   },
 ];
 
