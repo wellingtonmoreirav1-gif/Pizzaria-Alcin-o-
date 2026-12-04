@@ -1,5 +1,5 @@
 -- =============================================================================
--- Alcinão — Fotos do cardápio enviadas pelo dono (03 e 04/12/2026) — Issue #40
+-- Alcinão — Fotos do cardápio enviadas pelo dono (03 a 05/12/2026) — Issue #40
 --   Arquivos em public/images/cardapio/<arquivo>.webp (4:3).
 --   Só preenche produto SEM foto ou com a ilustração provisória (/images/products/…):
 --   uma foto enviada pelo painel não é trocada. Exceção pedida pelo dono em 04/12/2026:
@@ -30,7 +30,12 @@ from (values
   ('parmegiana-de-carne', 'parmegiana', 'Travessa de parmegiana gratinada com molho de tomate e espaguete', false),
   ('parmegiana-de-frango', 'parmegiana', 'Travessa de parmegiana gratinada com molho de tomate e espaguete', false),
   ('espaguete-a-bolonhesa', 'espaguete-a-bolonhesa', 'Prato de espaguete à bolonhesa com molho de carne moída', false),
-  ('espaguete-ao-molho-branco', 'espaguete-ao-molho-branco', 'Prato de espaguete ao molho branco com pedaços de filé de frango grelhado', false)
+  ('espaguete-ao-molho-branco', 'espaguete-ao-molho-branco', 'Prato de espaguete ao molho branco com pedaços de filé de frango grelhado', false),
+  ('isca-de-tilapia', 'isca-de-tilapia', 'Travessa de iscas de tilápia empanadas com alho, torradas de pão e molho de alho com queijo', false),
+  ('guarana', 'guarana', 'Lata de Guaraná Antarctica 350 ml gelada', false),
+  ('red-bull', 'red-bull', 'Lata de Red Bull Energy Drink', false),
+  ('budweiser', 'budweiser', 'Garrafas de cerveja Budweiser geladas no gelo', false),
+  ('heineken', 'heineken', 'Garrafa de cerveja Heineken gelada no gelo', false)
 ) as f (slug, arquivo, alt, substituir)
 where p.slug = f.slug
   and (f.substituir or p.image_url is null or p.image_url like '/images/products/%');
