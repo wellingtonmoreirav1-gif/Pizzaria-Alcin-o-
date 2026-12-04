@@ -15,7 +15,7 @@ export const MENU_GROUPS: MenuGroup[] = [
     key: 'pizzas',
     path: '/pizzas',
     title: 'Pizzas',
-    description: 'Pizzas tradicionais em 5 tamanhos, com até 2 sabores a partir da Grande.',
+    description: 'Pizzas tradicionais em 5 tamanhos, com até 2 sabores a partir da Média.',
     slugs: ['pizzas-tradicionais', 'pizzas-especiais', 'pizzas-premium', 'pizzas-doces'],
   },
   {

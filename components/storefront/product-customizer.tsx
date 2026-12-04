@@ -165,7 +165,7 @@ export function ProductCustomizer({
     onDone?.();
   }
 
-  /** "até 2 sabores" (metade/metade em G, GG e F) ou o limite do grupo de sabores do produto. */
+  /** "até 2 sabores" (metade/metade em M, G, GG e F) ou o limite do grupo de sabores do produto. */
   const pizzaFlavorsNote = (v: CatalogVariant) => {
     if (product.kind !== 'pizza') return null;
     const max = flavorGroup ? v.maxFlavors : canBeHalved(product, v) ? 2 : 1;

@@ -78,14 +78,13 @@ describe('pizza metade/metade', () => {
     expect(r.ok && r.line.summary[0]).toBe('Metade/metade · vale o preço do sabor mais caro');
   });
 
-  it('só nos tamanhos G, GG e F', () => {
+  it('só nos tamanhos M, G, GG e F (a P fica com 1 sabor)', () => {
+    expect(half(CALABRESA, 'M', CAMARAO).ok).toBe(true);
     expect(half(CALABRESA, 'GG', CAMARAO).ok).toBe(true);
     expect(half(CALABRESA, 'F', CAMARAO).ok).toBe(true);
-    for (const code of ['P', 'M']) {
-      const r = half(CALABRESA, code, CAMARAO);
-      expect(r.ok).toBe(false);
-      if (!r.ok) expect(r.error.code).toBe('HALF_NOT_ALLOWED');
-    }
+    const r = half(CALABRESA, 'P', CAMARAO);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.code).toBe('HALF_NOT_ALLOWED');
   });
 
   it('recusa o mesmo sabor, sabor que sumiu, esgotado ou sem preço confirmado', () => {

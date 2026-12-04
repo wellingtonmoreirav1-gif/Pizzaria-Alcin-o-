@@ -127,8 +127,12 @@ test('metadinha: 2 sabores na G, vale o preço do mais caro', async ({ page }) =
   // Na P não tem metade/metade.
   await page.goto('/pizzas?tipo=pizzas-tradicionais&tamanho=P');
   await page.getByRole('button', { name: /Pizza Calabresa/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Pizza Calabresa' })).toContainText('nos tamanhos G, GG, F');
+  await expect(page.getByRole('dialog', { name: 'Pizza Calabresa' })).toContainText('nos tamanhos M, G, GG, F');
   await expect(page.getByTestId('half-two')).toHaveCount(0);
+  // Na M tem (pedido do dono, 04/12/2026).
+  await page.goto('/pizzas?tipo=pizzas-tradicionais&tamanho=M');
+  await page.getByRole('button', { name: /Pizza Calabresa/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Pizza Calabresa' }).getByTestId('half-two')).toBeVisible();
 });
 
 test('Pedir pratos reúne pratos executivos, parmegianas, lasanhas e massas', async ({ page }) => {
