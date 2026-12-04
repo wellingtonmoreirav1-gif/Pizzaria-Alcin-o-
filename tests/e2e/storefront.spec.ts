@@ -222,6 +222,26 @@ test('montagem da pizza aplica regras de sabores, borda e preço', async ({ page
   await expect(page.getByLabel('Seu carrinho').getByTestId('cart-lines')).toContainText('1/2 Sabor exemplo A');
 });
 
+test('abrir e fechar o carrinho não muda a posição da página (iPhone)', async ({ page }) => {
+  await page.goto('/cardapio');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => window.scrollTo({ top: 1500, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(1000);
+  const before = await page.evaluate(() => Math.round(window.scrollY));
+  await page
+    .getByRole('navigation', { name: 'Navegação do aplicativo' })
+    .getByRole('button', { name: /Abrir carrinho/ })
+    .click();
+  const cart = page.getByRole('dialog', { name: 'Seu carrinho' });
+  await expect(cart).toBeVisible();
+  // Com a janela aberta, a página fica parada no mesmo lugar (não volta para o topo).
+  await expect.poll(() => page.evaluate(() => document.body.style.top)).toBe(`-${before}px`);
+  await cart.getByRole('button', { name: 'Fechar' }).click();
+  await expect(cart).toBeHidden();
+  await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(before);
+  await expect.poll(() => page.evaluate(() => document.body.getAttribute('style'))).toBeNull();
+});
+
 test('carrinho altera quantidade, remove e persiste após recarregar', async ({ page }) => {
   await addDrink(page);
   await addHalfAndHalfPizza(page);
