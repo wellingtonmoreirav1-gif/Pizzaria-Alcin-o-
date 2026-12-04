@@ -12,8 +12,8 @@ import {
 } from '@/lib/banners';
 
 describe('banners do carrossel', () => {
-  it('tamanhos recomendados para computador e celular', () => {
-    expect(BANNER_SIZES.desktop).toMatchObject({ width: 1920, height: 700 });
+  it('tamanhos recomendados: destaque do topo e fotos do feed', () => {
+    expect(BANNER_SIZES.desktop).toMatchObject({ width: 1101, height: 353 });
     expect(BANNER_SIZES.mobile).toMatchObject({ width: 1080, height: 1350 });
   });
 
@@ -69,9 +69,9 @@ describe('banners do carrossel', () => {
   });
 
   it('avisa quando a imagem é pequena ou de formato muito diferente', () => {
-    expect(ratioAdvice(1920, 700, 'desktop')).toBeNull();
-    expect(ratioAdvice(1600, 600, 'desktop')).toBeNull();
-    expect(ratioAdvice(800, 300, 'desktop')).toMatch(/pequena/);
+    expect(ratioAdvice(1101, 353, 'desktop')).toBeNull();
+    expect(ratioAdvice(2000, 641, 'desktop')).toBeNull();
+    expect(ratioAdvice(600, 192, 'desktop')).toMatch(/pequena/);
     expect(ratioAdvice(1920, 1920, 'desktop')).toMatch(/enquadramento/);
     expect(ratioAdvice(1080, 1350, 'mobile')).toBeNull();
     expect(ratioAdvice(1920, 700, 'mobile')).toMatch(/enquadramento/);

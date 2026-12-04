@@ -297,9 +297,9 @@ describe('cardápio definitivo', () => {
     await client.query(`update public.products set shift_restriction = 'dinner' where slug = 'misto-quente'`);
   });
 
-  it('marmitex: R$ 30 só no almoço, acompanhamentos por dia (até 5) e 1 ou 2 carnes; visitante lê os dias', async () => {
+  it('marmitex: R$ 29,90 só no almoço, acompanhamentos por dia (até 5) e 1 ou 2 carnes; visitante lê os dias', async () => {
     const [m] = (await client.query(`select base_price::text as price, shift_restriction, price_confirmed from public.products where slug = 'marmitex'`)).rows;
-    expect(m).toEqual({ price: '30.00', shift_restriction: 'lunch', price_confirmed: true });
+    expect(m).toEqual({ price: '29.90', shift_restriction: 'lunch', price_confirmed: true });
     const groups = (
       await client.query(`
         select g.name, g.min_select, g.max_select, count(v.id)::int as n

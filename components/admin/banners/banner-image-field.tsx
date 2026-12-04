@@ -165,7 +165,7 @@ export function BannerImageField({
           type="button"
           onClick={() => input.current?.click()}
           className="grid w-full place-items-center gap-2 rounded-xl border-2 border-dashed border-line bg-mist/60 px-4 py-8 text-center text-sm text-muted transition-colors hover:border-brand-600 hover:text-ink-900"
-          style={{ aspectRatio: target === 'desktop' ? '1920 / 700' : undefined }}
+          style={{ aspectRatio: target === 'desktop' ? '1101 / 353' : undefined }}
         >
           <ImageUp className="size-7 text-brand-600" aria-hidden />
           <span>

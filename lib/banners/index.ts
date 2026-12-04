@@ -5,7 +5,8 @@
 
 /** Tamanhos recomendados. O carrossel recorta (nunca estica) para esses formatos. */
 export const BANNER_SIZES = {
-  desktop: { width: 1920, height: 700, label: 'Computador' },
+  /** Destaque do topo: uma imagem só, no mesmo formato no computador e no celular (04/12/2026). */
+  desktop: { width: 1101, height: 353, label: 'Destaque do topo' },
   mobile: { width: 1080, height: 1350, label: 'Celular' },
 } as const;
 
