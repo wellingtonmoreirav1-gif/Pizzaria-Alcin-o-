@@ -2,6 +2,7 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createPublicClient } from '@/lib/supabase/public';
 import { mapProduct, PRODUCT_SELECT, type ProductRow } from '@/lib/catalog/mappers';
+import { loadOptionWeekdays, withWeekdays } from '@/lib/catalog/weekdays';
 import { reportError } from '@/lib/observability/report';
 import { getOperationFresh } from '@/lib/catalog/queries';
 import { computeStoreStatus } from '@/lib/business-hours';
@@ -34,9 +35,12 @@ export class OrderError extends Error {
 export async function loadProductsForCart(productIds: string[]): Promise<Map<string, CatalogProduct>> {
   const ids = [...new Set(productIds)];
   if (ids.length === 0) return new Map();
-  const { data, error } = await createPublicClient().from('products').select(PRODUCT_SELECT).in('id', ids);
+  const client = createPublicClient();
+  const [{ data, error }, weekdays] = await Promise.all([client.from('products').select(PRODUCT_SELECT).in('id', ids), loadOptionWeekdays(client)]);
   if (error) throw new OrderError(503, 'CATALOG_UNAVAILABLE', 'Não foi possível consultar o cardápio agora. Tente novamente.');
-  return new Map((data as unknown as ProductRow[]).filter((row) => row.is_active && !row.deleted_at).map((row) => [row.id, mapProduct(row)]));
+  return new Map(
+    (data as unknown as ProductRow[]).filter((row) => row.is_active && !row.deleted_at).map((row) => [row.id, withWeekdays(mapProduct(row), weekdays)]),
+  );
 }
 
 /** Produtos que o carrinho usa (inclui o 2º sabor das pizzas metade/metade). */

@@ -1,8 +1,13 @@
 import 'server-only';
+import { cleanEnvValue } from '@/lib/validation/env-value';
 
-/** Lê variáveis de ambiente obrigatórias do servidor com mensagens claras. */
+/**
+ * Lê variáveis de ambiente obrigatórias do servidor com mensagens claras. Tira espaços,
+ * quebras de linha e aspas nas pontas: ao colar uma chave no painel da Vercel pelo celular é
+ * comum vir um espaço junto, e a chave passa a ser recusada ("Invalid API key").
+ */
 function required(name: string): string {
-  const value = process.env[name];
+  const value = cleanEnvValue(process.env[name]);
   if (!value) {
     throw new Error(`Variável de ambiente ${name} não configurada. Veja .env.example e o README.`);
   }

@@ -12,6 +12,7 @@ import type { Catalog } from '@/types/catalog';
 import type { DeliveryZone, PublicBanner, PublicReview, SiteSettings } from '@/types/settings';
 import type { HoursConfig } from '@/lib/business-hours';
 import type { Fulfillment, PaymentMethod } from '@/lib/orders/labels';
+import { loadOptionWeekdays, withWeekdays } from './weekdays';
 import { GROUP_SELECT, mapCategory, mapGroups, mapProduct, PRODUCT_SELECT, type CategoryRow, type OptionGroupRow, type ProductRow } from './mappers';
 
 export const CACHE_TAGS = {
@@ -43,10 +44,11 @@ export async function getCatalog(): Promise<Loaded<Catalog>> {
   if (!isSupabaseConfigured()) return failure(empty, 'Supabase não configurado');
   try {
     const supabase = createPublicClient();
-    const [categories, products, shared] = await Promise.all([
+    const [categories, products, shared, weekdays] = await Promise.all([
       supabase.from('categories').select('id, slug, name, description, image_url, sort_order, show_on_home, section_type, shared_group_id').order('sort_order'),
       supabase.from('products').select(PRODUCT_SELECT).order('sort_order').order('name'),
       supabase.from('option_groups').select(GROUP_SELECT).not('shared_key', 'is', null),
+      loadOptionWeekdays(supabase),
     ]);
     if (categories.error) throw categories.error;
     if (products.error) throw products.error;
@@ -60,7 +62,7 @@ export async function getCatalog(): Promise<Loaded<Catalog>> {
         categories: cats,
         products: (products.data as unknown as ProductRow[])
           .filter((p) => !p.deleted_at && p.is_active && activeCategoryIds.has(p.category_id))
-          .map(mapProduct),
+          .map((p) => withWeekdays(mapProduct(p), weekdays)),
       },
       error: null,
     };

@@ -27,6 +27,11 @@ export interface CatalogOptionValue {
   sizeRules: Record<string, VariantRule>;
   /** false = preço ainda não definido/conferido: a opção não pode ser escolhida. */
   priceConfirmed: boolean;
+  /**
+   * Dias da semana em que a opção é servida (0 = domingo … 6 = sábado, no fuso da loja).
+   * Vazio ou ausente = todos os dias. Ex.: acompanhamentos do marmitex de cada dia.
+   */
+  weekdays?: number[] | null;
 }
 
 export interface CatalogOptionGroup {

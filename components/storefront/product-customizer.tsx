@@ -3,7 +3,17 @@
 import { useMemo, useState } from 'react';
 import { Check, Clock } from 'lucide-react';
 import type { CatalogOptionGroup, CatalogOptionValue, CatalogProduct, CatalogVariant, LineSelection } from '@/types/catalog';
-import { canBeHalved, flavorLimitsFor, flavorPriceFor, isOptionOfferedFor, optionPriceFor, isProductOrderable, priceLine, startingPrice } from '@/lib/pricing';
+import {
+  canBeHalved,
+  flavorLimitsFor,
+  flavorPriceFor,
+  isOptionOfferedFor,
+  isOptionServedOn,
+  optionPriceFor,
+  isProductOrderable,
+  priceLine,
+  startingPrice,
+} from '@/lib/pricing';
 import { findBestPromotion } from '@/lib/pricing/promotions';
 import { formatBRL, type Cents } from '@/lib/money';
 import { DRINK_CATEGORY } from '@/lib/catalog/groups';
@@ -368,55 +378,58 @@ export function ProductCustomizer({
                     title="Sem borda recheada"
                   />
                 ) : null}
-                {group.values.map((value) => {
-                  const offered = isOptionOfferedFor(value, variant);
-                  const isChosen = chosen.includes(value.id);
-                  const tagBlocked =
-                    group.kind === 'flavor' &&
-                    variant &&
-                    !variant.allowMixedFlavorTags &&
-                    chosen.length > 0 &&
-                    !isChosen &&
-                    !chosenTags.has(value.combinationTag ?? '');
-                  const full = !single && !isChosen && chosen.length >= limits.max;
-                  const disabled = !value.priceConfirmed || !value.isAvailable || !offered || Boolean(tagBlocked) || full;
-                  const price = !value.priceConfirmed
-                    ? null
-                    : group.kind === 'flavor'
-                      ? variant && variant.flavorPriceRule !== 'fixed'
-                        ? formatBRL(flavorPriceFor(value, variant))
-                        : null
-                      : variant
-                        ? (() => {
-                            const p = optionPriceFor(value, variant);
-                            return p > 0 ? `+ ${formatBRL(p)}` : group.kind === 'extra' ? 'Grátis' : null;
-                          })()
-                        : (optionPriceRange(value, product.variants) ?? (group.kind === 'extra' ? 'Grátis' : null));
-                  const reason = !value.priceConfirmed
-                    ? 'Valor a definir pelo restaurante'
-                    : !value.isAvailable
-                      ? 'Esgotado'
-                      : !offered
-                        ? 'Indisponível neste tamanho'
-                        : tagBlocked
-                          ? 'Não combina com o sabor escolhido'
-                          : null;
-                  return (
-                    <OptionRow
-                      key={value.id}
-                      type={single ? 'radio' : 'checkbox'}
-                      name={group.id}
-                      checked={isChosen}
-                      disabled={disabled && !isChosen}
-                      onChange={() => toggle(group, value.id)}
-                      control={group.kind === 'extra' ? 'switch' : undefined}
-                      title={value.name}
-                      description={reason ?? value.description}
-                      price={price}
-                      muted={Boolean(reason)}
-                    />
-                  );
-                })}
+                {/* Só o que é servido hoje (ex.: acompanhamentos do marmitex de cada dia). */}
+                {group.values
+                  .filter((value) => isOptionServedOn(value, now))
+                  .map((value) => {
+                    const offered = isOptionOfferedFor(value, variant);
+                    const isChosen = chosen.includes(value.id);
+                    const tagBlocked =
+                      group.kind === 'flavor' &&
+                      variant &&
+                      !variant.allowMixedFlavorTags &&
+                      chosen.length > 0 &&
+                      !isChosen &&
+                      !chosenTags.has(value.combinationTag ?? '');
+                    const full = !single && !isChosen && chosen.length >= limits.max;
+                    const disabled = !value.priceConfirmed || !value.isAvailable || !offered || Boolean(tagBlocked) || full;
+                    const price = !value.priceConfirmed
+                      ? null
+                      : group.kind === 'flavor'
+                        ? variant && variant.flavorPriceRule !== 'fixed'
+                          ? formatBRL(flavorPriceFor(value, variant))
+                          : null
+                        : variant
+                          ? (() => {
+                              const p = optionPriceFor(value, variant);
+                              return p > 0 ? `+ ${formatBRL(p)}` : group.kind === 'extra' ? 'Grátis' : null;
+                            })()
+                          : (optionPriceRange(value, product.variants) ?? (group.kind === 'extra' ? 'Grátis' : null));
+                    const reason = !value.priceConfirmed
+                      ? 'Valor a definir pelo restaurante'
+                      : !value.isAvailable
+                        ? 'Esgotado'
+                        : !offered
+                          ? 'Indisponível neste tamanho'
+                          : tagBlocked
+                            ? 'Não combina com o sabor escolhido'
+                            : null;
+                    return (
+                      <OptionRow
+                        key={value.id}
+                        type={single ? 'radio' : 'checkbox'}
+                        name={group.id}
+                        checked={isChosen}
+                        disabled={disabled && !isChosen}
+                        onChange={() => toggle(group, value.id)}
+                        control={group.kind === 'extra' ? 'switch' : undefined}
+                        title={value.name}
+                        description={reason ?? value.description}
+                        price={price}
+                        muted={Boolean(reason)}
+                      />
+                    );
+                  })}
               </div>
             </fieldset>
           );

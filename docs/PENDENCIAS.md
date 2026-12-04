@@ -47,6 +47,22 @@ Enviado pelo dono como cardápio **definitivo**, com os preços. Tudo entra **co
 | Massas (servem 1) | Espaguete à Bolonhesa e Espaguete ao Molho Branco (com filé de frango) — 39,90 cada |
 | Bebidas | Coca-Cola lata 6,00 / 1 litro vidro 10,00 · Fanta Laranja lata 6,00 / 1 litro 10,00 · Guaraná lata 6,00 · Cajuína lata 6,00 / 1 litro 8,00 · H2OH! 500 ml 8,00 · Red Bull 14,00 · Cachaça lata 10,00 / garrafa 15,00 · Brahma Long Neck 5,00 · Budweiser 10,00 · Heineken 10,00 |
 
+**Almoço (04/12/2026, Issue #44):** no almoço a casa só vende **bebidas e marmitex**. Todos os produtos de comida ficam **somente noite** (migration `20261204000100_almoco_so_bebidas_e_marmitex.sql`); bebidas em qualquer turno. O marmitex é cadastrado como **somente almoço**. Produto novo criado pelo painel entra em “qualquer turno”: ajuste em Painel → Cardápio → **Horário de oferta**. Lembre de tocar em **Encerrar almoço de hoje** (Painel → Operação do dia) quando o almoço acabar, senão o marmitex continua disponível à noite.
+
+**Marmitex (04/12/2026, Issue #44):** R$ 30,00, **somente almoço**, até **5 acompanhamentos do dia** (mínimo 1) e **1 ou 2 carnes** (carne assada, frango assado ou linguiça), pelo mesmo preço. Cada acompanhamento tem os dias em que é servido (tabela `option_value_weekdays`, migration `20261204000200_marmitex.sql`); o site mostra só os do dia, no fuso da loja. Dia sem acompanhamento cadastrado: o marmitex aparece como **“Hoje não tem”**.
+
+| Dia | Acompanhamentos |
+|---|---|
+| Segunda | Feijão no cuscuz, Baião com queijo, Feijão carioca, Arroz refogado, Arroz de leite, Arroz branco, Macarrão espaguete, Purê de mandioca, Batata doce, Macaxeira cozida |
+| Terça | sem almoço |
+| Quarta | Feijão preto, Feijão no cuscuz, Feijão carioca, Arroz de bibiro, Arroz de leite, Arroz branco, Macarrão espaguete, Couve refogada, Farofa de calabresa, Batata doce, Macaxeira cozida, Farofa amarela |
+| Quinta | Feijão carioca, Feijão no cuscuz, Arroz refogado, Arroz branco, Arroz de leite, Macarronada, Macarrão espaguete, Fricassê de frango |
+| Sexta | Feijão carioca, Feijão no cuscuz, Arroz refogado, Arroz branco, Arroz de leite, Macarrão espaguete, Panqueca de frango, Lasanha de carne, Batata doce, Macaxeira cozida |
+| Sábado | Rubacão, Feijão carioca, Feijão no cuscuz, Arroz refogado, Arroz branco, Arroz de leite, Macarrão espaguete, Macarrão parafuso, Batata doce, Macaxeira cozida, Farofa amarela, Farofa branca |
+| Domingo | **pendente**: o dono vai enviar a lista (até lá, “Hoje não tem”) |
+
+Os dias de cada acompanhamento ainda não são editáveis pelo painel: mudanças na lista são feitas por migration. No painel dá para marcar um acompanhamento como esgotado no dia.
+
 **Saíram do site** (ficam escondidos, **não apagados**, para os pedidos antigos): pizzas especiais, premium e doces; molhos; pratos da casa antigos (Picanha na Chapa, Filé Mignon na Chapa, Filé à Parmegiana de Frango, Peixe Frito); lasanhas antigas (P/M/G); “Cerveja” genérica e água mineral; tamanhos de bebida que não estão na lista (ex.: Coca-Cola 600 ml e 2 litros). Para voltar com algum, reative em Painel → Cardápio.
 
 **Fotos enviadas pelo dono** (03 a 05/12/2026): Isca de Frango, Isca de Peixe (Tilápia), Pastel Aberto, Calabresa do Chef, os 11 pratos executivos, as 4 parmegianas (mesma foto para carne e frango), as 2 massas, Guaraná, Red Bull, Brahma Long Neck, Budweiser e Heineken. As demais o dono envia pelo painel. Ficam em `public/images/cardapio/` e são ligadas aos produtos pela migration `20261203000200_fotos_do_cardapio.sql`, que só preenche produto sem foto ou com ilustração provisória (foto enviada pelo painel não é trocada). Exceção pedida pelo dono em 04/12/2026: a Calabresa do Chef troca a foto do painel pela nova. Os demais produtos novos mostram “Foto em breve” até a foto chegar.
