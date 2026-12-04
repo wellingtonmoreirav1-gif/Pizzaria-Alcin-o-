@@ -27,9 +27,10 @@ export default async function HomePage() {
   const s = operation.settings;
   const city = `${s.city ?? 'São Bento'} (${s.state ?? 'PB'})`;
 
-  // Banners do painel (Gerenciar banners), na ordem escolhida: carrossel do topo e feed de fotos.
-  // Sem nenhum banner no ar no carrossel, entra o banner da marca.
-  const heroBanners = banners.filter((b) => b.placement !== 'feed');
+  // Banners do painel (Gerenciar banners), na ordem escolhida: carrossel do topo, imagem da
+  // seção Destaques e feed de fotos. Sem nenhum banner no ar no carrossel, entra o banner da marca.
+  const heroBanners = banners.filter((b) => b.placement === 'carrossel');
+  const destaqueBanners = banners.filter((b) => b.placement === 'destaque');
   const feedBanners = banners.filter((b) => b.placement === 'feed');
   const slides: HeroSlide[] = [
     ...heroBanners.map((b, i) => ({
@@ -38,7 +39,7 @@ export default async function HomePage() {
       href: b.ctaHref,
       startsAt: b.startsAt,
       endsAt: b.endsAt,
-      content: <BannerSlide banner={b} mode="hero" priority={i === 0} />,
+      content: <BannerSlide banner={b} priority={i === 0} />,
     })),
     {
       id: 'marca',
@@ -90,7 +91,7 @@ export default async function HomePage() {
       ) : (
         <>
           {/* Produtos primeiro; depois o feed de fotos e as faixas de categoria (vitrine). */}
-          <HomeShowcase catalog={catalog} bestSellerIds={bestSellerIds} />
+          <HomeShowcase catalog={catalog} bestSellerIds={bestSellerIds} destaques={destaqueBanners} />
           <FeedCarousel items={feedBanners} fetchedAt={catalog.fetchedAt} />
           {/* Faixas de ponta a ponta com a foto de cada categoria (Painel → Fotos e logo). */}
           <CategoryBands categories={catalog.categories} products={catalog.products} />

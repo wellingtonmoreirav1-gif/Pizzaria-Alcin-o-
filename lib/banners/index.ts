@@ -5,25 +5,27 @@
 
 /** Tamanhos recomendados. O carrossel recorta (nunca estica) para esses formatos. */
 export const BANNER_SIZES = {
-  /** Destaque do topo: uma imagem só, no mesmo formato no computador e no celular (04/12/2026). */
-  desktop: { width: 1101, height: 353, label: 'Destaque do topo' },
+  desktop: { width: 1920, height: 700, label: 'Computador' },
   mobile: { width: 1080, height: 1350, label: 'Celular' },
+  /** Seção "Destaques" da página inicial: uma imagem larga só, inteira no computador e no celular (04/12/2026). */
+  destaque: { width: 1101, height: 353, label: 'Destaques' },
 } as const;
+export type BannerTarget = keyof typeof BANNER_SIZES;
 
 /** Lado maior depois da compressão no navegador (cobre os 1920 px do computador). */
 export const BANNER_MAX_SIDE = 1920;
 
 export const BANNER_LIMITS = { title: 80, body: 200, ctaLabel: 30, imageAlt: 200 } as const;
 
-/** Onde o banner aparece: carrossel do topo ou feed de fotos (no lugar do "Destaque da semana"). */
-export const BANNER_PLACEMENTS = ['carrossel', 'feed'] as const;
+/** Onde o banner aparece: carrossel do topo, feed de fotos ou a imagem larga da seção "Destaques". */
+export const BANNER_PLACEMENTS = ['carrossel', 'feed', 'destaque'] as const;
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 /** O feed mostra no máximo 3 fotos (as primeiras no ar, na ordem do painel). */
 export const FEED_LIMIT = 3;
 
 /** Local válido; qualquer outro valor (ou banco sem a coluna) vale como carrossel. */
 export function toPlacement(value: unknown): BannerPlacement {
-  return value === 'feed' ? 'feed' : 'carrossel';
+  return value === 'feed' || value === 'destaque' ? value : 'carrossel';
 }
 
 export interface BannerFocus {
@@ -126,7 +128,7 @@ export function moveInOrder(ids: string[], id: string, direction: -1 | 1): strin
 }
 
 /** Classificação da proporção da imagem enviada, para avisar a equipe antes de publicar. */
-export function ratioAdvice(width: number, height: number, target: 'desktop' | 'mobile'): string | null {
+export function ratioAdvice(width: number, height: number, target: BannerTarget): string | null {
   if (!width || !height) return null;
   const size = BANNER_SIZES[target];
   const ideal = size.width / size.height;

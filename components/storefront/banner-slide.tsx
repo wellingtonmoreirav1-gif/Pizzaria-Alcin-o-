@@ -18,6 +18,7 @@ const unoptimized = (src: string) => src.endsWith('.svg') || src.startsWith('blo
  * - `mode="auto"` (loja): <picture> escolhe a imagem do computador ou do celular pelo
  *   tamanho da tela; só a imagem certa é baixada.
  * - `mode="desktop" | "mobile"` (prévia do painel): força um dos formatos.
+ * - `mode="destaque"`: a imagem larga da seção "Destaques" (1101 × 353), igual em qualquer tela.
  *
  * A foto sempre COBRE o espaço (object-fit: cover) a partir do ponto de foco escolhido no
  * painel: nada é esticado nem distorcido, só as bordas são cortadas. O texto muda de
@@ -30,8 +31,8 @@ export function BannerSlide({
   ctaTone = 'brand',
 }: {
   banner: BannerSlideData;
-  /** hero = destaque do topo: uma imagem só (1101 × 353) em qualquer tela, na largura toda. */
-  mode?: 'auto' | 'desktop' | 'mobile' | 'hero';
+  /** destaque = seção "Destaques": uma imagem só (1101 × 353) em qualquer tela, inteira. */
+  mode?: 'auto' | 'desktop' | 'mobile' | 'destaque';
   priority?: boolean;
   /** Botão vermelho (carrossel do topo) ou claro (feed: 3 fotos lado a lado não disputam com o "+" dos produtos). */
   ctaTone?: 'brand' | 'light';
@@ -70,7 +71,7 @@ export function BannerSlide({
   } else {
     const src = mode === 'mobile' ? mobileSrc : banner.imageUrl;
     if (src) {
-      const size = mode === 'mobile' ? BANNER_SIZES.mobile : BANNER_SIZES.desktop;
+      const { width, height } = mode === 'mobile' ? BANNER_SIZES.mobile : mode === 'destaque' ? BANNER_SIZES.destaque : BANNER_SIZES.desktop;
       const {
         width: _w,
         height: _h,
@@ -79,8 +80,9 @@ export function BannerSlide({
       } = getImageProps({
         alt,
         src,
-        ...size,
-        sizes: mode === 'hero' ? '(min-width: 1536px) 1440px, 100vw' : mode === 'mobile' ? '360px' : '720px',
+        width,
+        height,
+        sizes: mode === 'destaque' ? '(min-width: 1280px) 1232px, 100vw' : mode === 'mobile' ? '360px' : '720px',
         unoptimized: unoptimized(src),
       }).props;
       image = (

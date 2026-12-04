@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- prévia da imagem inteira com a área de recorte por cima: precisa do tamanho original do arquivo. */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { Crosshair, ImageUp, Monitor, Smartphone, Trash2 } from 'lucide-react';
-import { BANNER_MAX_SIDE, BANNER_SIZES, ratioAdvice, type BannerFocus } from '@/lib/banners';
+import { BANNER_MAX_SIDE, BANNER_SIZES, ratioAdvice, type BannerFocus, type BannerTarget } from '@/lib/banners';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useImageUpload } from '../use-image-upload';
@@ -12,7 +12,7 @@ import { useImageUpload } from '../use-image-upload';
  * Área que aparece no banner (em % da imagem inteira), igual ao `object-fit: cover` com
  * `object-position` do site: a foto cobre o espaço e só as sobras são cortadas.
  */
-function cropBox(natural: { w: number; h: number } | null, target: 'desktop' | 'mobile', focus: BannerFocus) {
+function cropBox(natural: { w: number; h: number } | null, target: BannerTarget, focus: BannerFocus) {
   if (!natural) return null;
   const size = BANNER_SIZES[target];
   const targetRatio = size.width / size.height;
@@ -39,7 +39,7 @@ export function BannerImageField({
   optional,
   title,
 }: {
-  target: 'desktop' | 'mobile';
+  target: BannerTarget;
   url: string;
   fallbackUrl?: string;
   focus: BannerFocus;
@@ -64,7 +64,7 @@ export function BannerImageField({
   }, [shown]);
   const box = cropBox(natural, target, focus);
   const advice = url && natural ? ratioAdvice(natural.w, natural.h, target) : null;
-  const Icon = target === 'desktop' ? Monitor : Smartphone;
+  const Icon = target === 'mobile' ? Smartphone : Monitor;
   const id = `banner-${target}`;
 
   function pick(e: ReactPointerEvent<HTMLDivElement>) {
@@ -80,7 +80,7 @@ export function BannerImageField({
     <fieldset className="space-y-3 rounded-2xl border border-line bg-white p-4" aria-describedby={`${id}-ajuda`}>
       <legend className="flex items-center gap-2 px-1 text-sm font-bold text-ink-900">
         <Icon className="size-4 text-brand-600" aria-hidden />
-        {title ?? `Imagem para ${target === 'desktop' ? 'computador' : 'celular'}`}
+        {title ?? `Imagem para ${target === 'mobile' ? 'celular' : 'computador'}`}
         {optional ? <span className="font-normal text-muted">(opcional)</span> : <span className="text-brand-600">*</span>}
       </legend>
       <p id={`${id}-ajuda`} className="text-xs text-muted">
@@ -109,7 +109,7 @@ export function BannerImageField({
             <img
               ref={img}
               src={shown}
-              alt={`Imagem para ${target === 'desktop' ? 'computador' : 'celular'}`}
+              alt={`Imagem para ${target === 'mobile' ? 'celular' : 'computador'}`}
               className="block max-h-64 w-auto max-w-full select-none"
               draggable={false}
               onLoad={(e) => setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
@@ -165,7 +165,7 @@ export function BannerImageField({
           type="button"
           onClick={() => input.current?.click()}
           className="grid w-full place-items-center gap-2 rounded-xl border-2 border-dashed border-line bg-mist/60 px-4 py-8 text-center text-sm text-muted transition-colors hover:border-brand-600 hover:text-ink-900"
-          style={{ aspectRatio: target === 'desktop' ? '1101 / 353' : undefined }}
+          style={{ aspectRatio: target === 'mobile' ? undefined : `${BANNER_SIZES[target].width} / ${BANNER_SIZES[target].height}` }}
         >
           <ImageUp className="size-7 text-brand-600" aria-hidden />
           <span>
@@ -180,7 +180,7 @@ export function BannerImageField({
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="sr-only"
-        aria-label={`Enviar imagem para ${target === 'desktop' ? 'computador' : 'celular'}`}
+        aria-label={`Enviar imagem para ${target === 'mobile' ? 'celular' : 'computador'}`}
         onChange={async (e) => {
           const file = e.target.files?.[0];
           e.target.value = '';

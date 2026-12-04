@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- miniaturas pequenas da lista; a prévia completa usa o componente do site. */
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Monitor, Pencil, Smartphone } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Monitor, Pencil, Smartphone, Star } from 'lucide-react';
 import { requireStaff, PERMISSIONS } from '@/lib/auth/session';
 import { createSessionClient } from '@/lib/supabase/server';
 import {
@@ -81,12 +81,11 @@ function SizeGuide() {
       </h2>
       <div className="mt-3 flex flex-wrap items-end gap-6">
         <figure className="flex flex-col gap-2">
-          <div className="grid aspect-[1101/353] w-60 place-items-center rounded-lg border-2 border-dashed border-brand-600/60 bg-brand-50 text-brand-700">
+          <div className="grid aspect-[1920/700] w-60 place-items-center rounded-lg border-2 border-dashed border-brand-600/60 bg-brand-50 text-brand-700">
             <Monitor className="size-6" aria-hidden />
           </div>
           <figcaption className="text-sm">
-            <strong>Destaque do topo</strong>: {BANNER_SIZES.desktop.width} × {BANNER_SIZES.desktop.height} px
-            <span className="block text-muted">Uma imagem só, para computador e celular.</span>
+            <strong>Computador</strong>: {BANNER_SIZES.desktop.width} × {BANNER_SIZES.desktop.height} px
           </figcaption>
         </figure>
         <figure className="flex flex-col gap-2">
@@ -94,16 +93,27 @@ function SizeGuide() {
             <Smartphone className="size-6" aria-hidden />
           </div>
           <figcaption className="text-sm">
-            <strong>Fotos do feed</strong>: {BANNER_SIZES.mobile.width} × {BANNER_SIZES.mobile.height} px
+            <strong>Celular</strong>: {BANNER_SIZES.mobile.width} × {BANNER_SIZES.mobile.height} px <span className="text-muted">(opcional)</span>
+            <span className="block text-muted">Fotos do feed: mesmo tamanho.</span>
+          </figcaption>
+        </figure>
+        <figure className="flex flex-col gap-2">
+          <div className="grid aspect-[1101/353] w-48 place-items-center rounded-lg border-2 border-dashed border-ink-800/40 bg-mist text-ink-800">
+            <Star className="size-6" aria-hidden />
+          </div>
+          <figcaption className="text-sm">
+            <strong>Destaques</strong>: {BANNER_SIZES.destaque.width} × {BANNER_SIZES.destaque.height} px
+            <span className="block text-muted">Uma imagem só, inteira no computador e no celular.</span>
           </figcaption>
         </figure>
         <ul className="min-w-60 flex-1 list-disc space-y-1 pl-5 text-sm text-muted">
           <li>JPG, PNG ou WebP, até 5 MB. As fotos são guardadas no armazenamento do site (Supabase).</li>
-          <li>
-            O destaque mostra sempre <strong>uma imagem só</strong>: o primeiro banner ativo da lista. No celular ele aparece inteiro, menor: use letras grandes
-            na arte.
-          </li>
+          <li>Enviou só a imagem do computador? O celular mostra a mesma foto recortada; escolha o enquadramento.</li>
           <li>As imagens nunca são esticadas: só as sobras das bordas são cortadas. Deixe textos da arte longe das bordas.</li>
+          <li>
+            A seção <strong>Destaques</strong> mostra uma imagem só: a primeira ativa da lista. No celular ela aparece inteira, menor: use letras grandes na
+            arte.
+          </li>
           <li>Use apenas promoções reais, com preço e prazo combinados com a equipe.</li>
         </ul>
       </div>
@@ -143,7 +153,7 @@ export default async function BannersPage({ searchParams }: PageProps<'/admin/ba
         <BannerEditor
           key={editing?.id ?? 'novo'}
           action={saveBanner.bind(null, editing?.id ?? null)}
-          initial={editing ? toForm(editing) : { ...EMPTY_BANNER, placement: params.local === 'feed' ? 'feed' : 'carrossel' }}
+          initial={editing ? toForm(editing) : { ...EMPTY_BANNER, placement: toPlacement(params.local) }}
           products={products}
           isNew={!editing}
         />
@@ -155,9 +165,12 @@ export default async function BannersPage({ searchParams }: PageProps<'/admin/ba
     <div className="space-y-5">
       <PageHeader
         title="Gerenciar banners"
-        description={`Carrossel do topo e feed de fotos da página inicial, na ordem abaixo. ${liveCount} no ar agora.`}
+        description={`Carrossel do topo, Destaques e feed de fotos da página inicial, na ordem abaixo. ${liveCount} no ar agora.`}
         actions={
           <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/admin/banners?novo=1&local=destaque" variant="outline">
+              <Star className="size-4" aria-hidden /> Nova imagem dos Destaques
+            </ButtonLink>
             <ButtonLink href="/admin/banners?novo=1&local=feed" variant="outline">
               <ImagePlus className="size-4" aria-hidden /> Nova foto do feed
             </ButtonLink>
@@ -176,7 +189,7 @@ export default async function BannersPage({ searchParams }: PageProps<'/admin/ba
       {banners.length === 0 && !error ? (
         <EmptyState title="Nenhum banner cadastrado">Clique em “Novo banner” para colocar a primeira promoção no carrossel da página inicial.</EmptyState>
       ) : (
-        (['carrossel', 'feed'] as const).map((place) => {
+        (['carrossel', 'destaque', 'feed'] as const).map((place) => {
           const list = banners.filter((b) => toPlacement(b.placement) === place);
           return (
             <section key={place} aria-labelledby={`lista-${place}`} className="space-y-3">
@@ -185,7 +198,7 @@ export default async function BannersPage({ searchParams }: PageProps<'/admin/ba
                 <span className="text-sm font-normal text-muted">{PLACE_LABEL[place].hint}</span>
               </h2>
               {list.length ? (
-                <BannerList banners={list} now={now} label={`${PLACE_LABEL[place].title}, na ordem do site`} />
+                <BannerList banners={list} now={now} label={`${PLACE_LABEL[place].title}, na ordem do site`} wide={place === 'destaque'} />
               ) : (
                 <p className="rounded-2xl border border-dashed border-line bg-white px-4 py-5 text-sm text-muted">{PLACE_LABEL[place].empty}</p>
               )}
@@ -203,6 +216,11 @@ const PLACE_LABEL: Record<BannerPlacement, { title: string; hint: string; empty:
     hint: 'Imagens grandes no topo da página inicial.',
     empty: 'Nenhum banner no carrossel: o site mostra o banner da marca.',
   },
+  destaque: {
+    title: 'Destaques',
+    hint: 'Uma imagem larga só (a primeira ativa), na seção Destaques.',
+    empty: 'Nenhuma imagem: a seção Destaques mostra os produtos marcados como destaque.',
+  },
   feed: {
     title: 'Feed de fotos',
     hint: `As ${FEED_LIMIT} primeiras no ar aparecem no lugar do antigo "Destaque da semana".`,
@@ -210,7 +228,7 @@ const PLACE_LABEL: Record<BannerPlacement, { title: string; hint: string; empty:
   },
 };
 
-function BannerList({ banners, now, label }: { banners: Banner[]; now: Date; label: string }) {
+function BannerList({ banners, now, label, wide }: { banners: Banner[]; now: Date; label: string; wide?: boolean }) {
   return (
     <ol className="space-y-3" aria-label={label}>
       {banners.map((b, i) => {
@@ -223,7 +241,7 @@ function BannerList({ banners, now, label }: { banners: Banner[]; now: Date; lab
                 <span className="sr-only">Posição </span>
                 {i + 1}
               </span>
-              <div className="relative aspect-[1101/353] w-44 shrink-0 overflow-hidden rounded-xl bg-ink-900 sm:w-56">
+              <div className={`relative ${wide ? 'aspect-[1101/353]' : 'aspect-[1920/700]'} w-44 shrink-0 overflow-hidden rounded-xl bg-ink-900 sm:w-56`}>
                 {b.image_url ? (
                   // biome-ignore lint/performance/noImgElement: miniatura pequena da lista, com o recorte escolhido
                   <img

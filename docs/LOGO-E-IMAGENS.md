@@ -21,18 +21,17 @@ Para a imagem de compartilhamento (WhatsApp/redes), o arquivo `app/opengraph-ima
 - **Onde aparece:** cabeçalho da loja, banner da marca no carrossel, menu do painel e tela de entrada do painel (componente `BrandLockup` em `components/storefront/brand-logo.tsx`).
 - A logo redonda enviada em **Fotos e logo** continua no rodapé e nos dados do Google.
 
-## Destaque do topo da página inicial (banner)
+## Carrossel da página inicial (banners)
 
-O topo da página inicial mostra **uma imagem só** (desde 04/12/2026, Issue #46, pedido do dono): o **primeiro banner ativo** da lista em **Painel → Gerenciar banners**, sem carrossel. A mesma imagem serve para computador e celular e aparece **inteira** (nada é cortado), na proporção **1101 × 353**; no celular ela fica menor, por isso use letras grandes na arte.
+O topo da página inicial é um carrossel de banners gerenciado pelo painel, **sem mexer no código**: **Painel → Gerenciar banners**.
 
-**Medidas** (também aparecem no topo da seção do painel):
+**Medidas recomendadas** (também aparecem no topo da seção do painel):
 
-| Onde | Tamanho |
-|---|---|
-| Destaque do topo | **1101 × 353 px** (ou maior na mesma proporção, ex.: 2000 × 641) |
-| Fotos do feed | **1080 × 1350 px** |
+| Formato | Tamanho | Obrigatória? |
+|---|---|---|
+| Computador | **1920 × 700 px** | sim (ou um título) |
+| Celular | **1080 × 1350 px** | não: sem ela, o celular usa a do computador recortada |
 
-- Primeiro destaque (04/12/2026): marmitex R$ 29,90, imagem em `public/images/banners/destaque-marmitex.webp`, link para `/produto/marmitex`. O preço do anúncio tem que ser igual ao do site.
 - JPG, PNG ou WebP, até 5 MB. O painel reduz para no máximo 1920 px e converte para WebP; a imagem fica guardada no Supabase Storage (bucket `catalog`, pasta `banners/`).
 - **Sem distorção:** a foto sempre cobre o espaço e só as sobras das bordas são cortadas. Em cada imagem, toque na parte mais importante (o prato) para escolher o **enquadramento**; a moldura clara mostra o que aparece. Há também controles deslizantes (horizontal e vertical).
 - **Prévia ao vivo** de como fica no computador e no celular, com o mesmo componente do site (`components/storefront/banner-slide.tsx`).
@@ -66,9 +65,18 @@ Desde 02/12/2026 (Issue #36), no lugar do antigo "Destaque da semana", um **feed
 - **Sem fotos no painel**, o feed mostra fotos da casa: o X Frango Assado (`public/destaques/x-frango-poster.webp`, leva ao produto), um prato e o churrasco (quadros dos vídeos do restaurante em `public/historia/`).
 - Código: `components/storefront/feed-carousel.tsx`. Os vídeos do antigo destaque (`public/destaques/x-frango-loop-v2.*`) não são mais usados na página.
 
+### Imagem da seção Destaques (página inicial)
+
+Desde 04/12/2026 (Issue #48), a seção **Destaques** pode mostrar **uma imagem larga só**, no lugar dos cartões dos produtos em destaque. A primeira usada foi a arte do marmitex por R$ 29,90 (`public/images/banners/destaque-marmitex.webp`, 2000 × 641), que leva ao marmitex.
+- **Onde cadastrar:** Painel → **Gerenciar banners** → **Nova imagem dos Destaques** (ou, no banner, "Onde aparece: Destaques"). Imagem **1101 × 353 px**; aparece só a primeira ativa da lista.
+- A caixa tem a mesma proporção da arte: ela aparece **inteira** no computador e no celular, sem corte (no celular, menor; use letras grandes). Não há imagem separada para o celular.
+- Sem imagem dos Destaques no ar, a seção volta a mostrar os cartões dos produtos marcados como destaque. Quando houver pedidos suficientes, a fileira "Mais vendidos" aparece logo abaixo da imagem.
+- O topo da página continua sendo o carrossel (1920 × 700 no computador, 1080 × 1350 no celular). Em 04/12/2026 a arte do marmitex chegou a ir para o topo por engano (PR #47) e foi desfeita no mesmo dia.
+- Código: `components/storefront/destaque-banner.tsx` e `components/storefront/home-showcase.tsx`.
+
 ### Página inicial (ordem)
 
-- Carrossel de banners → "Bateu a fome? Peça agora." com busca → atalhos com ícones (Pizzas, Lanches, Petiscos da casa, Pratos, Bebidas, Promoções, Mais vendidos) → Mais vendidos (ou Destaques, enquanto não há pedidos suficientes) → Promoções (quando houver) → **feed de 3 fotos** → **Escolha pela categoria** (faixas) → avaliações → história → Bom saber → WhatsApp.
+- Carrossel de banners → "Bateu a fome? Peça agora." com busca → atalhos com ícones (Pizzas, Lanches, Petiscos da casa, Pratos, Bebidas, Promoções, Mais vendidos) → Destaques (imagem larga do painel, se houver) → Mais vendidos (ou os cartões de Destaques, enquanto não há pedidos suficientes e não há imagem) → Promoções (quando houver) → **feed de 3 fotos** → **Escolha pela categoria** (faixas) → avaliações → história → Bom saber → WhatsApp.
 - Desde 02/12/2026 (Issue #37, crítica de design): os produtos vêm logo depois dos atalhos, para o cliente ver pizza e preço na primeira rolagem (antes eram cerca de 2,5 telas no celular). As faixas de categoria foram para baixo do feed, longe dos atalhos, para não repetir as mesmas categorias uma depois da outra.
 - Desde 01/12/2026, a pedido do dono, a página inicial **não repete o cardápio completo** ("O que você quer hoje?"): ele fica em /cardapio e nas páginas /pizzas, /lanches, /petiscos e /pratos (pedido passo a passo).
 

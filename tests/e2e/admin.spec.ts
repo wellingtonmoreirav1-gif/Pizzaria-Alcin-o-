@@ -146,9 +146,8 @@ test('gerente cadastra banner no painel, ele entra no carrossel e sai ao desativ
   await page.goto('/admin/banners');
   await expect(page.getByRole('heading', { name: 'Gerenciar banners' })).toBeVisible();
   // Orientação das medidas sempre visível.
-  // O destaque do topo é uma imagem só (1101 × 353), igual no computador e no celular.
-  await expect(page.getByText(/Destaque do topo: 1101 × 353 px/)).toBeVisible();
-  await expect(page.getByText(/Fotos do feed: 1080 × 1350 px/)).toBeVisible();
+  await expect(page.getByText('Computador: 1920 × 700 px')).toBeVisible();
+  await expect(page.getByText(/Celular: 1080 × 1350 px/)).toBeVisible();
   await page.getByRole('link', { name: 'Novo banner' }).click();
   await expect(page.getByRole('heading', { name: 'Novo banner' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Prévia do banner' })).toBeVisible();
@@ -178,6 +177,38 @@ test('gerente cadastra banner no painel, ele entra no carrossel e sai ao desativ
   await page.goto('/');
   await expect(page.getByTestId('hero-carousel')).not.toContainText('Combo de teste');
   await expect(page.getByTestId('hero-carousel').getByRole('img', { name: 'Pizzaria Alcinão' })).toBeVisible();
+  await sql('delete from public.banners');
+});
+
+test('gerente cadastra a imagem dos Destaques: ela aparece na seção Destaques, não no topo', async ({ page }) => {
+  await sql('delete from public.banners');
+  await login(page, USERS.manager);
+  await page.goto('/admin/banners');
+  await expect(page.getByText(/Destaques: 1101 × 353 px/)).toBeVisible();
+  await page.getByRole('link', { name: 'Nova imagem dos Destaques' }).click();
+  await expect(page.getByRole('heading', { name: 'Novo banner' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Destaques/ })).toBeChecked();
+  await page.getByLabel(/^Título/).fill('Destaque de teste');
+  await page.getByRole('button', { name: 'Promoções' }).click();
+  await page.getByRole('button', { name: 'Publicar banner' }).click();
+  await expect(page).toHaveURL(/\/admin\/banners$/);
+  const row = page.getByRole('listitem').filter({ hasText: 'Destaque de teste' });
+  await expect(row).toContainText('No ar');
+
+  await page.goto('/');
+  const destaque = page.getByTestId('destaque-banner');
+  await expect(destaque).toContainText('Destaque de teste');
+  await expect(destaque.getByRole('heading', { name: 'Destaques' })).toBeVisible();
+  await expect(destaque.getByRole('link', { name: /Destaque de teste/ })).toHaveAttribute('href', '/cardapio?colecao=promocoes');
+  // O topo continua com o banner da marca.
+  await expect(page.getByTestId('hero-carousel')).not.toContainText('Destaque de teste');
+  await expect(page.getByTestId('hero-carousel').getByRole('img', { name: 'Pizzaria Alcinão' })).toBeVisible();
+
+  await page.goto('/admin/banners');
+  await row.getByRole('button', { name: /Desativar/ }).click();
+  await expect(row).toContainText('Desativado');
+  await page.goto('/');
+  await expect(page.getByTestId('destaque-banner')).toHaveCount(0);
   await sql('delete from public.banners');
 });
 

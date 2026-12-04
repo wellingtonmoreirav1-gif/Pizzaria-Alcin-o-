@@ -38,8 +38,8 @@ export interface DeliveryZone {
 
 export interface PublicBanner {
   id: string;
-  /** Carrossel do topo ou feed de fotos. */
-  placement: 'carrossel' | 'feed';
+  /** Carrossel do topo, feed de fotos ou a imagem larga da seção "Destaques". */
+  placement: 'carrossel' | 'feed' | 'destaque';
   title: string | null;
   body: string | null;
   imageUrl: string | null;
