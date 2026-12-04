@@ -179,11 +179,16 @@ describe('cardápio definitivo', () => {
     ]);
     expect(rows.find((r) => r.name === 'Alcinão — Especial da Casa')?.is_featured).toBe(true);
     // Produto novo sem foto enviada mostra "Foto em breve" (nunca a foto de outro produto).
-    expect(rows.filter((r) => r.image_url === null).map((r) => r.name)).toContain('Filé de Tilápia');
+    expect(rows.filter((r) => r.image_url === null).map((r) => r.name)).toContain('Lasanha à Bolonhesa');
     // Fotos enviadas pelo dono (public/images/cardapio); o resto segue com a ilustração provisória.
     const photo = (name: string) => rows.find((r) => r.name === name)?.image_url;
     expect(photo('Picanha à Moda Brasileira')).toBe('/images/cardapio/picanha-a-moda-brasileira.webp');
     expect(photo('Calabresa do Chef')).toBe('/images/cardapio/calabresa-do-chef.webp');
+    // Parmegianas: a mesma foto para carne e frango (pedido do dono).
+    expect(photo('Parmegiana de Frango Especial')).toBe('/images/cardapio/parmegiana-especial.webp');
+    expect(photo('Parmegiana de Carne Especial')).toBe('/images/cardapio/parmegiana-especial.webp');
+    expect(photo('Parmegiana de Frango')).toBe('/images/cardapio/parmegiana.webp');
+    expect(photo('Contra-Filé na Brasa 1,5 kg')).toBe('/images/cardapio/contra-file-na-brasa-1-5kg.webp');
     expect(
       rows
         .filter((r) => r.image_url !== null)
