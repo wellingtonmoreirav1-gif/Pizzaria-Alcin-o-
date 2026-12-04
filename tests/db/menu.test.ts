@@ -7,8 +7,9 @@ import { as, connect, createUser, resetDatabase } from './helpers';
 let client: pg.Client;
 const migration = (name: string) => fs.readFileSync(path.resolve(__dirname, '../../supabase/migrations', name), 'utf8');
 const MENU_SQL = migration('20261020000200_official_menu.sql');
-const DRINKS_SQL = migration('20261021000100_menu_confirmations_and_drinks.sql');
 const REMOVE_DEMO_SQL = migration('20261021000200_remove_demo.sql');
+const CARDAPIO_SQL = migration('20261203000100_cardapio_definitivo.sql');
+const FOTOS_SQL = migration('20261203000200_fotos_do_cardapio.sql');
 
 beforeAll(async () => {
   resetDatabase();
@@ -18,38 +19,62 @@ afterAll(async () => {
   await client.end();
 });
 
+/** Cardápio definitivo do dono (03/12/2026, Issue #40): o que o cliente vê, na ordem. */
 const EXPECTED: Record<string, string[]> = {
   'pizzas-tradicionais': ['Pizza Muçarela', 'Pizza Calabresa', 'Pizza Frango', 'Pizza Marguerita', 'Pizza Portuguesa', 'Pizza Bacon'],
-  'pizzas-especiais': [
-    'Pizza Frango com Catupiry',
-    'Pizza Calabresa com Catupiry',
-    'Pizza Carne de Sol',
-    'Pizza Carne de Sol com Queijo Coalho',
-    'Pizza Quatro Queijos',
-    'Pizza Frango com Cheddar',
-    'Pizza Pepperoni',
-    'Pizza Costela',
-  ],
-  'pizzas-premium': ['Pizza Camarão com Catupiry', 'Pizza Camarão aos Quatro Queijos'],
-  'pizzas-doces': ['Pizza Chocolate', 'Pizza Banana com Canela', 'Pizza Prestígio', 'Pizza Romeu e Julieta'],
-  'lanches-tradicionais': ['Misto Quente', 'X-Burguer', 'X-Frango', 'X-Bacon', 'X-Calabresa'],
-  'lanches-especiais': ['Cheddar Bacon', 'Duplo Burguer', 'Alcinão — Especial da Casa'],
-  beirute: ['Beirute'],
-  petiscos: ['Batata Frita 400 g', 'Batata Frita com Cheddar e Bacon', 'Isca de Frango Crocante', 'Calabresa do Chef'],
-  'pratos-da-casa': ['Picanha na Chapa', 'Filé Mignon na Chapa', 'Filé à Parmegiana de Frango', 'Peixe Frito'],
-  lasanhas: ['Lasanha de Carne', 'Lasanha de Frango', 'Lasanha Mista'],
   calzones: ['Calzone de Carne de Sol', 'Calzone de Frango', 'Calzone do Chef', 'Calzone de Chocolate', 'Calzone de Chocolate Branco'],
-  bebidas: ['Coca-Cola', 'Fanta Laranja', 'Cajuína', 'Cerveja', 'H2OH! 500 ml', 'Água mineral 500 ml'],
+  'lanches-tradicionais': ['Misto Quente', 'X-Burguer', 'X-Frango', 'X-Bacon', 'X-Calabresa', 'X-Salada', 'X-Filé de Frango'],
+  'lanches-especiais': ['Cheddar Bacon', 'Duplo Burguer', 'Alcinão — Especial da Casa', 'Pastel Aberto'],
+  beirute: ['Beirute'],
+  petiscos: [
+    'Frango à Passarinho',
+    'Isca de Frango',
+    'Isca de Peixe (Tilápia)',
+    'Batata Frita 400 g',
+    'Batata Frita com Cheddar e Bacon',
+    'Isca de Frango Crocante',
+    'Calabresa do Chef',
+  ],
+  'pratos-da-casa': [
+    'Picanha à Moda Brasileira',
+    'Contra-Filé',
+    'Filé de Tilápia',
+    'Filé de Frango',
+    'Filé Mignon Executivo',
+    'Filé ao Molho Madeira',
+    'Filé Martin Siqueira',
+    'Picanha na Brasa 1 kg',
+    'Picanha na Brasa 1,5 kg',
+    'Contra-Filé na Brasa 1 kg',
+    'Contra-Filé na Brasa 1,5 kg',
+  ],
+  parmegianas: ['Parmegiana de Carne Especial', 'Parmegiana de Frango Especial', 'Parmegiana de Carne', 'Parmegiana de Frango'],
+  lasanhas: ['Lasanha à Bolonhesa', 'Lasanha de Presunto e Queijo', 'Lasanha de Frango e Queijo'],
+  massas: ['Espaguete à Bolonhesa', 'Espaguete ao Molho Branco'],
+  bebidas: ['Coca-Cola', 'Fanta Laranja', 'Guaraná', 'Cajuína', 'H2OH! 500 ml', 'Red Bull', 'Cachaça', 'Brahma Long Neck', 'Budweiser', 'Heineken'],
 };
 
+/** Saíram do cardápio: ficam escondidos (não apagados), para os pedidos antigos. */
+const HIDDEN = [
+  'Pizza Frango com Catupiry',
+  'Pizza Camarão com Catupiry',
+  'Pizza Chocolate',
+  'Picanha na Chapa',
+  'Peixe Frito',
+  'Lasanha Mista',
+  'Cerveja',
+  'Água mineral 500 ml',
+];
+
+/** Produtos que o cliente vê: produto e categoria ativos. */
 async function snapshot() {
   const { rows } = await client.query(`
     select c.slug as category, p.name, p.kind, p.base_price, p.serves, p.price_confirmed, p.is_featured, p.image_url,
       coalesce(json_agg(json_build_object('code', v.size_code, 'name', v.name, 'price', v.price) order by v.sort_order)
         filter (where v.id is not null), '[]') as sizes
     from public.products p join public.categories c on c.id = p.category_id
-    left join public.product_variants v on v.product_id = p.id and v.deleted_at is null
-    where not p.is_demo and p.deleted_at is null
+    left join public.product_variants v on v.product_id = p.id and v.deleted_at is null and v.is_active
+    where not p.is_demo and p.deleted_at is null and p.is_active and c.is_active
     group by c.slug, c.sort_order, p.id order by c.sort_order, p.sort_order`);
   return rows as {
     category: string;
@@ -59,13 +84,13 @@ async function snapshot() {
     serves: string | null;
     price_confirmed: boolean;
     is_featured: boolean;
-    image_url: string;
+    image_url: string | null;
     sizes: { code: string; name: string; price: number }[];
   }[];
 }
 
-describe('cardápio oficial', () => {
-  it('cadastra todas as categorias e produtos, sem duplicatas', async () => {
+describe('cardápio definitivo', () => {
+  it('mostra exatamente as categorias e produtos do cardápio, sem duplicatas', async () => {
     const rows = await snapshot();
     for (const [category, names] of Object.entries(EXPECTED)) {
       expect(
@@ -73,13 +98,13 @@ describe('cardápio oficial', () => {
         category,
       ).toEqual(names);
     }
-    expect(rows).toHaveLength(51);
-    const cats = await client.query(`select slug, section_type from public.categories where is_active order by sort_order`);
-    expect(cats.rows.slice(0, 13).map((c) => c.slug)).toEqual([
+    expect(rows).toHaveLength(60);
+    expect(rows.every((r) => r.price_confirmed)).toBe(true);
+    const cats = await client.query(
+      `select slug, section_type from public.categories where is_active and slug not in ('pizzas', 'almoco', 'churrasco', 'combos') order by sort_order`,
+    );
+    expect(cats.rows.map((c) => c.slug)).toEqual([
       'pizzas-tradicionais',
-      'pizzas-especiais',
-      'pizzas-premium',
-      'pizzas-doces',
       'calzones',
       'bordas-recheadas',
       'lanches-tradicionais',
@@ -87,17 +112,31 @@ describe('cardápio oficial', () => {
       'beirute',
       'petiscos',
       'pratos-da-casa',
+      'parmegianas',
       'lasanhas',
-      'molhos',
+      'massas',
+      'bebidas',
     ]);
-    expect(cats.rows[13]?.slug).toBe('bebidas');
-    expect(cats.rows.filter((c) => c.section_type === 'options').map((c) => c.slug)).toEqual(['bordas-recheadas', 'molhos']);
+    expect(cats.rows.filter((c) => c.section_type === 'options').map((c) => c.slug)).toEqual(['bordas-recheadas']);
+    const names = await client.query(`select slug, name from public.categories where slug in ('pratos-da-casa', 'petiscos') order by slug`);
+    expect(names.rows).toEqual([
+      { slug: 'petiscos', name: 'Porções e petiscos' },
+      { slug: 'pratos-da-casa', name: 'Pratos executivos' },
+    ]);
+    // Itens que saíram continuam no banco (pedidos antigos), só escondidos.
+    const hidden = await client.query(`select name, is_active, deleted_at from public.products where name = any($1)`, [HIDDEN]);
+    expect(hidden.rows).toHaveLength(HIDDEN.length);
+    expect(hidden.rows.every((r) => !r.is_active && r.deleted_at === null)).toBe(true);
+    const off = await client.query(
+      `select slug from public.categories where not is_active and slug like 'pizzas-%' or slug = 'molhos' and not is_active order by sort_order`,
+    );
+    expect(off.rows.map((r) => r.slug)).toEqual(['pizzas-especiais', 'pizzas-premium', 'pizzas-doces', 'molhos']);
   });
 
-  it('pizzas: 5 tamanhos com os preços informados, todos confirmados', async () => {
+  it('pizzas: só as tradicionais, 5 tamanhos com os preços de sempre', async () => {
     const rows = await snapshot();
     const pizzas = rows.filter((r) => r.category.startsWith('pizzas-'));
-    expect(pizzas).toHaveLength(20);
+    expect(pizzas.map((p) => p.category)).toEqual(Array(6).fill('pizzas-tradicionais'));
     for (const p of pizzas) {
       expect(p.kind).toBe('pizza');
       expect(p.sizes.map((s) => s.code)).toEqual(['P', 'M', 'G', 'GG', 'F']);
@@ -110,31 +149,54 @@ describe('cardápio oficial', () => {
     }
   });
 
-  it('lanches, beirute, petiscos, pratos e lasanhas com preços e porções', async () => {
+  it('preços e porções informados pelo dono', async () => {
     const rows = await snapshot();
     const price = (name: string) => Number(rows.find((r) => r.name === name)?.base_price);
+    const serves = (name: string) => rows.find((r) => r.name === name)?.serves;
+    // Lanches que já existiam não mudam; os novos entram com o preço do dono.
     expect([price('Misto Quente'), price('X-Burguer'), price('X-Frango'), price('X-Bacon'), price('X-Calabresa')]).toEqual([7, 15, 17, 19, 19]);
-    expect([price('Cheddar Bacon'), price('Duplo Burguer'), price('Alcinão — Especial da Casa')]).toEqual([25, 27, 30]);
-    expect(price('Beirute')).toBe(49.9);
-    expect(rows.find((r) => r.name === 'Beirute')?.serves).toBe('Serve até 3 pessoas');
+    expect([price('X-Salada'), price('X-Filé de Frango'), price('Pastel Aberto')]).toEqual([19.9, 19.9, 29.9]);
+    expect(price('Beirute')).toBe(59.9);
+    expect(serves('Beirute')).toBe('Serve 3 pessoas');
+    expect(rows.find((r) => r.name === 'Beirute')?.kind).toBe('simple');
+    const pratos = rows.filter((r) => r.category === 'pratos-da-casa');
+    expect(pratos.map((p) => Number(p.base_price))).toEqual([49.9, 39.9, 39.9, 34.9, 49.9, 49.9, 159.9, 149.9, 199.9, 139.9, 179.9]);
+    expect(pratos.map((p) => p.serves)).toEqual([...Array(6).fill('Serve 1 pessoa'), ...Array(5).fill('Serve 3 pessoas')]);
+    expect(rows.filter((r) => r.category === 'parmegianas').map((p) => [Number(p.base_price), p.serves])).toEqual([
+      [99.9, 'Serve 3 pessoas'],
+      [89.9, 'Serve 3 pessoas'],
+      [69.9, 'Serve 2 pessoas'],
+      [59.9, 'Serve 2 pessoas'],
+    ]);
+    // Lasanhas e massas: preço único (as lasanhas antigas tinham P, M e G).
+    expect(rows.filter((r) => r.category === 'lasanhas').map((p) => [Number(p.base_price), p.serves, p.sizes.length])).toEqual(
+      Array(3).fill([69.9, 'Serve 2 pessoas', 0]),
+    );
+    expect(rows.filter((r) => r.category === 'massas').map((p) => Number(p.base_price))).toEqual([39.9, 39.9]);
+    expect([price('Frango à Passarinho'), price('Isca de Frango'), price('Isca de Peixe (Tilápia)')]).toEqual([59.9, 59.9, 59.9]);
     expect([price('Batata Frita 400 g'), price('Batata Frita com Cheddar e Bacon'), price('Isca de Frango Crocante'), price('Calabresa do Chef')]).toEqual([
       17, 22, 30.9, 30.9,
     ]);
-    const pratos = rows.filter((r) => r.category === 'pratos-da-casa');
-    expect(pratos.map((p) => Number(p.base_price))).toEqual([70, 60, 50, 65]);
-    expect(pratos.every((p) => p.serves === 'Serve 2 pessoas')).toBe(true);
-    const las = Object.fromEntries(rows.filter((r) => r.category === 'lasanhas').map((r) => [r.name, r.sizes.map((s) => `${s.name}:${Number(s.price)}`)]));
-    expect(las).toEqual({
-      'Lasanha de Carne': ['Pequena:21', 'Média:43', 'Grande:53'],
-      'Lasanha de Frango': ['Pequena:19', 'Média:41', 'Grande:51'],
-      'Lasanha Mista': ['Pequena:24', 'Média:48', 'Grande:57'],
-    });
     expect(rows.find((r) => r.name === 'Alcinão — Especial da Casa')?.is_featured).toBe(true);
-    expect(rows.every((r) => r.image_url === `/images/products/${r.image_url.split('/').pop()}` && r.image_url.endsWith('.svg'))).toBe(true);
-    expect(new Set(rows.map((r) => r.image_url)).size).toBe(51);
+    // Produto novo sem foto enviada mostra "Foto em breve" (nunca a foto de outro produto).
+    expect(rows.filter((r) => r.image_url === null).map((r) => r.name)).toContain('Lasanha à Bolonhesa');
+    // Fotos enviadas pelo dono (public/images/cardapio); o resto segue com a ilustração provisória.
+    const photo = (name: string) => rows.find((r) => r.name === name)?.image_url;
+    expect(photo('Picanha à Moda Brasileira')).toBe('/images/cardapio/picanha-a-moda-brasileira.webp');
+    expect(photo('Calabresa do Chef')).toBe('/images/cardapio/calabresa-do-chef.webp');
+    // Parmegianas: a mesma foto para carne e frango (pedido do dono).
+    expect(photo('Parmegiana de Frango Especial')).toBe('/images/cardapio/parmegiana-especial.webp');
+    expect(photo('Parmegiana de Carne Especial')).toBe('/images/cardapio/parmegiana-especial.webp');
+    expect(photo('Parmegiana de Frango')).toBe('/images/cardapio/parmegiana.webp');
+    expect(photo('Contra-Filé na Brasa 1,5 kg')).toBe('/images/cardapio/contra-file-na-brasa-1-5kg.webp');
+    expect(
+      rows
+        .filter((r) => r.image_url !== null)
+        .every((r) => /^\/images\/products\/[a-z0-9-]+\.svg$|^\/images\/cardapio\/[a-z0-9-]+\.webp$/.test(r.image_url ?? '')),
+    ).toBe(true);
   });
 
-  it('bordas: tabela por tamanho ligada a todas as pizzas; molhos grátis e liberados', async () => {
+  it('bordas: tabela por tamanho ligada às pizzas; molhos saem do site', async () => {
     const { rows } = await client.query(`
       select v.name, array_agg(sp.price order by array_position(array['P','M','G','GG','F'], sp.size_code))::text as prices
       from public.option_groups g join public.option_values v on v.group_id = g.id
@@ -151,6 +213,8 @@ describe('cardápio oficial', () => {
       select count(*)::int as n from public.product_shared_groups l join public.option_groups g on g.id = l.group_id
       join public.products p on p.id = l.product_id where g.shared_key = 'bordas-recheadas' and p.kind = 'pizza' and not p.is_demo`);
     expect(links.rows[0].n).toBe(20);
+    const molhosOff = await client.query(`select is_active from public.option_groups where shared_key = 'molhos'`);
+    expect(molhosOff.rows).toEqual([{ is_active: false }]);
     const molhos = await client.query(
       `select v.name, v.price::text as price, v.price_confirmed from public.option_values v join public.option_groups g on g.id = v.group_id where g.shared_key = 'molhos' order by v.sort_order`,
     );
@@ -162,37 +226,49 @@ describe('cardápio oficial', () => {
     ]);
   });
 
-  it('bebidas: tamanhos cadastrados, sem preço e em conferência; reaplicar não duplica nem mexe em preço conferido', async () => {
+  it('bebidas: só os tamanhos informados, com preço; reaplicar não duplica', async () => {
     const drinks = async () =>
       (
         await client.query(`
-        select p.slug, p.price_confirmed, p.base_price,
-          coalesce(json_agg(v.name order by v.sort_order) filter (where v.id is not null and v.deleted_at is null), '[]') as sizes,
-          coalesce(sum(v.price) filter (where v.deleted_at is null), 0)::text as total
+        select p.slug, p.price_confirmed, p.base_price::text as base_price,
+          coalesce(json_agg(v.name || ' ' || v.price order by v.sort_order) filter (where v.id is not null), '[]') as sizes
         from public.products p join public.categories c on c.id = p.category_id
-        left join public.product_variants v on v.product_id = p.id
-        where c.slug = 'bebidas' and not p.is_demo group by p.id order by p.sort_order`)
+        left join public.product_variants v on v.product_id = p.id and v.deleted_at is null and v.is_active
+        where c.slug = 'bebidas' and not p.is_demo and p.is_active group by p.id order by p.sort_order`)
       ).rows;
-    const all = ['Lata', '600 ml', '1 litro', '2 litros'];
-    expect(await drinks()).toEqual([
-      { slug: 'coca-cola', price_confirmed: false, base_price: null, sizes: all, total: '0.00' },
-      { slug: 'fanta-laranja', price_confirmed: false, base_price: null, sizes: all, total: '0.00' },
-      { slug: 'cajuina', price_confirmed: false, base_price: null, sizes: all, total: '0.00' },
-      { slug: 'cerveja', price_confirmed: false, base_price: null, sizes: [], total: '0' },
-      { slug: 'h2oh-500ml', price_confirmed: false, base_price: null, sizes: [], total: '0' },
-      { slug: 'agua-mineral-500ml', price_confirmed: false, base_price: null, sizes: [], total: '0' },
+    const expected = [
+      { slug: 'coca-cola', price_confirmed: true, base_price: null, sizes: ['Lata 6.00', '1 litro (vidro) 10.00'] },
+      { slug: 'fanta-laranja', price_confirmed: true, base_price: null, sizes: ['Lata 6.00', '1 litro 10.00'] },
+      { slug: 'guarana', price_confirmed: true, base_price: null, sizes: ['Lata 6.00'] },
+      { slug: 'cajuina', price_confirmed: true, base_price: null, sizes: ['Lata 6.00', '1 litro 8.00'] },
+      { slug: 'h2oh-500ml', price_confirmed: true, base_price: '8.00', sizes: [] },
+      { slug: 'red-bull', price_confirmed: true, base_price: '14.00', sizes: [] },
+      { slug: 'cachaca', price_confirmed: true, base_price: null, sizes: ['Lata 10.00', 'Garrafa 15.00'] },
+      { slug: 'brahma-long-neck', price_confirmed: true, base_price: '5.00', sizes: [] },
+      { slug: 'budweiser', price_confirmed: true, base_price: '10.00', sizes: [] },
+      { slug: 'heineken', price_confirmed: true, base_price: '10.00', sizes: [] },
+    ];
+    expect(await drinks()).toEqual(expected);
+    // O "1 litro" antigo da Coca-Cola virou "1 litro (vidro)" (mesmo registro); 600 ml e 2 litros
+    // ficam removidos como o painel faz, sem sumir do banco (pedidos antigos).
+    const coca = async () =>
+      (
+        await client.query(
+          `select v.id, v.name, v.deleted_at is null as visible from public.product_variants v join public.products p on p.id = v.product_id where p.slug = 'coca-cola' order by v.deleted_at nulls first, v.sort_order`,
+        )
+      ).rows;
+    const before = await coca();
+    expect(before.map(({ name, visible }) => ({ name, visible }))).toEqual([
+      { name: 'Lata', visible: true },
+      { name: '1 litro (vidro)', visible: true },
+      { name: '600 ml', visible: false },
+      { name: '2 litros', visible: false },
     ]);
-    // A equipe confere a Coca-Cola e remove um tamanho; reaplicar a migration não desfaz nada.
-    await client.query(`update public.product_variants v set price = 6 from public.products p where p.id = v.product_id and p.slug = 'coca-cola'`);
-    await client.query(
-      `update public.product_variants v set deleted_at = now() from public.products p where p.id = v.product_id and p.slug = 'fanta-laranja' and v.name = '1 litro'`,
-    );
-    await client.query(`update public.products set price_confirmed = true where slug = 'coca-cola'`);
-    await client.query(DRINKS_SQL);
-    const after = await drinks();
-    expect(after[0]).toMatchObject({ slug: 'coca-cola', price_confirmed: true, sizes: all, total: '24.00' });
-    expect(after[1]).toMatchObject({ slug: 'fanta-laranja', sizes: ['Lata', '600 ml', '2 litros'] });
-    expect(after).toHaveLength(6);
+    const alcohol = await client.query(`select slug from public.products where 'alcoolica' = any (tags) and is_active order by sort_order`);
+    expect(alcohol.rows.map((r) => r.slug)).toEqual(['cachaca', 'brahma-long-neck', 'budweiser', 'heineken']);
+    await client.query(CARDAPIO_SQL);
+    expect(await drinks()).toEqual(expected);
+    expect((await coca()).map((r) => r.id)).toEqual(before.map((r) => r.id));
   });
 
   it('limpeza dos dados de exemplo remove só os produtos de demonstração', async () => {
@@ -210,29 +286,36 @@ describe('cardápio oficial', () => {
     ]);
   });
 
-  it('reaplicar o cardápio atualiza sem duplicar e não troca foto já enviada', async () => {
+  it('reaplicar o cardápio não duplica e não troca foto já enviada', async () => {
     await client.query(
-      `update public.products set image_url = 'https://exemplo.supabase.co/storage/v1/object/public/catalog/products/x.webp', base_price = 99 where slug = 'x-bacon'`,
+      `update public.products set image_url = 'https://exemplo.supabase.co/storage/v1/object/public/catalog/products/x.webp' where slug in ('x-bacon', 'picanha-a-moda-brasileira', 'calabresa-do-chef')`,
     );
+    // Reaplicar toda a sequência do cardápio termina no mesmo cardápio definitivo.
     await client.query(MENU_SQL);
+    await client.query(CARDAPIO_SQL);
+    await client.query(CARDAPIO_SQL);
+    await client.query(FOTOS_SQL);
     const rows = await snapshot();
-    expect(rows).toHaveLength(51);
-    const xbacon = rows.find((r) => r.name === 'X-Bacon');
-    expect(Number(xbacon?.base_price)).toBe(19);
-    expect(xbacon?.image_url).toContain('catalog/products/x.webp');
-    // Conferências feitas pela equipe continuam valendo (pizzas especiais e molhos).
-    const kept = await client.query(
-      `select count(*)::int as n from public.products p join public.categories c on c.id = p.category_id where c.slug in ('pizzas-especiais', 'pizzas-premium') and not p.price_confirmed`,
-    );
-    expect(kept.rows[0].n).toBe(0);
-    const sauces = await client.query(
-      `select count(*)::int as n from public.option_values v join public.option_groups g on g.id = v.group_id where g.shared_key = 'molhos' and not v.price_confirmed`,
-    );
-    expect(sauces.rows[0].n).toBe(0);
+    expect(rows).toHaveLength(60);
+    for (const [category, names] of Object.entries(EXPECTED)) {
+      expect(
+        rows.filter((r) => r.category === category).map((r) => r.name),
+        category,
+      ).toEqual(names);
+    }
+    expect(rows.find((r) => r.name === 'X-Bacon')?.image_url).toContain('catalog/products/x.webp');
+    expect(rows.find((r) => r.name === 'Picanha à Moda Brasileira')?.image_url).toContain('catalog/products/x.webp');
+    // Pedido do dono: a foto nova da Calabresa do Chef substitui a enviada pelo painel.
+    expect(rows.find((r) => r.name === 'Calabresa do Chef')?.image_url).toBe('/images/cardapio/calabresa-do-chef.webp');
+    expect(Number(rows.find((r) => r.name === 'Picanha à Moda Brasileira')?.base_price)).toBe(49.9);
     const dup = await client.query(
       `select count(*)::int as n from (select product_id, size_code from public.product_variants where deleted_at is null and size_code is not null group by 1, 2 having count(*) > 1) d`,
     );
     expect(dup.rows[0].n).toBe(0);
+    const dupNames = await client.query(
+      `select count(*)::int as n from (select product_id, lower(name) from public.product_variants where deleted_at is null group by 1, 2 having count(*) > 1) d`,
+    );
+    expect(dupNames.rows[0].n).toBe(0);
     const values = await client.query(
       `select count(*)::int as n from public.option_values v join public.option_groups g on g.id = v.group_id where g.shared_key in ('bordas-recheadas', 'molhos')`,
     );

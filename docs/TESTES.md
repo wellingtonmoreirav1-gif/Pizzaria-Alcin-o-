@@ -92,16 +92,16 @@ Limitações do ambiente local: não há serviço **Storage** (o envio real de i
 
 | # | Verificação | Onde é testado |
 |---|---|---|
-| 1 | Todos os produtos aparecem | `db/menu.test.ts` (40 produtos, 12 categorias, ordem), `e2e/menu.spec.ts` (cada seção do cardápio) |
+| 1 | Todos os produtos aparecem | `db/menu.test.ts` (cardápio definitivo: 60 produtos à venda, categorias e ordem; itens que saíram ficam escondidos, não apagados), `e2e/menu.spec.ts` (cada seção do cardápio) |
 | 2 | Preços corretos | `db/menu.test.ts` (todos os valores), `e2e/menu.spec.ts` (tamanhos da pizza) |
-| 3 | Tamanhos alteram o preço | `unit/menu-pricing.test.ts`, `e2e/menu.spec.ts` (P, F, lasanha M/G) |
+| 3 | Tamanhos alteram o preço | `unit/menu-pricing.test.ts`, `e2e/menu.spec.ts` (pizza P e F, calzone M e G) |
 | 4 | Borda soma o valor do tamanho | `unit/menu-pricing.test.ts` (G + Catupiry = 66,00; P + Requeijão = 29,00; F + Catupiry = 95,00), `e2e/menu.spec.ts` |
 | 5 | Carrinho calcula certo | `unit/menu-pricing.test.ts` ((50 + 16) × 2 = 132,00), `e2e/menu.spec.ts` (unitário, subtotal e total) |
 | 6 | Alterar quantidade | `e2e/menu.spec.ts` |
 | 7 | Remover item | `e2e/menu.spec.ts` |
-| 8 | Beirute serve até 3 pessoas | `db/menu.test.ts`, `e2e/menu.spec.ts` |
-| 9 | Pratos servem 2 pessoas | `db/menu.test.ts`, `e2e/menu.spec.ts` |
-| 10 | Lasanha com 3 tamanhos e escolha obrigatória | `db/menu.test.ts`, `unit/menu-pricing.test.ts` (VARIANT_REQUIRED), `e2e/menu.spec.ts` |
+| 8 | Beirute serve 3 pessoas (R$ 59,90) | `db/menu.test.ts`, `e2e/menu.spec.ts` |
+| 9 | Porções e preços dos pratos executivos, parmegianas, lasanhas e massas | `db/menu.test.ts`, `e2e/menu.spec.ts` |
+| 10 | Calzone com 3 tamanhos e escolha obrigatória; lasanha com preço único | `db/menu.test.ts`, `unit/menu-pricing.test.ts` (VARIANT_REQUIRED), `e2e/menu.spec.ts` |
 | 11 | Carrinho mantido ao recarregar | `e2e/menu.spec.ts` |
 | 12 | Telas pequenas | `e2e/menu.spec.ts` (320 px sem rolagem horizontal) |
 | 13 | Pedido continua funcionando e resumo do WhatsApp correto | `e2e/menu.spec.ts` (retirada com pizza G + borda, total 132,00, texto da mensagem, opção gravada) |
@@ -110,5 +110,5 @@ Limitações do ambiente local: não há serviço **Storage** (o envio real de i
 
 Também:
 - Bebida sem preço não pode ser pedida — nem pela tela nem pela API — e aparece como “Preço a definir” (`e2e/menu.spec.ts`, `unit/menu-pricing.test.ts`).
-- Pizzas especiais liberadas (G + Catupiry = 71,00) e molhos grátis selecionáveis (`e2e/menu.spec.ts`).
-- Bebidas cadastradas sem duplicar e sem mexer em preço já conferido; limpeza dos dados de exemplo só remove itens de demonstração; reaplicar o cardápio não desfaz conferências (`db/menu.test.ts`).
+- Itens que saíram do cardápio (pizza especial, prato e lasanha antigos) mostram “não encontrado” pelo endereço antigo; molhos não aparecem mais (`e2e/menu.spec.ts`).
+- Bebidas só com os tamanhos e preços do dono; o tamanho antigo é reaproveitado (sem duplicar) e os removidos continuam no banco; reaplicar o cardápio não duplica nem troca foto enviada; limpeza dos dados de exemplo só remove itens de demonstração (`db/menu.test.ts`).

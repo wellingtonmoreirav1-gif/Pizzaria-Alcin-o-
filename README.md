@@ -27,7 +27,7 @@ O cliente monta o pedido no site (celular ou computador), o pedido é **registra
 
 **Para o cliente (site público)**
 
-- **Cardápio oficial cadastrado** (40 produtos): pizzas tradicionais, especiais, premium e doces (P/M/G/GG/F), bordas recheadas com valor por tamanho, lanches tradicionais e especiais, Beirute, petiscos, pratos da casa (servem 2), lasanhas (P/M/G) e molhos. Identidade visual: fundo preto, superfícies cinza, preços em dourado, ações e promoções em vermelho.
+- **Cardápio definitivo cadastrado** (03/12/2026, 60 produtos com preço): pizzas tradicionais (P/M/G/GG/F) com bordas recheadas, calzones, lanches, Beirute, porções e petiscos, pratos executivos, parmegianas, lasanhas, massas e bebidas. Detalhes em [docs/PENDENCIAS.md](docs/PENDENCIAS.md#cardápio-definitivo-03122026). Identidade visual: fundo preto, superfícies cinza, preços em dourado, ações e promoções em vermelho.
 - Página inicial de vendas: chamada principal, atalhos por categoria, “Destaques do Alcinão” (escolhidos pela equipe + mais vendidos reais), promoções ativas, vitrines por categoria, avaliações aprovadas, entrega/retirada, localização e horários.
 - Cardápio com busca (inclusive por ingrediente), abas de categoria, tabela de bordas, “Promoções” e “Mais vendidos” (só quando existem), “somente disponíveis” e características.
 - **Montagem da pizza**: tamanho, borda opcional com o valor do tamanho, observações; combinações inválidas ficam bloqueadas; preço unitário e total antes de adicionar. (Pizza com 2+ sabores também é suportada, se configurada no painel.)
@@ -188,7 +188,7 @@ Veja [Criar o primeiro administrador](#criar-o-primeiro-administrador). Depois, 
 1. **Configurações**: confira nome, WhatsApp, endereço; envie a **logo oficial** e a foto principal; textos e SEO.
 2. **Horários**: ajuste os dias da semana (hoje todos os dias estão ativos, pois os dias não foram informados), feriados e tolerância.
 3. **Entrega e pagamento**: formas de pagamento por modalidade, bairros atendidos e taxas previstas (opcional), pedido mínimo.
-4. **Conferência de preços**: informe os preços das bebidas (pizzas e molhos já foram confirmados). Até isso ser feito, as bebidas aparecem com “Preço a definir” e não podem ser pedidas. Veja [docs/PENDENCIAS.md](docs/PENDENCIAS.md#preços-que-precisam-ser-confirmados).
+4. **Conferência de preços**: todo o cardápio definitivo já entra com preço. Use esta tela para produtos novos criados pelo painel (até a confirmação aparecem com “Preço a definir” e não podem ser pedidos). Veja [docs/PENDENCIAS.md](docs/PENDENCIAS.md#preços-que-precisam-ser-confirmados).
    **Fotos e logo**: envie a logo oficial e as fotos dos produtos.
    **Cardápio**: o cardápio oficial já vem cadastrado pelas migrations; use o painel para fotos, ajustes, novos produtos e a **Prévia** antes de publicar.
 5. **Equipe**: libere o acesso de gerentes e atendentes.

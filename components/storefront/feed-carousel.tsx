@@ -37,7 +37,7 @@ const FALLBACK: FeedItem[] = [
     id: 'pratos',
     href: '/pratos',
     slide: {
-      title: 'Pratos da casa',
+      title: 'Pratos executivos',
       body: null,
       imageUrl: '/historia/video-2.webp',
       mobileImageUrl: null,

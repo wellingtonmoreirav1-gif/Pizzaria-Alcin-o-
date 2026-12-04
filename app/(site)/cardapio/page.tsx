@@ -8,7 +8,7 @@ import { PageHero } from '@/components/storefront/page-hero';
 export const metadata: Metadata = {
   title: 'Cardápio',
   description:
-    'Cardápio completo do Alcinão em São Bento (PB): pizzas tradicionais, especiais, premium e doces, bordas recheadas, lanches, Beirute, petiscos, pratos da casa e lasanhas.',
+    'Cardápio completo do Alcinão em São Bento (PB): pizzas tradicionais, calzones, lanches, Beirute, porções e petiscos, pratos executivos, parmegianas, lasanhas, massas e bebidas.',
   alternates: { canonical: '/cardapio' },
 };
 

@@ -76,23 +76,19 @@ test('feed de fotos: o X Frango abre o lanche para pedir', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'X-Frango' })).toBeVisible();
 });
 
-test('Pedir pizzas: passo a passo tipo → tamanho → sabor', async ({ page }) => {
+test('Pedir pizzas: só tradicionais, passo a passo tamanho → sabor', async ({ page }) => {
   await page.goto('/pizzas');
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { level: 1, name: 'Pizzas' })).toBeVisible();
-  // 1) Tipo
-  await expect(page.getByRole('heading', { name: 'Qual tipo você quer?' })).toBeVisible();
-  for (const name of ['Pizzas tradicionais', 'Pizzas especiais', 'Pizzas premium', 'Pizzas doces']) {
-    await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
-  }
-  await expect(page.getByText('Passo 1 de 3').filter({ visible: true })).toBeVisible();
-  await page.getByRole('button', { name: /Pizzas tradicionais/ }).click();
-  // 2) Tamanho, do maior para o menor
+  // Só há pizzas tradicionais (cardápio definitivo): o passo "Qual tipo?" é pulado.
+  await expect(page.getByRole('heading', { name: 'Qual tipo você quer?' })).toHaveCount(0);
+  await expect(page.getByText('Passo 1 de 2').filter({ visible: true })).toBeVisible();
+  // 1) Tamanho, do maior para o menor
   await expect(page.getByRole('heading', { name: 'Qual tamanho?' })).toBeVisible();
   const sizes = await page.getByTestId('easy-order').getByRole('listitem').allTextContents();
   expect(sizes.map((t) => t.match(/\(([A-Z]+)\)/)?.[1])).toEqual(['F', 'GG', 'G', 'M', 'P']);
   await page.getByRole('button', { name: /Grande \(G\)/ }).click();
-  // 3) Sabor: nome, do que é feito e preço
+  // 2) Sabor: nome, do que é feito e preço
   await expect(page.getByRole('heading', { name: 'Qual sabor?' })).toBeVisible();
   const calabresa = page.getByRole('button', { name: /Pizza Calabresa/ });
   await expect(calabresa).toContainText('Molho, calabresa e orégano.');
@@ -113,19 +109,18 @@ test('metadinha: 2 sabores na G, vale o preço do mais caro', async ({ page }) =
   await expect(sheet).toContainText('R$ 55,00');
   await sheet.getByTestId('half-two').click();
   await expect(sheet).toContainText('A outra metade vai ser de quê?');
-  // Pode misturar tipos: a especial (R$ 55,00 na G) aparece junto das tradicionais.
   await sheet
     .getByTestId('half-option')
-    .filter({ hasText: /^Frango com Catupiry/ })
+    .filter({ has: page.getByText('Frango', { exact: true }) })
     .click();
-  await expect(sheet.getByTestId('half-chosen')).toContainText('½ Calabresa + ½ Frango com Catupiry');
+  await expect(sheet.getByTestId('half-chosen')).toContainText('½ Calabresa + ½ Frango');
   await expect(sheet).toContainText('R$ 55,00');
   await sheet.getByTestId('easy-add').click();
-  await expect(page.getByText('Adicionado ao carrinho: Pizza ½ Calabresa + ½ Frango com Catupiry')).toBeVisible();
+  await expect(page.getByText('Adicionado ao carrinho: Pizza ½ Calabresa + ½ Frango')).toBeVisible();
   // O servidor confere o preço do carrinho (R$ 55,00, sem erro).
   await page.goto('/carrinho');
   const lines = page.locator('#conteudo').getByTestId('cart-lines');
-  await expect(lines).toContainText('Pizza ½ Calabresa + ½ Frango com Catupiry');
+  await expect(lines).toContainText('Pizza ½ Calabresa + ½ Frango');
   await expect(lines).toContainText('Metade/metade · vale o preço do sabor mais caro');
   await expect(lines.getByTestId('line-subtotal')).toHaveText('R$ 55,00');
   await expect(lines.getByRole('alert')).toHaveCount(0);
@@ -136,15 +131,18 @@ test('metadinha: 2 sabores na G, vale o preço do mais caro', async ({ page }) =
   await expect(page.getByTestId('half-two')).toHaveCount(0);
 });
 
-test('Pedir pratos reúne pratos da casa e lasanhas (lasanha tem tamanho)', async ({ page }) => {
+test('Pedir pratos reúne pratos executivos, parmegianas, lasanhas e massas', async ({ page }) => {
   await page.goto('/pratos');
-  await expect(page.getByRole('button', { name: /Pratos da casa/ })).toBeVisible();
+  for (const name of ['Pratos executivos', 'Parmegianas', 'Lasanhas', 'Massas']) {
+    await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+  }
   await page.getByRole('button', { name: /Lasanhas/ }).click();
-  await expect(page.getByRole('heading', { name: 'Qual tamanho?' })).toBeVisible();
+  // Lasanhas têm preço único: vai direto para a lista, sem perguntar o tamanho.
+  await expect(page.getByRole('heading', { name: 'Qual tamanho?' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Lasanha à Bolonhesa/ })).toContainText('R$ 69,90');
   await page.goBack();
-  await page.getByRole('button', { name: /Pratos da casa/ }).click();
-  // Pratos da casa não têm tamanho: vai direto para a lista.
-  await expect(page.getByRole('button', { name: /Picanha na Chapa/ })).toContainText('R$ 70,00');
+  await page.getByRole('button', { name: /Pratos executivos/ }).click();
+  await expect(page.getByRole('button', { name: /Picanha na Brasa 1,5 kg/ })).toContainText('R$ 199,90');
 });
 
 test('história da Alcinão: vídeo com capa, carrossel e Instagram', async ({ page }) => {
@@ -167,7 +165,8 @@ test('busca e filtros do cardápio funcionam (bebidas aparecem no cardápio)', a
   await page.goto('/cardapio');
   const search = page.getByRole('searchbox', { name: 'Buscar no cardápio' });
   await search.fill('picanha');
-  await expect(page.getByTestId('product-card').filter({ hasText: 'Picanha na Chapa' })).toHaveCount(1);
+  await expect(page.getByTestId('product-card').filter({ hasText: 'Picanha à Moda Brasileira' })).toHaveCount(1);
+  await expect(page.getByTestId('product-card').filter({ hasText: 'Picanha na Chapa' })).toHaveCount(0);
   await expect(page.getByTestId('product-card').filter({ hasText: 'Pizza Muçarela' })).toHaveCount(0);
   // Bebidas aparecem no cardápio e na busca.
   await search.fill('refrigerante');
