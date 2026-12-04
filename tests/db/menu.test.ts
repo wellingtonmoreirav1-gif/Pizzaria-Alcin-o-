@@ -10,6 +10,7 @@ const MENU_SQL = migration('20261020000200_official_menu.sql');
 const REMOVE_DEMO_SQL = migration('20261021000200_remove_demo.sql');
 const CARDAPIO_SQL = migration('20261203000100_cardapio_definitivo.sql');
 const FOTOS_SQL = migration('20261203000200_fotos_do_cardapio.sql');
+const ALMOCO_SQL = migration('20261204000100_almoco_so_bebidas_e_marmitex.sql');
 
 beforeAll(async () => {
   resetDatabase();
@@ -269,6 +270,27 @@ describe('cardápio definitivo', () => {
     await client.query(CARDAPIO_SQL);
     expect(await drinks()).toEqual(expected);
     expect((await coca()).map((r) => r.id)).toEqual(before.map((r) => r.id));
+  });
+
+  it('no almoço só bebidas e marmitex: comida fica "somente noite"; produto de almoço não muda', async () => {
+    const shifts = async () =>
+      (
+        await client.query(`
+        select c.slug = 'bebidas' as bebida, p.shift_restriction as turno, count(*)::int as n
+        from public.products p join public.categories c on c.id = p.category_id
+        where p.is_active and c.is_active and not p.is_demo and p.deleted_at is null
+        group by 1, 2 order by 1, 2`)
+      ).rows;
+    expect(await shifts()).toEqual([
+      { bebida: false, turno: 'dinner', n: 50 },
+      { bebida: true, turno: 'any', n: 10 },
+    ]);
+    // Marmitex cadastrado pelo painel como "somente almoço": reaplicar não muda.
+    await client.query(`update public.products set shift_restriction = 'lunch' where slug = 'misto-quente'`);
+    await client.query(ALMOCO_SQL);
+    const [misto] = (await client.query(`select shift_restriction from public.products where slug = 'misto-quente'`)).rows;
+    expect(misto.shift_restriction).toBe('lunch');
+    await client.query(`update public.products set shift_restriction = 'dinner' where slug = 'misto-quente'`);
   });
 
   it('limpeza dos dados de exemplo remove só os produtos de demonstração', async () => {
