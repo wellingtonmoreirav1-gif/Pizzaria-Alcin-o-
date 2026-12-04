@@ -21,8 +21,10 @@ export const ORDER_DETAIL_SELECT = `
 export interface OrderItemView {
   id: string;
   productId: string | null;
-  /** Pizza metade/metade: o produto do segundo sabor. */
+  /** Pizza de 2 ou 3 sabores: o produto do segundo sabor. */
   halfProductId: string | null;
+  /** Pizza de 3 sabores: o produto do terceiro sabor. */
+  thirdProductId: string | null;
   variantId: string | null;
   productName: string;
   variantName: string | null;
@@ -89,6 +91,7 @@ export function mapOrder(row: Row): OrderView {
         id: String(i.id),
         productId: (i.product_id as string | null) ?? null,
         halfProductId: detail.halves?.[1]?.productId ?? null,
+        thirdProductId: detail.halves?.[2]?.productId ?? null,
         variantId: (i.variant_id as string | null) ?? null,
         productName: String(i.product_name),
         variantName: (i.variant_name as string | null) ?? null,

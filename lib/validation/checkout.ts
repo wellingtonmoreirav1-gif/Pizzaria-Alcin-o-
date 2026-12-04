@@ -33,6 +33,7 @@ export const cartLineSchema = z.object({
   quantity: z.number().int().min(1).max(99),
   notes: optionalText(200),
   halfProductId: z.uuid().nullable().optional(),
+  thirdProductId: z.uuid().nullable().optional(),
 });
 
 export const addressSchema = z.object({

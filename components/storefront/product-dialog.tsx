@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import type { CatalogProduct, LineSelection } from '@/types/catalog';
 import { Dialog } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
-import { priceLine } from '@/lib/pricing';
+import { otherFlavorFields, priceLine } from '@/lib/pricing';
 import { useCart, type CartLine } from '@/components/cart/cart-context';
 import { ProductCustomizer } from './product-customizer';
 import { type AddDirectOptions, ProductDialogContext } from './product-dialog-context';
@@ -17,8 +17,8 @@ interface DialogState {
   editLine?: CartLine | null;
   /** Tamanho já escolhido (ex.: no pedido passo a passo). */
   variantId?: string | null;
-  /** Segundo sabor já escolhido (pizza metade/metade). */
-  halfProductId?: string | null;
+  /** Outros sabores já escolhidos (pizza de 2 ou 3 sabores). */
+  otherFlavorIds?: string[];
 }
 
 /** Abre o montador quando há escolhas a fazer (tamanho, opções disponíveis ou obrigatórias). */
@@ -43,18 +43,16 @@ export function ProductDialogProvider({
   const cart = useCart();
   const toast = useToast();
 
-  const open = useCallback(
-    (product: CatalogProduct, fetchedAt: string, editLine?: CartLine | null, variantId?: string | null, halfProductId?: string | null) => {
-      setState({ product, fetchedAt, editLine, variantId, halfProductId });
-    },
-    [],
-  );
+  const open = useCallback((product: CatalogProduct, fetchedAt: string, editLine?: CartLine | null, variantId?: string | null, otherFlavorIds?: string[]) => {
+    setState({ product, fetchedAt, editLine, variantId, otherFlavorIds });
+  }, []);
 
   /** Adiciona direto ao carrinho (tamanho já escolhido, sem adicionais). Retorna o nome do item, ou null se não deu. */
   const addDirect = useCallback(
     (product: CatalogProduct, variantId: string | null, quantity = 1, opts: AddDirectOptions = {}) => {
-      const selection: LineSelection = { productId: product.id, variantId, options: {}, quantity, halfProductId: opts.half?.id ?? null };
-      const result = priceLine(product, selection, { now: new Date(), openShifts: null }, opts.half ?? undefined);
+      const flavors = opts.flavors ?? [];
+      const selection: LineSelection = { productId: product.id, variantId, options: {}, quantity, ...otherFlavorFields(flavors.map((f) => f.id)) };
+      const result = priceLine(product, selection, { now: new Date(), openShifts: null }, flavors[0], flavors[1]);
       if (!result.ok) {
         toast(result.error.message, 'error');
         return null;
@@ -109,7 +107,7 @@ export function ProductDialogProvider({
             fetchedAt={state.fetchedAt}
             editLine={state.editLine}
             initialVariantId={state.variantId}
-            initialHalfProductId={state.halfProductId}
+            initialFlavorIds={state.otherFlavorIds}
             onDone={() => setState(null)}
           />
         </Dialog>

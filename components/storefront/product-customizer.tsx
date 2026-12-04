@@ -4,13 +4,14 @@ import { useMemo, useState } from 'react';
 import { Check, Clock } from 'lucide-react';
 import type { CatalogOptionGroup, CatalogOptionValue, CatalogProduct, CatalogVariant, LineSelection } from '@/types/catalog';
 import {
-  canBeHalved,
   flavorLimitsFor,
   flavorPriceFor,
   isOptionOfferedFor,
   isOptionServedOn,
   optionPriceFor,
   isProductOrderable,
+  maxPizzaFlavors,
+  otherFlavorFields,
   priceLine,
   startingPrice,
 } from '@/lib/pricing';
@@ -65,7 +66,7 @@ export function ProductCustomizer({
   fetchedAt,
   editLine,
   initialVariantId,
-  initialHalfProductId,
+  initialFlavorIds,
   onDone,
   layout = 'dialog',
 }: {
@@ -73,7 +74,7 @@ export function ProductCustomizer({
   fetchedAt: string;
   editLine?: CartLine | null;
   initialVariantId?: string | null;
-  initialHalfProductId?: string | null;
+  initialFlavorIds?: string[];
   onDone?: () => void;
   layout?: 'dialog' | 'page';
 }) {
@@ -91,18 +92,21 @@ export function ProductCustomizer({
   const [quantity, setQuantity] = useState(editLine?.quantity ?? 1);
   const [notes, setNotes] = useState(editLine?.notes ?? '');
   const [touched, setTouched] = useState(false);
-  const [halfId, setHalfId] = useState<string | null>(editLine?.halfProductId ?? initialHalfProductId ?? null);
-  const half = dialog.pizzas.find((p) => p.id === halfId) ?? null;
+  // Outros sabores da pizza (2 ou 3 sabores), na ordem escolhida.
+  const [flavorIds, setFlavorIds] = useState<string[]>(
+    editLine ? [editLine.halfProductId, editLine.thirdProductId].filter((id): id is string => Boolean(id)) : (initialFlavorIds ?? []),
+  );
+  const otherFlavors = flavorIds.map((id) => dialog.pizzas.find((p) => p.id === id)).filter((p): p is CatalogProduct => Boolean(p));
 
   const variant = product.variants.find((v) => v.id === variantId) ?? null;
   // Tamanhos do maior para o menor (F, GG, G, M, P), igual ao pedido passo a passo.
   const sizeOrder = product.variants.some((v) => v.sizeCode) ? [...product.variants].sort((a, b) => b.sortOrder - a.sortOrder) : product.variants;
   const orderable = isProductOrderable(product, now);
-  const selection: LineSelection = { productId: product.id, variantId, options, quantity, notes: notes.trim() || undefined, halfProductId: halfId };
+  const selection: LineSelection = { productId: product.id, variantId, options, quantity, notes: notes.trim() || undefined, ...otherFlavorFields(flavorIds) };
   const result = useMemo(
-    () => priceLine(product, selection, { now, openShifts: null }, half ?? undefined),
+    () => priceLine(product, selection, { now, openShifts: null }, otherFlavors[0], otherFlavors[1]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [product, variantId, options, quantity, notes, now, half],
+    [product, variantId, options, quantity, notes, now, flavorIds, dialog.pizzas],
   );
 
   const groups = [...product.groups].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -116,8 +120,10 @@ export function ProductCustomizer({
     const next = product.variants.find((v) => v.id === id) ?? null;
     setVariantId(id);
     setOptions((o) => pruneForVariant(product, o, next));
-    // A outra metade só vale em G, GG e F, e se o outro sabor tiver o mesmo tamanho.
-    if (!canBeHalved(product, next) || !half?.variants.some((v) => v.sizeCode === next?.sizeCode && v.isAvailable)) setHalfId(null);
+    // Outros sabores só até o limite do tamanho (M e G: 2; GG e F: 3) e se tiverem o mesmo tamanho.
+    const max = maxPizzaFlavors(product, next);
+    const keep = otherFlavors.every((f) => f.variants.some((v) => v.sizeCode === next?.sizeCode && v.isAvailable));
+    setFlavorIds((ids) => (keep ? ids.slice(0, Math.max(0, max - 1)) : []));
   }
 
   function toggle(group: CatalogOptionGroup, valueId: string) {
@@ -165,10 +171,10 @@ export function ProductCustomizer({
     onDone?.();
   }
 
-  /** "até 2 sabores" (metade/metade em M, G, GG e F) ou o limite do grupo de sabores do produto. */
+  /** "até 2 sabores" (M e G) / "até 3 sabores" (GG e F) ou o limite do grupo de sabores do produto. */
   const pizzaFlavorsNote = (v: CatalogVariant) => {
     if (product.kind !== 'pizza') return null;
-    const max = flavorGroup ? v.maxFlavors : canBeHalved(product, v) ? 2 : 1;
+    const max = flavorGroup ? v.maxFlavors : maxPizzaFlavors(product, v);
     return `até ${max} ${max > 1 ? 'sabores' : 'sabor'}`;
   };
 
@@ -332,7 +338,7 @@ export function ProductCustomizer({
         ) : null}
 
         {product.kind === 'pizza' && !flavorGroup ? (
-          <HalfPicker product={product} variant={variant} pizzas={dialog.pizzas} value={halfId} onChange={setHalfId} now={now} />
+          <HalfPicker product={product} variant={variant} pizzas={dialog.pizzas} value={flavorIds} onChange={setFlavorIds} now={now} />
         ) : null}
 
         {groups.map((group) => {

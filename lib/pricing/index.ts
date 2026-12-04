@@ -77,7 +77,7 @@ export interface PricedLine {
     rule?: string;
     base: Cents;
     flavorPrices?: { name: string; price: Cents }[];
-    /** Pizza metade/metade: os dois sabores e o preço de cada um neste tamanho. */
+    /** Pizza de 2 ou 3 sabores: cada sabor e o preço dele neste tamanho (o 1º é o produto do item). */
     halves?: { productId: string; name: string; price: Cents }[];
     optionsTotal: Cents;
     promotion?: { id: string; title: string; promoPrice: Cents };
@@ -133,11 +133,31 @@ function fractionLabel(count: number): string {
   return `1/${count} `;
 }
 
-/** Tamanhos em que a pizza pode ser metade/metade (decisão do restaurante; M incluída em 04/12/2026). */
-export const HALF_SIZES = ['M', 'G', 'GG', 'F'];
+/**
+ * Quantos sabores a pizza pode ter em cada tamanho (decisão do restaurante): P só 1; M e G até 2
+ * (metade/metade; M incluída em 04/12/2026); GG e Família até 3 (04/12/2026).
+ */
+export const PIZZA_FLAVORS_BY_SIZE: Readonly<Record<string, number>> = { M: 2, G: 2, GG: 3, F: 3 };
+/** Tamanhos com 2 sabores ou mais. */
+export const HALF_SIZES = Object.keys(PIZZA_FLAVORS_BY_SIZE);
+/** Tamanhos com 3 sabores. */
+export const THREE_FLAVOR_SIZES = HALF_SIZES.filter((code) => (PIZZA_FLAVORS_BY_SIZE[code] ?? 1) >= 3);
 
-export function canBeHalved(product: Pick<CatalogProduct, 'kind'>, variant: Pick<CatalogVariant, 'sizeCode'> | null): boolean {
-  return product.kind === 'pizza' && !!variant?.sizeCode && HALF_SIZES.includes(variant.sizeCode);
+/** Máximo de sabores da pizza neste tamanho (1 = só inteira). */
+export function maxPizzaFlavors(product: Pick<CatalogProduct, 'kind'>, variant: Pick<CatalogVariant, 'sizeCode'> | null): number {
+  if (product.kind !== 'pizza' || !variant?.sizeCode) return 1;
+  return PIZZA_FLAVORS_BY_SIZE[variant.sizeCode] ?? 1;
+}
+
+/** Outros sabores da pizza (na ordem escolhida) → campos do item no carrinho. */
+export function otherFlavorFields(ids: readonly string[]): { halfProductId: string | null; thirdProductId: string | null } {
+  return { halfProductId: ids[0] ?? null, thirdProductId: ids[1] ?? null };
+}
+
+/** "Pizza ½ Calabresa + ½ Frango" ou "Pizza ⅓ Calabresa + ⅓ Frango + ⅓ Bacon". */
+export function multiFlavorName(names: string[]): string {
+  const part = names.length >= 3 ? '⅓' : '½';
+  return `Pizza ${names.map((n) => `${part} ${flavorName(n)}`).join(' + ')}`;
 }
 
 /** "Pizza Calabresa" → "Calabresa" (para "½ Calabresa + ½ Frango"). */
@@ -227,10 +247,16 @@ export function startingPrice(product: CatalogProduct, now: Date): { regular: Ce
 }
 
 /**
- * Preço de um item. Na pizza metade/metade, `half` é o produto do outro sabor: vale o
- * preço do sabor mais caro no tamanho escolhido (borda e adicionais seguem o 1º sabor).
+ * Preço de um item. Na pizza de 2 ou 3 sabores, `half` é o produto do 2º sabor e `third` o do
+ * 3º: vale o preço do sabor mais caro no tamanho escolhido (borda e adicionais seguem o 1º sabor).
  */
-export function priceLine(product: CatalogProduct | undefined, selection: LineSelection, ctx: PricingContext, half?: CatalogProduct): PricingResult {
+export function priceLine(
+  product: CatalogProduct | undefined,
+  selection: LineSelection,
+  ctx: PricingContext,
+  half?: CatalogProduct,
+  third?: CatalogProduct,
+): PricingResult {
   if (!product) return fail('PRODUCT_NOT_FOUND', 'Produto não encontrado ou retirado do cardápio.');
   const name = product.name;
 
@@ -264,24 +290,38 @@ export function priceLine(product: CatalogProduct | undefined, selection: LineSe
   }
   if (product.kind === 'pizza' && !variant) return fail('VARIANT_REQUIRED', `Escolha o tamanho de ${name}.`);
 
-  // ---------------------------------------------------------------- metade/metade
-  let halfVariant: CatalogVariant | null = null;
-  if (selection.halfProductId) {
-    if (!canBeHalved(product, variant)) {
-      return fail('HALF_NOT_ALLOWED', `${name}: metade/metade só nos tamanhos ${HALF_SIZES.join(', ')}.`);
+  // ---------------------------------------------------------------- 2 ou 3 sabores
+  // Os outros sabores, cada um com o tamanho dele (o mesmo do 1º sabor).
+  const others: { product: CatalogProduct; variant: CatalogVariant }[] = [];
+  if (selection.thirdProductId && !selection.halfProductId) {
+    return fail('HALF_UNAVAILABLE', `${name}: escolha o segundo sabor antes do terceiro.`);
+  }
+  const wanted = [
+    { id: selection.halfProductId, product: half, label: 'segundo' },
+    { id: selection.thirdProductId, product: third, label: 'terceiro' },
+  ].filter((f): f is { id: string; product: CatalogProduct | undefined; label: string } => Boolean(f.id));
+  if (wanted.length > 0) {
+    const max = maxPizzaFlavors(product, variant);
+    if (wanted.length + 1 > max) {
+      return wanted.length === 1 || max < 2
+        ? fail('HALF_NOT_ALLOWED', `${name}: metade/metade só nos tamanhos ${HALF_SIZES.join(', ')}.`)
+        : fail('HALF_NOT_ALLOWED', `${name}: 3 sabores só nos tamanhos ${THREE_FLAVOR_SIZES.join(', ')}.`);
     }
-    if (!half || half.id !== selection.halfProductId || half.id === product.id || half.kind !== 'pizza') {
-      return fail('HALF_UNAVAILABLE', `${name}: o segundo sabor não está mais no cardápio. Escolha outro.`);
-    }
-    const halfName = half.name;
-    if (!half.priceConfirmed) return fail('PRICE_NOT_CONFIRMED', `${halfName}: preço em conferência pelo restaurante. Disponível em breve.`);
-    if (!half.isAvailable || !isWithinValidity(half, ctx.now)) return fail('HALF_UNAVAILABLE', `${halfName} está esgotado no momento.`);
-    if (ctx.openShifts && half.shiftRestriction !== 'any' && !ctx.openShifts.includes(half.shiftRestriction)) {
-      return fail('SHIFT_NOT_OPEN', `${halfName} não é servido neste horário.`);
-    }
-    halfVariant = half.variants.find((v) => v.sizeCode === variant?.sizeCode) ?? null;
-    if (!halfVariant?.isAvailable) {
-      return fail('HALF_UNAVAILABLE', `${halfName} não tem o tamanho ${variant?.name ?? ''} agora.`.trim());
+    const seen = new Set([product.id]);
+    for (const f of wanted) {
+      const p = f.product;
+      if (!p || p.id !== f.id || seen.has(p.id) || p.kind !== 'pizza') {
+        return fail('HALF_UNAVAILABLE', `${name}: o ${f.label} sabor não está mais no cardápio. Escolha outro.`);
+      }
+      seen.add(p.id);
+      if (!p.priceConfirmed) return fail('PRICE_NOT_CONFIRMED', `${p.name}: preço em conferência pelo restaurante. Disponível em breve.`);
+      if (!p.isAvailable || !isWithinValidity(p, ctx.now)) return fail('HALF_UNAVAILABLE', `${p.name} está esgotado no momento.`);
+      if (ctx.openShifts && p.shiftRestriction !== 'any' && !ctx.openShifts.includes(p.shiftRestriction)) {
+        return fail('SHIFT_NOT_OPEN', `${p.name} não é servido neste horário.`);
+      }
+      const v = p.variants.find((x) => x.sizeCode === variant?.sizeCode) ?? null;
+      if (!v?.isAvailable) return fail('HALF_UNAVAILABLE', `${p.name} não tem o tamanho ${variant?.name ?? ''} agora.`.trim());
+      others.push({ product: p, variant: v });
     }
   }
 
@@ -395,22 +435,24 @@ export function priceLine(product: CatalogProduct | undefined, selection: LineSe
   let unitDiscount = promotion ? base - promotion.promoPrice : 0;
   let halves: PricedLine['detail']['halves'];
   let productName = product.name;
-  if (half && halfVariant) {
-    // Vale o sabor mais caro (cada metade com a promoção que tiver).
-    const halfBase = halfVariant.price;
-    const halfPromo = findBestPromotion(half, halfVariant.id, halfBase, ctx.now);
-    const current = Math.max(promotion ? promotion.promoPrice : base, halfPromo ? halfPromo.promoPrice : halfBase);
+  if (others.length > 0) {
+    // Vale o sabor mais caro (cada sabor com a promoção que tiver).
+    const priced = others.map(({ product: p, variant: v }) => {
+      const promo = findBestPromotion(p, v.id, v.price, ctx.now);
+      return { product: p, base: v.price, promo, current: promo ? promo.promoPrice : v.price };
+    });
+    const current = Math.max(promotion ? promotion.promoPrice : base, ...priced.map((f) => f.current));
     halves = [
       { productId: product.id, name: product.name, price: base },
-      { productId: half.id, name: half.name, price: halfBase },
+      ...priced.map((f) => ({ productId: f.product.id, name: f.product.name, price: f.base })),
     ];
-    base = Math.max(base, halfBase);
+    base = Math.max(base, ...priced.map((f) => f.base));
     unitDiscount = base - current;
     if (unitDiscount === 0) promotion = null;
-    else promotion = promotion ?? halfPromo;
+    else promotion = promotion ?? priced.find((f) => f.promo && f.current === current)?.promo ?? priced.find((f) => f.promo)?.promo ?? null;
     rule = 'highest';
-    productName = `Pizza ½ ${flavorName(product.name)} + ½ ${flavorName(half.name)}`;
-    summary.unshift('Metade/metade · vale o preço do sabor mais caro');
+    productName = multiFlavorName([product.name, ...others.map((f) => f.product.name)]);
+    summary.unshift(`${others.length === 1 ? 'Metade/metade' : '3 sabores'} · vale o preço do sabor mais caro`);
   }
   const unitRegular = base + optionsTotal;
   const unitPrice = unitRegular - unitDiscount;

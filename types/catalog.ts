@@ -143,6 +143,8 @@ export interface LineSelection {
   options: Record<string, string[]>;
   quantity: number;
   notes?: string | null;
-  /** Pizza metade/metade: o outro sabor (outro produto pizza, no mesmo tamanho). */
+  /** Pizza de 2 ou 3 sabores: o 2º sabor (outro produto pizza, no mesmo tamanho). */
   halfProductId?: string | null;
+  /** Pizza de 3 sabores (GG e Família): o 3º sabor. Exige o 2º. */
+  thirdProductId?: string | null;
 }

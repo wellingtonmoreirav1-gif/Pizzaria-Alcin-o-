@@ -135,6 +135,33 @@ test('metadinha: 2 sabores na G, vale o preço do mais caro', async ({ page }) =
   await expect(page.getByRole('dialog', { name: 'Pizza Calabresa' }).getByTestId('half-two')).toBeVisible();
 });
 
+test('3 sabores na GG: escolhe mais dois e o servidor aceita', async ({ page }) => {
+  await page.goto('/pizzas?tipo=pizzas-tradicionais&tamanho=GG');
+  await page.getByRole('button', { name: /Pizza Calabresa/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Pizza Calabresa' });
+  await sheet.getByTestId('half-three').click();
+  await expect(sheet).toContainText('Quais são os outros 2 sabores? (0 de 2)');
+  for (const flavor of ['Frango', 'Bacon']) {
+    await sheet
+      .getByTestId('half-option')
+      .filter({ has: page.getByText(flavor, { exact: true }) })
+      .click();
+  }
+  await expect(sheet.getByTestId('half-chosen')).toContainText('⅓ Calabresa + ⅓ Frango + ⅓ Bacon');
+  await sheet.getByTestId('easy-add').click();
+  await expect(page.getByText('Adicionado ao carrinho: Pizza ⅓ Calabresa + ⅓ Frango + ⅓ Bacon')).toBeVisible();
+  await page.goto('/carrinho');
+  const lines = page.locator('#conteudo').getByTestId('cart-lines');
+  await expect(lines).toContainText('Pizza ⅓ Calabresa + ⅓ Frango + ⅓ Bacon');
+  await expect(lines).toContainText('3 sabores · vale o preço do sabor mais caro');
+  await expect(lines.getByRole('alert')).toHaveCount(0);
+  // Na G, só até 2 sabores.
+  await page.goto('/pizzas?tipo=pizzas-tradicionais&tamanho=G');
+  await page.getByRole('button', { name: /Pizza Calabresa/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Pizza Calabresa' }).getByTestId('half-two')).toBeVisible();
+  await expect(page.getByTestId('half-three')).toHaveCount(0);
+});
+
 test('Pedir pratos reúne pratos executivos, parmegianas, lasanhas e massas', async ({ page }) => {
   await page.goto('/pratos');
   for (const name of ['Pratos executivos', 'Parmegianas', 'Lasanhas', 'Massas']) {
