@@ -16,7 +16,7 @@ Tudo abaixo é preenchido **pelo painel**, sem mexer no código.
 | Taxas de entrega / bairros atendidos | Entrega e pagamento | pendente (opcional; senão a taxa é sempre confirmada pela equipe) |
 | Horários por dia da semana | Horários | hoje todos os dias ativos com 10h30 (almoço até encerrar) e 18h30–23h |
 | Formas de pagamento por modalidade | Entrega e pagamento | configuradas com as formas informadas; revisar |
-| Política de cancelamento | Configurações | pendente |
+| Política de cancelamento | Configurações | feito em 04/12/2026 (aparece em Termos de uso) |
 | E-mail para pedidos de privacidade | Configurações | pendente |
 | Número no endereço / coordenadas do restaurante | Configurações | não informado (opcional) |
 | Instagram e outros contatos | Configurações | opcional |

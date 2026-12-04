@@ -133,8 +133,8 @@ function fractionLabel(count: number): string {
   return `1/${count} `;
 }
 
-/** Tamanhos em que a pizza pode ser metade/metade (decisão do restaurante). */
-export const HALF_SIZES = ['G', 'GG', 'F'];
+/** Tamanhos em que a pizza pode ser metade/metade (decisão do restaurante; M incluída em 04/12/2026). */
+export const HALF_SIZES = ['M', 'G', 'GG', 'F'];
 
 export function canBeHalved(product: Pick<CatalogProduct, 'kind'>, variant: Pick<CatalogVariant, 'sizeCode'> | null): boolean {
   return product.kind === 'pizza' && !!variant?.sizeCode && HALF_SIZES.includes(variant.sizeCode);

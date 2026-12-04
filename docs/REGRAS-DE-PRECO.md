@@ -53,9 +53,9 @@ Combinações inválidas são bloqueadas na tela e recusadas no servidor: sabor 
 
 ## Pizza metade/metade (2 sabores)
 
-Definido pelo restaurante em 21/10/2026:
+Definido pelo restaurante em 21/10/2026 (M incluída em 04/12/2026, Issue #50):
 
-- Só nos tamanhos **G, GG e F** (P e M ficam com 1 sabor). Os tamanhos ficam em `HALF_SIZES` (`lib/pricing/index.ts`).
+- Só nos tamanhos **M, G, GG e F** (a P fica com 1 sabor). Os tamanhos ficam em `HALF_SIZES` (`lib/pricing/index.ts`).
 - **Vale o preço do sabor mais caro** naquele tamanho. Ex.: ½ Calabresa (G, 50,00) + ½ Frango com Catupiry (G, 55,00) = **55,00**.
 - Desde 03/12/2026 só há pizzas tradicionais; se outros tipos voltarem ao cardápio, a metade pode ser de qualquer tipo.
 - Borda recheada, molhos e observação seguem o 1º sabor e somam por cima (ex.: + Catupiry na G = 55,00 + 16,00).
