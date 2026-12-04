@@ -283,7 +283,7 @@ describe('cardápio definitivo', () => {
 
   it('reaplicar o cardápio não duplica e não troca foto já enviada', async () => {
     await client.query(
-      `update public.products set image_url = 'https://exemplo.supabase.co/storage/v1/object/public/catalog/products/x.webp' where slug in ('x-bacon', 'picanha-a-moda-brasileira')`,
+      `update public.products set image_url = 'https://exemplo.supabase.co/storage/v1/object/public/catalog/products/x.webp' where slug in ('x-bacon', 'picanha-a-moda-brasileira', 'calabresa-do-chef')`,
     );
     // Reaplicar toda a sequência do cardápio termina no mesmo cardápio definitivo.
     await client.query(MENU_SQL);
@@ -300,6 +300,8 @@ describe('cardápio definitivo', () => {
     }
     expect(rows.find((r) => r.name === 'X-Bacon')?.image_url).toContain('catalog/products/x.webp');
     expect(rows.find((r) => r.name === 'Picanha à Moda Brasileira')?.image_url).toContain('catalog/products/x.webp');
+    // Pedido do dono: a foto nova da Calabresa do Chef substitui a enviada pelo painel.
+    expect(rows.find((r) => r.name === 'Calabresa do Chef')?.image_url).toBe('/images/cardapio/calabresa-do-chef.webp');
     expect(Number(rows.find((r) => r.name === 'Picanha à Moda Brasileira')?.base_price)).toBe(49.9);
     const dup = await client.query(
       `select count(*)::int as n from (select product_id, size_code from public.product_variants where deleted_at is null and size_code is not null group by 1, 2 having count(*) > 1) d`,
