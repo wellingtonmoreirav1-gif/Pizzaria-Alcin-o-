@@ -459,3 +459,16 @@ describe('cardápio definitivo', () => {
     expect(sauce.rows[0].price_confirmed_by).toBe(manager);
   });
 });
+
+describe('banner da seção Destaques (Issue #48)', () => {
+  it('aceita o local "destaque" e recusa locais desconhecidos', async () => {
+    const { rows } = await client.query<{ placement: string }>(
+      `insert into public.banners (image_url, image_alt, cta_href, placement)
+       values ('/images/banners/destaque-marmitex.webp', 'Marmitex por R$ 29,90', '/produto/marmitex', 'destaque')
+       returning placement`,
+    );
+    expect(rows[0]?.placement).toBe('destaque');
+    await expect(client.query(`insert into public.banners (image_url, placement) values ('/x.webp', 'rodape')`)).rejects.toThrow(/banners_placement_valid/);
+    await client.query(`delete from public.banners where placement = 'destaque'`);
+  });
+});

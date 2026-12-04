@@ -9,12 +9,23 @@ import {
   mobileImageOf,
   moveInOrder,
   ratioAdvice,
+  toPlacement,
 } from '@/lib/banners';
 
 describe('banners do carrossel', () => {
-  it('tamanhos recomendados: destaque do topo e fotos do feed', () => {
-    expect(BANNER_SIZES.desktop).toMatchObject({ width: 1101, height: 353 });
+  it('tamanhos recomendados para computador e celular', () => {
+    expect(BANNER_SIZES.desktop).toMatchObject({ width: 1920, height: 700 });
     expect(BANNER_SIZES.mobile).toMatchObject({ width: 1080, height: 1350 });
+    // Seção Destaques: uma imagem larga só, igual no computador e no celular.
+    expect(BANNER_SIZES.destaque).toMatchObject({ width: 1101, height: 353 });
+  });
+
+  it('local do banner: carrossel, feed ou destaque; qualquer outro vale como carrossel', () => {
+    expect(toPlacement('feed')).toBe('feed');
+    expect(toPlacement('destaque')).toBe('destaque');
+    expect(toPlacement('carrossel')).toBe('carrossel');
+    expect(toPlacement('rodape')).toBe('carrossel');
+    expect(toPlacement(undefined)).toBe('carrossel');
   });
 
   it('ponto de foco fica entre 0 e 100 e volta ao centro quando inválido', () => {
@@ -69,12 +80,16 @@ describe('banners do carrossel', () => {
   });
 
   it('avisa quando a imagem é pequena ou de formato muito diferente', () => {
-    expect(ratioAdvice(1101, 353, 'desktop')).toBeNull();
-    expect(ratioAdvice(2000, 641, 'desktop')).toBeNull();
-    expect(ratioAdvice(600, 192, 'desktop')).toMatch(/pequena/);
+    expect(ratioAdvice(1920, 700, 'desktop')).toBeNull();
+    expect(ratioAdvice(1600, 600, 'desktop')).toBeNull();
+    expect(ratioAdvice(800, 300, 'desktop')).toMatch(/pequena/);
     expect(ratioAdvice(1920, 1920, 'desktop')).toMatch(/enquadramento/);
     expect(ratioAdvice(1080, 1350, 'mobile')).toBeNull();
     expect(ratioAdvice(1920, 700, 'mobile')).toMatch(/enquadramento/);
     expect(ratioAdvice(0, 0, 'mobile')).toBeNull();
+    expect(ratioAdvice(1101, 353, 'destaque')).toBeNull();
+    expect(ratioAdvice(2000, 641, 'destaque')).toBeNull();
+    expect(ratioAdvice(600, 192, 'destaque')).toMatch(/pequena/);
+    expect(ratioAdvice(1080, 1350, 'destaque')).toMatch(/enquadramento/);
   });
 });
