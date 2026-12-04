@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { lockScroll } from './scroll-lock';
 
 /**
  * Diálogo acessível baseado no elemento nativo <dialog> (foco preso, Esc fecha,
@@ -38,15 +39,13 @@ export function Dialog({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (open && !el.open) {
-      el.showModal();
-      document.documentElement.style.overflow = 'hidden';
-    } else if (!open && el.open) {
-      el.close();
+    if (!open) {
+      if (el.open) el.close();
+      return;
     }
-    return () => {
-      document.documentElement.style.overflow = '';
-    };
+    if (!el.open) el.showModal();
+    // Trava a página sem pular para o topo (veja scroll-lock.ts); solta ao fechar ou desmontar.
+    return lockScroll();
   }, [open]);
 
   const position = {
