@@ -146,8 +146,9 @@ test('gerente cadastra banner no painel, ele entra no carrossel e sai ao desativ
   await page.goto('/admin/banners');
   await expect(page.getByRole('heading', { name: 'Gerenciar banners' })).toBeVisible();
   // Orientação das medidas sempre visível.
-  await expect(page.getByText('Computador: 1920 × 700 px')).toBeVisible();
-  await expect(page.getByText(/Celular: 1080 × 1350 px/)).toBeVisible();
+  // O destaque do topo é uma imagem só (1101 × 353), igual no computador e no celular.
+  await expect(page.getByText(/Destaque do topo: 1101 × 353 px/)).toBeVisible();
+  await expect(page.getByText(/Fotos do feed: 1080 × 1350 px/)).toBeVisible();
   await page.getByRole('link', { name: 'Novo banner' }).click();
   await expect(page.getByRole('heading', { name: 'Novo banner' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Prévia do banner' })).toBeVisible();
