@@ -21,17 +21,18 @@ Para a imagem de compartilhamento (WhatsApp/redes), o arquivo `app/opengraph-ima
 - **Onde aparece:** cabeçalho da loja, banner da marca no carrossel, menu do painel e tela de entrada do painel (componente `BrandLockup` em `components/storefront/brand-logo.tsx`).
 - A logo redonda enviada em **Fotos e logo** continua no rodapé e nos dados do Google.
 
-## Carrossel da página inicial (banners)
+## Destaque do topo da página inicial (banner)
 
-O topo da página inicial é um carrossel de banners gerenciado pelo painel, **sem mexer no código**: **Painel → Gerenciar banners**.
+O topo da página inicial mostra **uma imagem só** (desde 04/12/2026, Issue #46, pedido do dono): o **primeiro banner ativo** da lista em **Painel → Gerenciar banners**, sem carrossel. A mesma imagem serve para computador e celular e aparece **inteira** (nada é cortado), na proporção **1101 × 353**; no celular ela fica menor, por isso use letras grandes na arte.
 
-**Medidas recomendadas** (também aparecem no topo da seção do painel):
+**Medidas** (também aparecem no topo da seção do painel):
 
-| Formato | Tamanho | Obrigatória? |
-|---|---|---|
-| Computador | **1920 × 700 px** | sim (ou um título) |
-| Celular | **1080 × 1350 px** | não: sem ela, o celular usa a do computador recortada |
+| Onde | Tamanho |
+|---|---|
+| Destaque do topo | **1101 × 353 px** (ou maior na mesma proporção, ex.: 2000 × 641) |
+| Fotos do feed | **1080 × 1350 px** |
 
+- Primeiro destaque (04/12/2026): marmitex R$ 29,90, imagem em `public/images/banners/destaque-marmitex.webp`, link para `/produto/marmitex`. O preço do anúncio tem que ser igual ao do site.
 - JPG, PNG ou WebP, até 5 MB. O painel reduz para no máximo 1920 px e converte para WebP; a imagem fica guardada no Supabase Storage (bucket `catalog`, pasta `banners/`).
 - **Sem distorção:** a foto sempre cobre o espaço e só as sobras das bordas são cortadas. Em cada imagem, toque na parte mais importante (o prato) para escolher o **enquadramento**; a moldura clara mostra o que aparece. Há também controles deslizantes (horizontal e vertical).
 - **Prévia ao vivo** de como fica no computador e no celular, com o mesmo componente do site (`components/storefront/banner-slide.tsx`).

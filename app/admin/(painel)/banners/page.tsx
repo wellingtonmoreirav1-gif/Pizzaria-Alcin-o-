@@ -81,11 +81,12 @@ function SizeGuide() {
       </h2>
       <div className="mt-3 flex flex-wrap items-end gap-6">
         <figure className="flex flex-col gap-2">
-          <div className="grid aspect-[1920/700] w-60 place-items-center rounded-lg border-2 border-dashed border-brand-600/60 bg-brand-50 text-brand-700">
+          <div className="grid aspect-[1101/353] w-60 place-items-center rounded-lg border-2 border-dashed border-brand-600/60 bg-brand-50 text-brand-700">
             <Monitor className="size-6" aria-hidden />
           </div>
           <figcaption className="text-sm">
-            <strong>Computador</strong>: {BANNER_SIZES.desktop.width} × {BANNER_SIZES.desktop.height} px
+            <strong>Destaque do topo</strong>: {BANNER_SIZES.desktop.width} × {BANNER_SIZES.desktop.height} px
+            <span className="block text-muted">Uma imagem só, para computador e celular.</span>
           </figcaption>
         </figure>
         <figure className="flex flex-col gap-2">
@@ -93,13 +94,15 @@ function SizeGuide() {
             <Smartphone className="size-6" aria-hidden />
           </div>
           <figcaption className="text-sm">
-            <strong>Celular</strong>: {BANNER_SIZES.mobile.width} × {BANNER_SIZES.mobile.height} px <span className="text-muted">(opcional)</span>
-            <span className="block text-muted">Fotos do feed: mesmo tamanho.</span>
+            <strong>Fotos do feed</strong>: {BANNER_SIZES.mobile.width} × {BANNER_SIZES.mobile.height} px
           </figcaption>
         </figure>
         <ul className="min-w-60 flex-1 list-disc space-y-1 pl-5 text-sm text-muted">
           <li>JPG, PNG ou WebP, até 5 MB. As fotos são guardadas no armazenamento do site (Supabase).</li>
-          <li>Enviou só a imagem do computador? O celular mostra a mesma foto recortada; escolha o enquadramento.</li>
+          <li>
+            O destaque mostra sempre <strong>uma imagem só</strong>: o primeiro banner ativo da lista. No celular ele aparece inteiro, menor: use letras grandes
+            na arte.
+          </li>
           <li>As imagens nunca são esticadas: só as sobras das bordas são cortadas. Deixe textos da arte longe das bordas.</li>
           <li>Use apenas promoções reais, com preço e prazo combinados com a equipe.</li>
         </ul>
@@ -220,7 +223,7 @@ function BannerList({ banners, now, label }: { banners: Banner[]; now: Date; lab
                 <span className="sr-only">Posição </span>
                 {i + 1}
               </span>
-              <div className="relative aspect-[1920/700] w-44 shrink-0 overflow-hidden rounded-xl bg-ink-900 sm:w-56">
+              <div className="relative aspect-[1101/353] w-44 shrink-0 overflow-hidden rounded-xl bg-ink-900 sm:w-56">
                 {b.image_url ? (
                   // biome-ignore lint/performance/noImgElement: miniatura pequena da lista, com o recorte escolhido
                   <img

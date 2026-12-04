@@ -38,7 +38,7 @@ export default async function HomePage() {
       href: b.ctaHref,
       startsAt: b.startsAt,
       endsAt: b.endsAt,
-      content: <BannerSlide banner={b} priority={i === 0} />,
+      content: <BannerSlide banner={b} mode="hero" priority={i === 0} />,
     })),
     {
       id: 'marca',

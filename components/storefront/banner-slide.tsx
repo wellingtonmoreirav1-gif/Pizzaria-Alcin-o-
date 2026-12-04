@@ -30,7 +30,8 @@ export function BannerSlide({
   ctaTone = 'brand',
 }: {
   banner: BannerSlideData;
-  mode?: 'auto' | 'desktop' | 'mobile';
+  /** hero = destaque do topo: uma imagem só (1101 × 353) em qualquer tela, na largura toda. */
+  mode?: 'auto' | 'desktop' | 'mobile' | 'hero';
   priority?: boolean;
   /** Botão vermelho (carrossel do topo) ou claro (feed: 3 fotos lado a lado não disputam com o "+" dos produtos). */
   ctaTone?: 'brand' | 'light';
@@ -79,7 +80,7 @@ export function BannerSlide({
         alt,
         src,
         ...size,
-        sizes: mode === 'mobile' ? '360px' : '720px',
+        sizes: mode === 'hero' ? '(min-width: 1536px) 1440px, 100vw' : mode === 'mobile' ? '360px' : '720px',
         unoptimized: unoptimized(src),
       }).props;
       image = (
@@ -88,6 +89,7 @@ export function BannerSlide({
           {...props}
           alt={alt}
           loading={loading}
+          fetchPriority={priority ? 'high' : 'auto'}
           decoding="async"
           className={cn(imgClass, mode === 'mobile' ? '[object-position:var(--pos-m)]' : '[object-position:var(--pos-d)]')}
         />

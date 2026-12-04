@@ -40,7 +40,10 @@ const SWIPE_THRESHOLD = 0.18;
 export function HeroCarousel({ slides: allSlides, fetchedAt, label = 'Destaques e promoções' }: { slides: HeroSlide[]; fetchedAt: string; label?: string }) {
   const now = useNow(fetchedAt);
   const live = allSlides.filter((s) => !s.fallback && isBannerLive({ startsAt: s.startsAt ?? null, endsAt: s.endsAt ?? null }, now));
-  const slides = live.length > 0 ? live : allSlides.filter((s) => s.fallback);
+  // O destaque é sempre UMA imagem (pedido do dono, 04/12/2026): o primeiro banner no ar, na
+  // ordem do painel. Sem banner no ar, entra o banner da marca.
+  const slides = live.length > 0 ? live.slice(0, 1) : allSlides.filter((s) => s.fallback);
+  const isBanner = live.length > 0;
   const count = slides.length;
   const [index, setIndex] = useState(0);
   const [userPaused, setUserPaused] = useState(false);
@@ -148,7 +151,13 @@ export function HeroCarousel({ slides: allSlides, fetchedAt, label = 'Destaques 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: arrastar com o dedo é um atalho; setas, indicadores e teclado fazem o mesmo */}
       <div
         ref={viewportRef}
-        className="relative aspect-[4/5] max-h-[calc(var(--app-h-stable)*0.72)] w-full touch-pan-y select-none overflow-hidden rounded-[1.75rem] bg-ink-900 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.95)] ring-1 ring-white/8 md:aspect-[1920/700] md:max-h-none md:rounded-[2rem]"
+        className={cn(
+          'relative w-full touch-pan-y select-none overflow-hidden bg-ink-900 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.95)] ring-1 ring-white/8',
+          // Banner do painel: 1101 × 353 em qualquer tela, a arte inteira (nada é cortado).
+          isBanner
+            ? 'aspect-[1101/353] rounded-[1.1rem] sm:rounded-[1.5rem] md:rounded-[2rem]'
+            : 'aspect-[4/5] max-h-[calc(var(--app-h-stable)*0.72)] rounded-[1.75rem] md:aspect-[1920/700] md:max-h-none md:rounded-[2rem]',
+        )}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}

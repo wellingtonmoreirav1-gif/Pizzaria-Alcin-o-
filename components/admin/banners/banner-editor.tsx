@@ -77,8 +77,8 @@ export function BannerEditor({
     >
       <input type="hidden" name="placement" value={v.placement} />
       <input type="hidden" name="imageUrl" value={v.imageUrl} />
-      {/* No feed a foto é uma só (1080 × 1350): não há imagem separada para o celular. */}
-      <input type="hidden" name="mobileImageUrl" value={feed ? '' : v.mobileImageUrl} />
+      {/* Uma imagem só: o destaque (1101 × 353) serve para computador e celular; o feed usa 1080 × 1350. */}
+      <input type="hidden" name="mobileImageUrl" value="" />
       <input type="hidden" name="focusX" value={v.focus.x} />
       <input type="hidden" name="focusY" value={v.focus.y} />
       <input type="hidden" name="mobileFocusX" value={v.mobileFocus.x} />
@@ -121,18 +121,7 @@ export function BannerEditor({
             onFocus={(f) => set('focus', f)}
           />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <BannerImageField target="desktop" url={v.imageUrl} focus={v.focus} onUrl={(url) => set('imageUrl', url)} onFocus={(f) => set('focus', f)} />
-            <BannerImageField
-              target="mobile"
-              optional
-              url={v.mobileImageUrl}
-              fallbackUrl={v.imageUrl}
-              focus={v.mobileFocus}
-              onUrl={(url) => set('mobileImageUrl', url)}
-              onFocus={(f) => set('mobileFocus', f)}
-            />
-          </div>
+          <BannerImageField target="desktop" url={v.imageUrl} focus={v.focus} onUrl={(url) => set('imageUrl', url)} onFocus={(f) => set('focus', f)} />
         )}
 
         <fieldset className="grid gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-2">
@@ -276,10 +265,10 @@ export function BannerEditor({
               <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-white/60">
                 <Monitor className="size-4" aria-hidden /> Prévia no computador
               </p>
-              {/* Banner no tamanho real de um computador (1280 px), reduzido para caber aqui. */}
+              {/* Destaque no tamanho real de um computador (1280 px), reduzido para caber aqui. */}
               <div className="overflow-hidden rounded-xl ring-1 ring-white/10">
-                <ScaledPreview width={1280} height={467}>
-                  <BannerSlide banner={preview} mode="desktop" />
+                <ScaledPreview width={1280} height={410}>
+                  <BannerSlide banner={preview} mode="hero" />
                 </ScaledPreview>
               </div>
             </div>
@@ -288,10 +277,10 @@ export function BannerEditor({
                 <Smartphone className="size-4" aria-hidden /> Prévia no celular
               </p>
               <div className="mx-auto w-[min(100%,15.5rem)] rounded-[2rem] bg-black p-2 ring-1 ring-white/15">
-                {/* Banner no tamanho de um celular comum (390 px de largura), reduzido. */}
-                <div className="overflow-hidden rounded-[1.5rem]">
-                  <ScaledPreview width={390} height={488}>
-                    <BannerSlide banner={preview} mode="mobile" />
+                {/* Destaque na largura de um celular comum (390 px): a mesma imagem, inteira. */}
+                <div className="overflow-hidden rounded-[1.1rem]">
+                  <ScaledPreview width={370} height={119}>
+                    <BannerSlide banner={preview} mode="hero" />
                   </ScaledPreview>
                 </div>
               </div>
