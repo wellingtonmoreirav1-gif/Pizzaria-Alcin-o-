@@ -11,6 +11,7 @@ const REMOVE_DEMO_SQL = migration('20261021000200_remove_demo.sql');
 const CARDAPIO_SQL = migration('20261203000100_cardapio_definitivo.sql');
 const FOTOS_SQL = migration('20261203000200_fotos_do_cardapio.sql');
 const ALMOCO_SQL = migration('20261204000100_almoco_so_bebidas_e_marmitex.sql');
+const MARMITEX_SQL = migration('20261204000200_marmitex.sql');
 
 beforeAll(async () => {
   resetDatabase();
@@ -22,6 +23,7 @@ afterAll(async () => {
 
 /** Cardápio definitivo do dono (03/12/2026, Issue #40): o que o cliente vê, na ordem. */
 const EXPECTED: Record<string, string[]> = {
+  marmitex: ['Marmitex'],
   'pizzas-tradicionais': ['Pizza Muçarela', 'Pizza Calabresa', 'Pizza Frango', 'Pizza Marguerita', 'Pizza Portuguesa', 'Pizza Bacon'],
   calzones: ['Calzone de Carne de Sol', 'Calzone de Frango', 'Calzone do Chef', 'Calzone de Chocolate', 'Calzone de Chocolate Branco'],
   'lanches-tradicionais': ['Misto Quente', 'X-Burguer', 'X-Frango', 'X-Bacon', 'X-Calabresa', 'X-Salada', 'X-Filé de Frango'],
@@ -99,12 +101,13 @@ describe('cardápio definitivo', () => {
         category,
       ).toEqual(names);
     }
-    expect(rows).toHaveLength(60);
+    expect(rows).toHaveLength(61);
     expect(rows.every((r) => r.price_confirmed)).toBe(true);
     const cats = await client.query(
       `select slug, section_type from public.categories where is_active and slug not in ('pizzas', 'almoco', 'churrasco', 'combos') order by sort_order`,
     );
     expect(cats.rows.map((c) => c.slug)).toEqual([
+      'marmitex',
       'pizzas-tradicionais',
       'calzones',
       'bordas-recheadas',
@@ -282,6 +285,7 @@ describe('cardápio definitivo', () => {
         group by 1, 2 order by 1, 2`)
       ).rows;
     expect(await shifts()).toEqual([
+      { bebida: false, turno: 'lunch', n: 1 },
       { bebida: false, turno: 'dinner', n: 50 },
       { bebida: true, turno: 'any', n: 10 },
     ]);
@@ -291,6 +295,57 @@ describe('cardápio definitivo', () => {
     const [misto] = (await client.query(`select shift_restriction from public.products where slug = 'misto-quente'`)).rows;
     expect(misto.shift_restriction).toBe('lunch');
     await client.query(`update public.products set shift_restriction = 'dinner' where slug = 'misto-quente'`);
+  });
+
+  it('marmitex: R$ 30 só no almoço, acompanhamentos por dia (até 5) e 1 ou 2 carnes; visitante lê os dias', async () => {
+    const [m] = (await client.query(`select base_price::text as price, shift_restriction, price_confirmed from public.products where slug = 'marmitex'`)).rows;
+    expect(m).toEqual({ price: '30.00', shift_restriction: 'lunch', price_confirmed: true });
+    const groups = (
+      await client.query(`
+        select g.name, g.min_select, g.max_select, count(v.id)::int as n
+        from public.option_groups g join public.products p on p.id = g.product_id
+        left join public.option_values v on v.group_id = g.id and v.deleted_at is null
+        where p.slug = 'marmitex' group by g.id order by g.sort_order`)
+    ).rows;
+    expect(groups).toEqual([
+      { name: 'Acompanhamentos do dia', min_select: 1, max_select: 5, n: 22 },
+      { name: 'Carnes', min_select: 1, max_select: 2, n: 3 },
+    ]);
+    const day = async (weekday: number) =>
+      (
+        await as(client, { role: 'anon' }, (c) =>
+          c.query(
+            `select v.name from public.option_values v join public.option_groups g on g.id = v.group_id join public.products p on p.id = g.product_id
+             join public.option_value_weekdays w on w.option_value_id = v.id
+             where p.slug = 'marmitex' and w.weekday = $1 order by v.sort_order`,
+            [weekday],
+          ),
+        )
+      ).rows.map((r) => r.name);
+    expect(await day(4)).toEqual([
+      'Feijão carioca',
+      'Feijão no cuscuz',
+      'Arroz branco',
+      'Arroz refogado',
+      'Arroz de leite',
+      'Macarrão espaguete',
+      'Macarronada',
+      'Fricassê de frango',
+    ]);
+    expect(await day(0)).toEqual([]);
+    expect(await day(2)).toEqual([]);
+    expect(await day(3)).toHaveLength(12);
+    expect(await day(6)).toHaveLength(12);
+    const carnes = await client.query(
+      `select count(*)::int as n from public.option_value_weekdays w join public.option_values v on v.id = w.option_value_id where v.name in ('Carne assada', 'Frango assado', 'Linguiça')`,
+    );
+    expect(carnes.rows[0].n).toBe(0);
+    // Visitante não altera os dias (a regra de segurança não deixa apagar nada).
+    const tried = await as(client, { role: 'anon' }, (c) => c.query(`delete from public.option_value_weekdays`));
+    expect(tried.rowCount).toBe(0);
+    // Reaplicar não duplica.
+    await client.query(MARMITEX_SQL);
+    expect((await client.query(`select count(*)::int as n from public.option_value_weekdays`)).rows[0].n).toBe(52);
   });
 
   it('limpeza dos dados de exemplo remove só os produtos de demonstração', async () => {
@@ -318,7 +373,7 @@ describe('cardápio definitivo', () => {
     await client.query(CARDAPIO_SQL);
     await client.query(FOTOS_SQL);
     const rows = await snapshot();
-    expect(rows).toHaveLength(60);
+    expect(rows).toHaveLength(61);
     for (const [category, names] of Object.entries(EXPECTED)) {
       expect(
         rows.filter((r) => r.category === category).map((r) => r.name),

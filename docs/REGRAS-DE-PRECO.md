@@ -97,3 +97,11 @@ Preço = `Preço (R$)` do combo (definido pela equipe; não se presume desconto)
 | `total_is_final` | verdadeiro para retirada/consumo no local, ou entrega com taxa confirmada |
 
 Cada item guarda nome, tamanho, opções e preços **do momento da compra**, para o histórico continuar correto mesmo se o produto mudar.
+
+## Opções por dia da semana (marmitex)
+
+- Uma opção pode ter dias da semana em que é servida (`option_value_weekdays`, 0 = domingo … 6 = sábado). Sem dias cadastrados, vale todos os dias.
+- O dia é calculado no fuso da loja (`America/Fortaleza`), no navegador e no servidor (`storeWeekday`, `isOptionServedOn` em `lib/pricing`).
+- A janela do produto mostra só as opções do dia; o servidor recusa opção de outro dia (`OPTION_NOT_TODAY`).
+- Se um grupo obrigatório não tiver opções suficientes no dia, o produto não pode ser pedido e o cartão mostra “Hoje não tem”.
+

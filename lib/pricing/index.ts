@@ -8,6 +8,7 @@
 import type { CatalogOptionGroup, CatalogOptionValue, CatalogProduct, CatalogVariant, LineSelection, OptionGroupKind, ServiceShift } from '@/types/catalog';
 import type { Cents } from '@/lib/money';
 import { findBestPromotion } from './promotions';
+import { BUSINESS_DEFAULTS } from '@/config/business';
 
 export interface PricingContext {
   now: Date;
@@ -25,6 +26,7 @@ export type PricingErrorCode =
   | 'VARIANT_UNAVAILABLE'
   | 'UNKNOWN_GROUP'
   | 'OPTION_UNAVAILABLE'
+  | 'OPTION_NOT_TODAY'
   | 'OPTION_NOT_OFFERED_FOR_SIZE'
   | 'TOO_FEW_OPTIONS'
   | 'TOO_MANY_OPTIONS'
@@ -141,6 +143,32 @@ export function canBeHalved(product: Pick<CatalogProduct, 'kind'>, variant: Pick
 /** "Pizza Calabresa" → "Calabresa" (para "½ Calabresa + ½ Frango"). */
 export const flavorName = (name: string) => name.replace(/^pizza\s+/i, '');
 
+const WEEKDAY_KEYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const weekdayFormat = new Intl.DateTimeFormat('en-US', { timeZone: BUSINESS_DEFAULTS.timezone, weekday: 'short' });
+
+/** Dia da semana no fuso da loja (0 = domingo … 6 = sábado). */
+export function storeWeekday(now: Date): number {
+  return WEEKDAY_KEYS.indexOf(weekdayFormat.format(now));
+}
+
+/** A opção é servida hoje? Sem dias cadastrados, vale todos os dias. */
+export function isOptionServedOn(value: Pick<CatalogOptionValue, 'weekdays'>, now: Date): boolean {
+  if (!value.weekdays || value.weekdays.length === 0) return true;
+  return value.weekdays.includes(storeWeekday(now));
+}
+
+/**
+ * Hoje há opções suficientes para os grupos obrigatórios? Ex.: o marmitex exige ao menos 1
+ * acompanhamento; num dia sem acompanhamentos cadastrados, ele não pode ser pedido.
+ */
+function hasEnoughOptionsToday(product: CatalogProduct, now: Date): boolean {
+  return product.groups.every((group) => {
+    if (group.kind === 'flavor' || group.kind === 'crust' || group.minSelect === 0) return true;
+    const offered = group.values.filter((v) => v.isAvailable && v.priceConfirmed && isOptionServedOn(v, now));
+    return offered.length >= group.minSelect;
+  });
+}
+
 export function isWithinValidity(product: CatalogProduct, now: Date): boolean {
   if (product.availableFrom && new Date(product.availableFrom) > now) return false;
   if (product.availableUntil && new Date(product.availableUntil) <= now) return false;
@@ -148,9 +176,10 @@ export function isWithinValidity(product: CatalogProduct, now: Date): boolean {
 }
 
 /** Motivo de o produto não poder ser pedido agora (para o selo do cartão), ou null. */
-export function unavailableReason(product: CatalogProduct, now: Date): 'price' | 'soldout' | 'period' | null {
+export function unavailableReason(product: CatalogProduct, now: Date): 'price' | 'soldout' | 'period' | 'today' | null {
   if (!product.priceConfirmed) return 'price';
   if (!isWithinValidity(product, now)) return 'period';
+  if (product.isAvailable && !hasEnoughOptionsToday(product, now)) return 'today';
   if (!isProductOrderable(product, now)) return 'soldout';
   return null;
 }
@@ -160,6 +189,7 @@ export function isProductOrderable(product: CatalogProduct, now: Date): boolean 
   if (!product.isAvailable || !isWithinValidity(product, now)) return false;
   if (product.kind === 'combo' && product.comboItems.some((item) => !item.isAvailable)) return false;
   if (product.kind === 'pizza' && !product.variants.some((v) => v.isAvailable)) return false;
+  if (!hasEnoughOptionsToday(product, now)) return false;
   return true;
 }
 
@@ -303,6 +333,9 @@ export function priceLine(product: CatalogProduct | undefined, selection: LineSe
       const value = group.values.find((v) => v.id === id);
       if (!value?.isAvailable) {
         return fail('OPTION_UNAVAILABLE', `${name}: "${value?.name ?? 'opção'}" não está disponível.`);
+      }
+      if (!isOptionServedOn(value, ctx.now)) {
+        return fail('OPTION_NOT_TODAY', `${name}: "${value.name}" não é servido hoje.`);
       }
       if (!isOptionOfferedFor(value, variant)) {
         return fail('OPTION_NOT_OFFERED_FOR_SIZE', `${name}: "${value.name}" não é oferecido no tamanho ${variant?.name ?? ''}.`.trim());

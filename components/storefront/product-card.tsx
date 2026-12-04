@@ -59,6 +59,7 @@ export function ProductCard({
         <div className="absolute left-2 top-2 flex max-w-[calc(100%-3.5rem)] flex-wrap gap-1 [&>span]:whitespace-nowrap [&>span]:px-2 [&>span]:text-[0.7rem]">
           {reason === 'soldout' ? <Badge tone="dark">Esgotado</Badge> : null}
           {reason === 'period' ? <Badge tone="dark">Fora do período</Badge> : null}
+          {reason === 'today' ? <Badge tone="dark">Hoje não tem</Badge> : null}
           {/* Sem valor nenhum, o "Preço a definir" embaixo já diz tudo; o selo fica para o valor de referência. */}
           {reason === 'price' && price ? <Badge className="bg-ink-950/90 text-gold ring-1 ring-gold/40">Preço em conferência</Badge> : null}
           {houseSpecial ? <Badge className="bg-gold text-ink-950">Especial da casa</Badge> : null}
