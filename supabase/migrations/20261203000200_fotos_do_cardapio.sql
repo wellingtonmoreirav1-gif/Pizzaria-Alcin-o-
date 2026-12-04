@@ -35,7 +35,8 @@ from (values
   ('guarana', 'guarana', 'Lata de Guaraná Antarctica 350 ml gelada', false),
   ('red-bull', 'red-bull', 'Lata de Red Bull Energy Drink', false),
   ('budweiser', 'budweiser', 'Garrafas de cerveja Budweiser geladas no gelo', false),
-  ('heineken', 'heineken', 'Garrafa de cerveja Heineken gelada no gelo', false)
+  ('heineken', 'heineken', 'Garrafa de cerveja Heineken gelada no gelo', false),
+  ('brahma-long-neck', 'brahma-long-neck', 'Garrafa long neck de cerveja Brahma Chopp gelada', false)
 ) as f (slug, arquivo, alt, substituir)
 where p.slug = f.slug
   and (f.substituir or p.image_url is null or p.image_url like '/images/products/%');
