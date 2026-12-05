@@ -51,11 +51,12 @@ Combinações inválidas são bloqueadas na tela e recusadas no servidor: sabor 
   - **Molhos** (opcional, até 4) — ligados a lanches, Beirute e petiscos. **Grátis** (definido pelo restaurante). **Fora do site desde 03/12/2026** (grupo desativado; para voltar, reative em Painel → Bordas e molhos). Uma opção sem valor definido fica visível, porém **não selecionável** (“Valor a definir pelo restaurante”) até o administrador informar o valor (0,00 = grátis).
 - **Prioridade do valor de uma opção:** valor cadastrado para aquele tamanho específico do produto (`option_value_variant_prices`) → valor pelo código do tamanho (`option_value_size_prices`) → valor padrão da opção. Um tamanho **sem código** usa o valor padrão — por isso, ao criar uma pizza nova, preencha o “Código do tamanho”.
 
-## Pizza metade/metade (2 sabores)
+## Pizza de 2 ou 3 sabores (metade/metade e um terço cada)
 
-Definido pelo restaurante em 21/10/2026 (M incluída em 04/12/2026, Issue #50):
+Definido pelo restaurante em 21/10/2026 (M incluída em 04/12/2026, Issue #50; 3 sabores em 04/12/2026, Issue #52):
 
-- Só nos tamanhos **M, G, GG e F** (a P fica com 1 sabor). Os tamanhos ficam em `HALF_SIZES` (`lib/pricing/index.ts`).
+- **P:** 1 sabor. **M e G:** até 2 sabores (metade/metade). **GG e Família:** até 3 sabores (um terço cada). O limite por tamanho fica em `PIZZA_FLAVORS_BY_SIZE` (`lib/pricing/index.ts`).
+- **3 sabores** seguem as mesmas regras de 2: vale o preço do sabor mais caro naquele tamanho; borda, molhos e observação seguem o 1º sabor; promoção de um sabor só baixa o preço se ele for o mais caro. O item fica como “Pizza ⅓ Calabresa + ⅓ Frango + ⅓ Bacon”. O 3º sabor viaja no carrinho em `thirdProductId` (exige o 2º, `halfProductId`) e fica em `pricing_detail.halves[2]`; o servidor recusa 3 sabores fora da GG/F e sabores repetidos.
 - **Vale o preço do sabor mais caro** naquele tamanho. Ex.: ½ Calabresa (G, 50,00) + ½ Frango com Catupiry (G, 55,00) = **55,00**.
 - Desde 03/12/2026 só há pizzas tradicionais; se outros tipos voltarem ao cardápio, a metade pode ser de qualquer tipo.
 - Borda recheada, molhos e observação seguem o 1º sabor e somam por cima (ex.: + Catupiry na G = 55,00 + 16,00).

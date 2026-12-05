@@ -133,3 +133,72 @@ describe('pizza metade/metade', () => {
     expect(cartLineSchema.safeParse({ ...base, halfProductId: 'calabresa' }).success).toBe(false);
   });
 });
+
+const FRANGO = pizza('frango', 'Pizza Frango', [2600, 3600, 5200, 6500, 7200]);
+const three = (product: CatalogProduct, code: string, second: CatalogProduct | undefined, third: CatalogProduct | undefined) =>
+  priceLine(
+    product,
+    {
+      productId: product.id,
+      variantId: `${product.id}-${code}`,
+      options: {},
+      quantity: 1,
+      halfProductId: second?.id ?? null,
+      thirdProductId: third?.id ?? null,
+    },
+    ctx,
+    second,
+    third,
+  );
+
+describe('pizza de 3 sabores (GG e Família, Issue #52)', () => {
+  it('vale o preço do sabor mais caro entre os três', () => {
+    const r = three(CALABRESA, 'GG', FRANGO, CAMARAO);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.line.unitPrice).toBe(8000);
+    expect(r.line.productName).toBe('Pizza ⅓ Calabresa + ⅓ Frango + ⅓ Camarão com Catupiry');
+    expect(r.line.summary[0]).toBe('3 sabores · vale o preço do sabor mais caro');
+    expect(r.line.detail.halves?.map((h) => [h.productId, h.price])).toEqual([
+      ['calabresa', 6000],
+      ['frango', 6500],
+      ['camarao', 8000],
+    ]);
+    const f = three(FRANGO, 'F', CALABRESA, CAMARAO);
+    expect(f.ok && f.line.unitPrice).toBe(9000);
+  });
+
+  it('só na GG e na F; M e G ficam com até 2', () => {
+    for (const code of ['P', 'M', 'G']) {
+      const r = three(CALABRESA, code, FRANGO, CAMARAO);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.error.code).toBe('HALF_NOT_ALLOWED');
+    }
+    const g = three(CALABRESA, 'G', FRANGO, CAMARAO);
+    expect(!g.ok && g.error.message).toMatch(/3 sabores só nos tamanhos GG, F/);
+  });
+
+  it('recusa sabor repetido, 3º sem o 2º ou sabor que sumiu', () => {
+    const code = (r: ReturnType<typeof three>) => (r.ok ? 'ok' : r.error.code);
+    expect(code(three(CALABRESA, 'GG', FRANGO, FRANGO))).toBe('HALF_UNAVAILABLE');
+    expect(code(three(CALABRESA, 'GG', FRANGO, CALABRESA))).toBe('HALF_UNAVAILABLE');
+    expect(code(three(CALABRESA, 'GG', undefined, FRANGO))).toBe('HALF_UNAVAILABLE');
+    expect(
+      code(
+        priceLine(
+          CALABRESA,
+          { productId: 'calabresa', variantId: 'calabresa-GG', options: {}, quantity: 1, halfProductId: 'frango', thirdProductId: 'sumiu' },
+          ctx,
+          FRANGO,
+        ),
+      ),
+    ).toBe('HALF_UNAVAILABLE');
+    expect(code(three(CALABRESA, 'GG', FRANGO, { ...CAMARAO, isAvailable: false }))).toBe('HALF_UNAVAILABLE');
+  });
+
+  it('o carrinho aceita o campo do 3º sabor', () => {
+    const base = { productId: '10000000-0000-4000-8000-000000000001', variantId: null, quantity: 1, halfProductId: '10000000-0000-4000-8000-000000000002' };
+    expect(cartLineSchema.safeParse({ ...base, thirdProductId: '10000000-0000-4000-8000-000000000003' }).success).toBe(true);
+    expect(cartLineSchema.safeParse({ ...base, thirdProductId: 'bacon' }).success).toBe(false);
+  });
+});

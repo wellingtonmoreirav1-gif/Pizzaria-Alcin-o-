@@ -166,6 +166,7 @@ async function OrderContent({
           items={order.items.map((i) => ({
             productId: i.productId,
             halfProductId: i.halfProductId,
+            thirdProductId: i.thirdProductId,
             variantId: i.variantId,
             quantity: i.quantity,
             notes: i.notes,

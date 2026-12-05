@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight } from 'lucide-react';
 import type { Catalog, CatalogProduct, CatalogVariant } from '@/types/catalog';
 import type { MenuGroup } from '@/lib/catalog/groups';
 import { formatBRL, type Cents } from '@/lib/money';
-import { isProductOrderable, priceLine } from '@/lib/pricing';
+import { isProductOrderable, otherFlavorFields, priceLine } from '@/lib/pricing';
 import { useNow } from '@/lib/use-now';
 import Image from 'next/image';
 import { Dialog } from '@/components/ui/dialog';
@@ -41,10 +41,16 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
 
   const categories = catalog.categories.filter((c) => group.slugs.includes(c.slug) && catalog.products.some((p) => p.categoryId === c.id));
   const productsOf = (categoryId: string) => catalog.products.filter((p) => p.categoryId === categoryId).sort((a, b) => a.sortOrder - b.sortOrder);
-  const priceOf = (p: CatalogProduct, v: CatalogVariant | null, half: CatalogProduct | null = null): Cents | null => {
+  const priceOf = (p: CatalogProduct, v: CatalogVariant | null, flavors: CatalogProduct[] = []): Cents | null => {
     if (!isProductOrderable(p, now) || (v && !v.isAvailable)) return null;
-    const selection = { productId: p.id, variantId: v?.id ?? p.variants[0]?.id ?? null, options: {}, quantity: 1, halfProductId: half?.id ?? null };
-    const r = priceLine(p, selection, { now, openShifts: null }, half ?? undefined);
+    const selection = {
+      productId: p.id,
+      variantId: v?.id ?? p.variants[0]?.id ?? null,
+      options: {},
+      quantity: 1,
+      ...otherFlavorFields(flavors.map((f) => f.id)),
+    };
+    const r = priceLine(p, selection, { now, openShifts: null }, flavors[0], flavors[1]);
     return r.ok ? r.line.unitPrice : null;
   };
   const pizzas = catalog.products.filter((p) => p.kind === 'pizza');
@@ -181,23 +187,29 @@ export function EasyOrder({ catalog, group }: { catalog: Catalog; group: MenuGro
         <AddSheet
           product={picked.product}
           variant={picked.variant}
-          priceFor={(half) => priceOf(picked.product, picked.variant, half)}
+          priceFor={(flavors) => priceOf(picked.product, picked.variant, flavors)}
           description={describe(picked.product)}
           pizzas={pizzas}
           now={now}
           onClose={() => setPicked(null)}
-          onAdd={(qty, half, drinks) => {
-            const name = dialog.addDirect(picked.product, picked.variant?.id ?? null, qty, { half, silent: true });
+          onAdd={(qty, flavors, drinks) => {
+            const name = dialog.addDirect(picked.product, picked.variant?.id ?? null, qty, { flavors, silent: true });
             if (!name) return;
             for (const d of drinks) dialog.addDirect(d.option.product, d.option.variantId, d.quantity, { silent: true });
             const count = drinks.reduce((n, d) => n + d.quantity, 0);
             toast(`Adicionado ao carrinho: ${name}${count ? ` + ${count} ${count === 1 ? 'bebida' : 'bebidas'}` : ''}`);
             setPicked(null);
           }}
-          onCustomize={(half) => {
+          onCustomize={(flavors) => {
             const { product, variant } = picked;
             setPicked(null);
-            dialog.open(product, catalog.fetchedAt, null, variant?.id ?? null, half?.id ?? null);
+            dialog.open(
+              product,
+              catalog.fetchedAt,
+              null,
+              variant?.id ?? null,
+              flavors.map((f) => f.id),
+            );
           }}
         />
       ) : null}
@@ -259,18 +271,19 @@ function AddSheet({
 }: {
   product: CatalogProduct;
   variant: CatalogVariant | null;
-  priceFor: (half: CatalogProduct | null) => Cents | null;
+  /** Preço com os outros sabores escolhidos (pizza de 2 ou 3 sabores). */
+  priceFor: (flavors: CatalogProduct[]) => Cents | null;
   description: string | null;
   pizzas: CatalogProduct[];
   now: Date;
   onClose: () => void;
-  onAdd: (quantity: number, half: CatalogProduct | null, drinks: { option: DrinkOption; quantity: number }[]) => void;
-  onCustomize: (half: CatalogProduct | null) => void;
+  onAdd: (quantity: number, flavors: CatalogProduct[], drinks: { option: DrinkOption; quantity: number }[]) => void;
+  onCustomize: (flavors: CatalogProduct[]) => void;
 }) {
   const [qty, setQty] = useState(1);
-  const [halfId, setHalfId] = useState<string | null>(null);
-  const half = pizzas.find((p) => p.id === halfId) ?? null;
-  const unitPrice = priceFor(half);
+  const [flavorIds, setFlavorIds] = useState<string[]>([]);
+  const flavors = flavorIds.map((id) => pizzas.find((p) => p.id === id)).filter((p): p is CatalogProduct => Boolean(p));
+  const unitPrice = priceFor(flavors);
   const dialog = useProductDialog();
   const drinks = useMemo(() => drinkOptions(dialog.drinks, now), [dialog.drinks, now]);
   const drinkSel = useDrinkSelection();
@@ -300,7 +313,7 @@ function AddSheet({
           onQuantity={setQty}
           max={product.maxQuantity}
           total={total}
-          onSubmit={() => onAdd(qty, half, drinkSel.chosen(drinks))}
+          onSubmit={() => onAdd(qty, flavors, drinkSel.chosen(drinks))}
           testId="easy-add"
         />
       }
@@ -317,11 +330,11 @@ function AddSheet({
             {description ? <p className="min-w-0 text-lg text-white/80">{description}</p> : null}
           </div>
         ) : null}
-        <HalfPicker product={product} variant={variant} pizzas={pizzas} value={halfId} onChange={setHalfId} now={now} />
+        <HalfPicker product={product} variant={variant} pizzas={pizzas} value={flavorIds} onChange={setFlavorIds} now={now} />
         <DrinkPicker options={drinks} picked={drinkSel.picked} onChange={drinkSel.set} />
         <button
           type="button"
-          onClick={() => onCustomize(half)}
+          onClick={() => onCustomize(flavors)}
           className="min-h-11 w-full text-center text-base font-semibold text-gold underline underline-offset-4"
         >
           {extrasLabel}

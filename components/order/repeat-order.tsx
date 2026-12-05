@@ -10,6 +10,7 @@ import { useCart } from '@/components/cart/cart-context';
 export interface RepeatItem {
   productId: string | null;
   halfProductId?: string | null;
+  thirdProductId?: string | null;
   variantId: string | null;
   quantity: number;
   notes: string | null;
@@ -38,6 +39,7 @@ export function RepeatOrderButton({ items }: { items: RepeatItem[] }) {
       return {
         productId: i.productId as string,
         halfProductId: i.halfProductId ?? null,
+        thirdProductId: i.thirdProductId ?? null,
         variantId: i.variantId,
         options,
         quantity: i.quantity,
