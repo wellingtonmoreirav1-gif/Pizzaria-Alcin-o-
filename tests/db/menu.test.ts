@@ -12,6 +12,7 @@ const CARDAPIO_SQL = migration('20261203000100_cardapio_definitivo.sql');
 const FOTOS_SQL = migration('20261203000200_fotos_do_cardapio.sql');
 const ALMOCO_SQL = migration('20261204000100_almoco_so_bebidas_e_marmitex.sql');
 const MARMITEX_SQL = migration('20261204000200_marmitex.sql');
+const MARMITEX_TAMANHOS_SQL = migration('20261205000300_marmitex_pequeno_e_carnes.sql');
 
 beforeAll(async () => {
   resetDatabase();
@@ -297,9 +298,19 @@ describe('cardápio definitivo', () => {
     await client.query(`update public.products set shift_restriction = 'dinner' where slug = 'misto-quente'`);
   });
 
-  it('marmitex: R$ 29,90 só no almoço, acompanhamentos por dia (até 5) e 1 ou 2 carnes; visitante lê os dias', async () => {
-    const [m] = (await client.query(`select base_price::text as price, shift_restriction, price_confirmed from public.products where slug = 'marmitex'`)).rows;
-    expect(m).toEqual({ price: '29.90', shift_restriction: 'lunch', price_confirmed: true });
+  it('marmitex: pequeno R$ 25,00 e grande R$ 29,90 só no almoço, acompanhamentos por dia (até 5) e 1 ou 2 carnes; visitante lê os dias', async () => {
+    const [m] = (await client.query(`select base_price, shift_restriction, price_confirmed from public.products where slug = 'marmitex'`)).rows;
+    expect(m).toEqual({ base_price: null, shift_restriction: 'lunch', price_confirmed: true });
+    const sizes = (
+      await client.query(
+        `select v.name, v.price::text as price from public.product_variants v join public.products p on p.id = v.product_id
+         where p.slug = 'marmitex' and v.deleted_at is null and v.is_active order by v.sort_order`,
+      )
+    ).rows;
+    expect(sizes).toEqual([
+      { name: 'Pequeno', price: '25.00' },
+      { name: 'Grande', price: '29.90' },
+    ]);
     const groups = (
       await client.query(`
         select g.name, g.min_select, g.max_select, count(v.id)::int as n
@@ -308,8 +319,21 @@ describe('cardápio definitivo', () => {
         where p.slug = 'marmitex' group by g.id order by g.sort_order`)
     ).rows;
     expect(groups).toEqual([
-      { name: 'Acompanhamentos do dia', min_select: 1, max_select: 5, n: 22 },
-      { name: 'Carnes', min_select: 1, max_select: 2, n: 3 },
+      { name: 'Acompanhamentos do dia', min_select: 1, max_select: 5, n: 20 },
+      { name: 'Carnes', min_select: 1, max_select: 2, n: 5 },
+    ]);
+    // Lasanha e panqueca: na sexta, só como carne (Issue #54).
+    const sexta = (
+      await client.query(
+        `select g.name as grupo, v.name from public.option_values v join public.option_groups g on g.id = v.group_id
+         join public.products p on p.id = g.product_id join public.option_value_weekdays w on w.option_value_id = v.id
+         where p.slug = 'marmitex' and w.weekday = 5 and v.deleted_at is null and v.name in ('Lasanha de carne', 'Panqueca de frango')
+         order by v.name`,
+      )
+    ).rows;
+    expect(sexta).toEqual([
+      { grupo: 'Carnes', name: 'Lasanha de carne' },
+      { grupo: 'Carnes', name: 'Panqueca de frango' },
     ]);
     const day = async (weekday: number) =>
       (
@@ -343,9 +367,25 @@ describe('cardápio definitivo', () => {
     // Visitante não altera os dias (a regra de segurança não deixa apagar nada).
     const tried = await as(client, { role: 'anon' }, (c) => c.query(`delete from public.option_value_weekdays`));
     expect(tried.rowCount).toBe(0);
-    // Reaplicar não duplica.
+    // Reaplicar (na ordem das migrations) não duplica nem traz a lasanha de volta aos acompanhamentos.
     await client.query(MARMITEX_SQL);
-    expect((await client.query(`select count(*)::int as n from public.option_value_weekdays`)).rows[0].n).toBe(52);
+    await client.query(MARMITEX_TAMANHOS_SQL);
+    expect((await client.query(`select count(*)::int as n from public.option_value_weekdays`)).rows[0].n).toBe(54);
+    const again = (
+      await client.query(
+        `select g.name, count(v.id)::int as n from public.option_groups g join public.products p on p.id = g.product_id
+         left join public.option_values v on v.group_id = g.id and v.deleted_at is null
+         where p.slug = 'marmitex' group by g.id order by g.sort_order`,
+      )
+    ).rows.map((r) => r.n);
+    expect(again).toEqual([20, 5]);
+    expect(
+      (
+        await client.query(
+          `select count(*)::int as n from public.product_variants v join public.products p on p.id = v.product_id where p.slug = 'marmitex' and v.deleted_at is null`,
+        )
+      ).rows[0].n,
+    ).toBe(2);
   });
 
   it('limpeza dos dados de exemplo remove só os produtos de demonstração', async () => {
