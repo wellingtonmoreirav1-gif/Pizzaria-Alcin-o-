@@ -2,25 +2,33 @@
 
 A permissão é conferida em três camadas: o `proxy.ts` (redirecionamento para o login), o servidor (`requireStaff` em cada página/ação/rota) e o banco (RLS e funções SQL). Esconder um link nunca é a única proteção.
 
-| Área | Administrador | Gerente | Atendente | Cliente | Visitante |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Ver e montar pedidos no site | ✔ | ✔ | ✔ | ✔ | ✔ |
-| Ver os próprios pedidos/endereços/favoritos | ✔ | ✔ | ✔ | ✔ | — (link com token) |
-| Painel: pedidos (status, taxa antes do aceite, cancelar) | ✔ | ✔ | ✔ | — | — |
-| Alterar taxa de pedido **já aceito** (com justificativa) | ✔ | ✔ | — | — | — |
-| Operação do dia (pausar, encerrar almoço, esgotados) | ✔ | ✔ | ✔ | — | — |
-| Cardápio, categorias, promoções, banners | ✔ | ✔ | — | — | — |
-| Horários, entrega/pagamento, configurações | ✔ | ✔ | — | — | — |
-| Relatórios e valores de vendas | ✔ | ✔ | — | — | — |
-| Clientes (histórico por telefone, recorrentes) | ✔ | ✔ | — | — | — |
-| Moderar avaliações | ✔ | ✔ | — | — | — |
-| Auditoria | ✔ | ✔ | — | — | — |
-| Equipe (dar/remover papéis) | ✔ | — | — | — | — |
-| Anonimizar pedidos por telefone (LGPD) | ✔ | — | — | — | — |
+| Área | Administrador | Gerente | Atendente | Garçom | Cozinha | Cliente | Visitante |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Ver e montar pedidos no site | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Ver os próprios pedidos/endereços/favoritos | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — (link com token) |
+| Painel: pedidos do site (status, taxa antes do aceite, cancelar) | ✔ | ✔ | ✔ | — | — | — | — |
+| Alterar taxa de pedido **já aceito** (com justificativa) | ✔ | ✔ | — | — | — | — | — |
+| Operação do dia (pausar, encerrar almoço, esgotados) | ✔ | ✔ | ✔ | — | — | — | — |
+| Salão: ver mesas, abrir mesa, lançar rodadas, pedir a conta | ✔ | ✔ | ✔ | ✔ | — | — | — |
+| Salão: marcar rodada como entregue | ✔ | ✔ | ✔ | ✔ | ✔ | — | — |
+| Salão: cancelar rodada ainda não iniciada | ✔ | ✔ | ✔ | só a própria | — | — | — |
+| Cozinha: em preparo / pronto (salão e site) | ✔ | ✔ | ✔ | — | ✔ | — | — |
+| Fechar conta da mesa e ver pagamentos | ✔ | ✔ | ✔ | — | — | — | — |
+| Cancelar comanda **com consumo** (com motivo) | ✔ | ✔ | — | — | — | — | — |
+| Mesas e impressão (cadastrar mesas, papel da impressora) | ✔ | ✔ | — | — | — | — | — |
+| Cardápio, categorias, promoções, banners | ✔ | ✔ | — | — | — | — | — |
+| Horários, entrega/pagamento, configurações | ✔ | ✔ | — | — | — | — | — |
+| Relatórios e valores de vendas | ✔ | ✔ | — | — | — | — | — |
+| Clientes (histórico por telefone, recorrentes) | ✔ | ✔ | — | — | — | — | — |
+| Moderar avaliações | ✔ | ✔ | — | — | — | — | — |
+| Auditoria | ✔ | ✔ | — | — | — | — | — |
+| Equipe (dar/remover papéis) | ✔ | — | — | — | — | — | — |
+| Anonimizar pedidos por telefone (LGPD) | ✔ | — | — | — | — | — | — |
 
 Observações:
 
 - O atendente vê nome, telefone e endereço **dos pedidos**, pois precisa deles para atender; não acessa a lista de clientes nem relatórios.
+- **Garçom e cozinha** (desde 16/12/2026, Issue #56) não entram em nenhuma área do escritório e **não leem** os pedidos do site com dados pessoais: no banco, `is_staff()` passou a valer só para administrador, gerente e atendente. As telas do salão e da cozinha recebem do servidor apenas o necessário (mesa, itens, observações, horário). As linhas de "Salão" e "Cozinha" acima passam a valer conforme as telas forem publicadas (etapas 2 a 5).
 - Nenhum papel do painel vê credenciais técnicas: chaves ficam somente nas variáveis de ambiente da Vercel.
 - Não é possível remover o último administrador.
 - O primeiro administrador só pode ser criado pela função `bootstrap_first_admin` no SQL Editor do Supabase.

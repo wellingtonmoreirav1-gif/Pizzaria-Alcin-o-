@@ -9,7 +9,7 @@ export async function setRole(_prev: ActionResult | null, form: FormData): Promi
     const email = str(form, 'email');
     const role = str(form, 'role');
     if (!email || !z.email().safeParse(email).success) throw new ActionError('Informe um e-mail válido.');
-    if (!role || !['admin', 'manager', 'attendant'].includes(role)) throw new ActionError('Escolha o papel.');
+    if (!role || !['admin', 'manager', 'attendant', 'waiter', 'kitchen'].includes(role)) throw new ActionError('Escolha o papel.');
     check(await db.rpc('admin_set_user_role', { p_email: email, p_role: role }));
     revalidatePath('/admin/equipe');
     return 'Acesso atualizado.';

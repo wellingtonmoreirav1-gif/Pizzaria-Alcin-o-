@@ -67,6 +67,26 @@ Nunca é calculada por distância. A equipe registra a taxa (`public.set_deliver
 - marca `needs_customer_approval` se o total ficou diferente do que o cliente viu/aprovou;
 - após o pedido aceito com taxa confirmada, só gerente/admin altera, **com justificativa**.
 
+## Salão: mesas, comandas, garçons e cozinha (em construção — Issues #56 em diante)
+
+Etapa 1 (banco e permissões) pronta; telas do garçom, da cozinha, do salão e o fechamento vêm nas próximas etapas.
+
+| Peça | Onde |
+|---|---|
+| Mesas cadastradas no painel | `dining_tables` (Painel → **Mesas e impressão**) |
+| Comanda da mesa (no máximo **uma aberta por mesa**, garantido por índice único) | `table_tabs`: `open` (ocupada) → `closing` (conta pedida) → `closed` (paga) ou `cancelled` |
+| Cada envio do garçom (**rodada**) | um pedido em `orders` com `tab_id` (comanda), `staff_id` (garçom), `fulfillment = dine_in`, sem cliente nem forma de pagamento; itens e opções em `order_items`/`order_item_options`, como no site |
+| Pagamentos do fechamento (pode dividir; **sem taxa de serviço**) | `tab_payments` (dinheiro com valor recebido para o troco, Pix, crédito, débito) |
+| Impressão | `business_settings.print_paper_mm` (58 ou 80 mm) e `auto_print_rounds` |
+
+Regras:
+
+- Rodadas, abertura, pedido de conta, fechamento e cancelamento só pelo **servidor** (funções `salao_*`, executáveis apenas com a chave secreta), depois de conferir o papel na sessão e **recalcular os preços** (`lib/pricing`), como no pedido do site. A rodada é idempotente (mesma chave = mesma rodada) e a soma dos itens precisa bater com o subtotal.
+- A rodada nasce como **Recebido** (`accepted`) → **Em preparo** → **Pronto** → **Entregue** (`completed`). A cozinha muda preparo/pronto (também nos pedidos do site); garçom e cozinha marcam entregue; o garçom cancela só a própria rodada ainda não iniciada.
+- **Fechar a conta** trava a comanda, recusa se houver rodada na cozinha e exige que os pagamentos somem **exatamente** o consumo; o que estava pronto vira entregue e a mesa fica livre. Comanda fechada não recebe rodada nem muda status.
+- **Tempo real:** gatilhos em `orders`, `table_tabs` e `dining_tables` mandam um aviso curto (tabela, id, operação — **sem dados pessoais**) pelo Supabase Realtime no canal privado `alcinao:operacao`, que só a equipe escuta (política em `realtime.messages`). As telas recebem o aviso e buscam os dados de novo pelo servidor.
+- A função compartilhada `insert_order_lines` grava os itens do pedido do site e das rodadas.
+
 ## WhatsApp
 
 - Número central: tabela `business_settings.whatsapp_number` (editável em **/admin/configuracoes**). Padrão de instalação em `config/business.ts` e na variável `NEXT_PUBLIC_WHATSAPP_NUMBER`: `5583999216691`.
@@ -80,7 +100,7 @@ Migrations em `supabase/migrations/` (aplicar em ordem). Principais tabelas:
 
 | Tabela | Conteúdo |
 |---|---|
-| `profiles`, `user_roles` | perfil do cliente; papel da equipe (admin, manager, attendant) |
+| `profiles`, `user_roles` | perfil do cliente; papel da equipe (admin, manager, attendant, waiter = garçom, kitchen = cozinha) |
 | `categories`, `products`, `product_images` | catálogo (exclusão lógica por `deleted_at`) |
 | `product_variants` | tamanhos/porções; para pizza: preço-base, máx. de sabores, regra de preço, mistura de tipos |
 | `option_groups`, `option_values`, `option_value_variant_prices` | sabores, bordas, adicionais, escolhas; preço e oferta por tamanho |
@@ -88,7 +108,8 @@ Migrations em `supabase/migrations/` (aplicar em ordem). Principais tabelas:
 | `combo_items`, `promotions`, `banners` | combos, promoções e banners do carrossel (imagem do computador e do celular, ponto de foco do recorte, título opcional, link, período e ordem) |
 | `business_settings`, `business_hours`, `business_hour_exceptions`, `delivery_zones` | operação, horários, feriados, bairros |
 | `customer_addresses`, `favorites`, `reviews` | dados do cliente e avaliações moderadas |
-| `orders`, `order_items`, `order_item_options` | pedido com **fotografia** dos nomes/preços no momento da compra |
+| `orders`, `order_items`, `order_item_options` | pedido com **fotografia** dos nomes/preços no momento da compra (também as rodadas do salão, com `tab_id`) |
+| `dining_tables`, `table_tabs`, `tab_payments` | mesas, comandas e pagamentos do salão |
 | `order_status_history`, `order_adjustments` | histórico de status e ajustes de valores |
 | `audit_logs` | registro automático (gatilhos) das alterações administrativas |
 

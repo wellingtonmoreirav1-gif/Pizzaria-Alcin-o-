@@ -51,6 +51,8 @@ Enviado pelo dono como cardápio **definitivo**, com os preços. Tudo entra **co
 
 **Marmitex (04/12/2026, Issue #44; tamanhos e carnes em 05/12/2026, Issue #54):** dois tamanhos, **Pequeno R$ 25,00** e **Grande R$ 29,90** (as mesmas escolhas; muda só a quantidade), **somente almoço**, até **5 acompanhamentos do dia** (mínimo 1) e **1 ou 2 carnes** (carne assada, frango assado ou linguiça; na sexta, também **lasanha de carne** ou **panqueca de frango**, que saíram dos acompanhamentos — migration `20261205000300_marmitex_pequeno_e_carnes.sql`), pelo mesmo preço. Cada acompanhamento tem os dias em que é servido (tabela `option_value_weekdays`, migration `20261204000200_marmitex.sql`); o site mostra só os do dia, no fuso da loja. Dia sem acompanhamento cadastrado: o marmitex aparece como **“Hoje não tem”**.
 
+**Salão (16/12/2026, Issue #56 — etapa 1 de 6):** banco e permissões prontos. Para usar quando as telas chegarem: (1) cadastrar as mesas reais em Painel → **Mesas e impressão** (dá para criar “Mesa 1” a “Mesa N” de uma vez) e medir o rolo da impressora térmica (58 ou 80 mm); (2) cada garçom e a cozinha criam a própria conta em /conta e o administrador dá o papel **Garçom** ou **Cozinha** em Painel → Equipe. Próximas etapas: tela do garçom no celular, cozinha, painel do salão com impressão, fechamento de conta e teste do fluxo completo.
+
 | Dia | Acompanhamentos |
 |---|---|
 | Segunda | Feijão no cuscuz, Baião com queijo, Feijão carioca, Arroz refogado, Arroz de leite, Arroz branco, Macarrão espaguete, Purê de mandioca, Batata doce, Macaxeira cozida |
