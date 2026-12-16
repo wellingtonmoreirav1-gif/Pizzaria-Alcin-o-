@@ -1,0 +1,62 @@
+/**
+ * Estado das mesas e das rodadas do salão. Puro (testado em tests/unit/salao-status.test.ts).
+ */
+import { computeStoreStatus, type HoursConfig } from '@/lib/business-hours';
+import type { OrderStatus } from '@/lib/orders/labels';
+
+export type TabStatus = 'open' | 'closing' | 'closed' | 'cancelled';
+
+/**
+ * Cor da mesa no salão:
+ * free = livre (verde) · occupied = ocupada (vermelho) · preparing = pedido em preparo (amarelo)
+ * ready = pedido pronto para levar (azul) · closing = conta pedida (cinza).
+ */
+export type TableState = 'free' | 'occupied' | 'preparing' | 'ready' | 'closing';
+
+export const TABLE_STATE_LABEL: Record<TableState, string> = {
+  free: 'Livre',
+  occupied: 'Ocupada',
+  preparing: 'Em preparo',
+  ready: 'Pronto',
+  closing: 'Conta pedida',
+};
+
+/** Plural para o resumo ("4 livres", "2 contas pedidas"). */
+export const TABLE_STATE_PLURAL: Record<TableState, string> = {
+  free: 'livres',
+  occupied: 'ocupadas',
+  preparing: 'em preparo',
+  ready: 'prontas',
+  closing: 'contas pedidas',
+};
+
+/** Rodada (pedido do garçom) na cozinha: recebido → em preparo → pronto → entregue. */
+export const ROUND_STATUS_LABEL: Partial<Record<OrderStatus, string>> = {
+  accepted: 'Recebido',
+  preparing: 'Em preparo',
+  ready: 'Pronto',
+  completed: 'Entregue',
+  cancelled: 'Cancelado',
+};
+
+/**
+ * Prioridade do que a equipe precisa ver primeiro: algo pronto (levar à mesa) > conta pedida >
+ * algo na cozinha > só ocupada. Sem comanda aberta, a mesa está livre.
+ */
+export function tableState(tab: { status: TabStatus } | null, roundStatuses: OrderStatus[]): TableState {
+  if (!tab || (tab.status !== 'open' && tab.status !== 'closing')) return 'free';
+  if (roundStatuses.includes('ready')) return 'ready';
+  if (tab.status === 'closing') return 'closing';
+  if (roundStatuses.some((s) => s === 'accepted' || s === 'preparing')) return 'preparing';
+  return 'occupied';
+}
+
+/**
+ * Turnos valendo para o salão: os do horário de hoje, mesmo com os pedidos do SITE pausados ou
+ * suspensos (a pausa vale para o site, não para quem já está sentado). Fora do horário, sem
+ * restrição de turno (null): a casa decide o que serve.
+ */
+export function salonShifts(hours: HoursConfig, now: Date): ('lunch' | 'dinner')[] | null {
+  const status = computeStoreStatus({ ...hours, settings: { ...hours.settings, acceptingOrders: true, pausedUntil: null } }, now);
+  return status.openShifts.length > 0 ? status.openShifts : null;
+}

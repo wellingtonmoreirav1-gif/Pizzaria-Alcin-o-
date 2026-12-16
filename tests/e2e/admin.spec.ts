@@ -213,6 +213,7 @@ test('gerente cadastra a imagem dos Destaques: ela aparece na seção Destaques,
 });
 
 test('gerente cadastra as mesas do salão, mesa ocupada não sai e a impressão é configurada', async ({ page }) => {
+  await sql('delete from public.orders where tab_id is not null');
   await sql('delete from public.table_tabs');
   await sql('delete from public.dining_tables');
   await login(page, USERS.manager);
@@ -244,16 +245,18 @@ test('gerente cadastra as mesas do salão, mesa ocupada não sai e a impressão 
   const [s] = await sql<{ print_paper_mm: number }>('select print_paper_mm from public.business_settings');
   expect(s?.print_paper_mm).toBe(58);
 
+  await sql('delete from public.orders where tab_id is not null');
   await sql('delete from public.table_tabs');
   await sql('delete from public.dining_tables');
   await sql('update public.business_settings set print_paper_mm = 80');
 });
 
-test('garçom não entra nas áreas do escritório', async ({ page }) => {
+test('garçom não entra nas áreas do escritório: vai para as mesas', async ({ page }) => {
   await login(page, USERS.waiter);
   for (const path of ['/admin/pedidos', '/admin/mesas', '/admin/relatorios']) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
+    await expect(page).toHaveURL(/\/garcom$/);
+    await expect(page.getByRole('heading', { name: 'Mesas', level: 1 })).toBeVisible();
   }
 });
 

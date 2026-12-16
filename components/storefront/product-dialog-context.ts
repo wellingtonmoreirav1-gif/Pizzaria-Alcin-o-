@@ -19,6 +19,8 @@ interface ProductDialogValue {
   pizzas: CatalogProduct[];
   /** Bebidas oferecidas dentro da janela do pedido (DrinkPicker). */
   drinks: CatalogProduct[];
+  /** Onde o item vai, nas mensagens: "carrinho" (site) ou "pedido" (garçom, pedido da mesa). */
+  addedTo: string;
 }
 
 export interface AddDirectOptions {

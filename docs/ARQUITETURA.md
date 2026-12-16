@@ -69,7 +69,7 @@ Nunca é calculada por distância. A equipe registra a taxa (`public.set_deliver
 
 ## Salão: mesas, comandas, garçons e cozinha (em construção — Issues #56 em diante)
 
-Etapa 1 (banco e permissões) pronta; telas do garçom, da cozinha, do salão e o fechamento vêm nas próximas etapas.
+Etapa 1 (banco e permissões) e etapa 2 (garçom no celular, Issue #58) prontas; cozinha, painel do salão com impressão e fechamento vêm nas próximas etapas.
 
 | Peça | Onde |
 |---|---|
@@ -86,6 +86,14 @@ Regras:
 - **Fechar a conta** trava a comanda, recusa se houver rodada na cozinha e exige que os pagamentos somem **exatamente** o consumo; o que estava pronto vira entregue e a mesa fica livre. Comanda fechada não recebe rodada nem muda status.
 - **Tempo real:** gatilhos em `orders`, `table_tabs` e `dining_tables` mandam um aviso curto (tabela, id, operação — **sem dados pessoais**) pelo Supabase Realtime no canal privado `alcinao:operacao`, que só a equipe escuta (política em `realtime.messages`). As telas recebem o aviso e buscam os dados de novo pelo servidor.
 - A função compartilhada `insert_order_lines` grava os itens do pedido do site e das rodadas.
+
+### Garçom no celular (`/garcom`)
+
+- **Entrada:** login da equipe (`/admin/login`); o garçom que abre qualquer tela do escritório vai para `/garcom`. Gerente, administrador e atendente também usam (menu "Atender mesas").
+- **Mesas** (`app/garcom/page.tsx`): grade com a cor do estado (`lib/salao/status.ts` → livre, ocupada, em preparo, pronto, conta pedida), consumo, número de pedidos, garçom e horário de abertura. Leitura no servidor (`lib/salao/floor.ts`, chave secreta **depois** de `requireStaff`), só com mesa, itens, observações e horários.
+- **Mesa** (`app/garcom/mesa/[id]`, `components/salao/waiter-table.tsx`): pedido em montagem **por mesa** (o mesmo carrinho do site, guardado no aparelho com uma chave por mesa), cardápio compacto (`waiter-menu.tsx`) com o **mesmo montador de produto do site** (tamanhos, 2/3 sabores, bordas, observações), observação geral e **Enviar para a cozinha**; lista dos pedidos da mesa com status; "Levei à mesa" quando pronto; cancelar o próprio pedido antes do preparo; "Cliente pediu a conta".
+- **Envio** (`lib/salao/rounds.ts`): valida (`lib/validation/salao.ts`), recalcula preços com o cardápio atual (mesmas regras do site; turno do horário de hoje, mesmo com o site pausado — `salonShifts`), abre a comanda se a mesa estiver livre e grava a rodada. A chave de envio fica no aparelho até o servidor aceitar: tocar de novo depois de a internet cair **não duplica**; se o pedido mudou depois de já ter sido gravado, o servidor avisa e não grava nada.
+- **Tempo real** (`components/salao/live-refresh.tsx`): escuta o canal privado e busca os dados de novo; sem tempo real, confere a cada 15 s e ao voltar para a tela ("Ao vivo" / "Conferindo a cada 15 s" no topo).
 
 ## WhatsApp
 

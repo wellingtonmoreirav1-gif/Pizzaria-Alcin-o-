@@ -34,10 +34,12 @@ export function ProductDialogProvider({
   children,
   drinks = NONE,
   pizzas = NONE,
+  addedTo = 'carrinho',
 }: {
   children: ReactNode;
   drinks?: CatalogProduct[];
   pizzas?: CatalogProduct[];
+  addedTo?: string;
 }) {
   const [state, setState] = useState<DialogState | null>(null);
   const cart = useCart();
@@ -69,10 +71,10 @@ export function ProductDialogProvider({
         unitRegular: result.line.unitRegular,
         maxQuantity: product.maxQuantity,
       });
-      if (!opts.silent) toast(`Adicionado ao carrinho: ${result.line.productName}`);
+      if (!opts.silent) toast(`Adicionado ao ${addedTo}: ${result.line.productName}`);
       return result.line.productName;
     },
-    [cart, toast],
+    [cart, toast, addedTo],
   );
 
   const quickAdd = useCallback(
@@ -86,7 +88,7 @@ export function ProductDialogProvider({
     [addDirect],
   );
 
-  const value = useMemo(() => ({ open, quickAdd, addDirect, drinks, pizzas }), [open, quickAdd, addDirect, drinks, pizzas]);
+  const value = useMemo(() => ({ open, quickAdd, addDirect, drinks, pizzas, addedTo }), [open, quickAdd, addDirect, drinks, pizzas, addedTo]);
 
   return (
     <ProductDialogContext value={value}>

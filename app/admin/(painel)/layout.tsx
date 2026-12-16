@@ -11,6 +11,7 @@ export const instant = false;
 const ITEMS: (NavItem & { area: keyof typeof PERMISSIONS })[] = [
   { href: '/admin', label: 'Início', icon: 'dashboard', section: 'Pedidos', area: 'orders' },
   { href: '/admin/pedidos', label: 'Pedidos', icon: 'orders', section: 'Pedidos', area: 'orders' },
+  { href: '/garcom', label: 'Atender mesas', icon: 'tables', section: 'Pedidos', area: 'floor' },
   { href: '/admin/operacao', label: 'Operação do dia', icon: 'operation', section: 'Pedidos', area: 'operation' },
   { href: '/admin/cardapio', label: 'Cardápio', icon: 'catalog', section: 'Cardápio', area: 'catalog' },
   { href: '/admin/categorias', label: 'Categorias', icon: 'categories', section: 'Cardápio', area: 'catalog' },
@@ -55,6 +56,8 @@ async function Shell() {
   if (!user) redirect('/admin/login');
   const ctx = await getStaffContext();
   if (!ctx) redirect('/admin/sem-permissao');
+  // Garçom não usa o painel: vai direto para as mesas.
+  if (ctx.role === 'waiter') redirect('/garcom');
   const items = ITEMS.filter((i) => can(ctx.role, i.area)).map(({ area: _area, ...rest }) => rest);
   return <AdminNav items={items} userLabel={ctx.user.email ?? ''} roleLabel={ROLE_LABEL[ctx.role]} signOut={signOut} />;
 }

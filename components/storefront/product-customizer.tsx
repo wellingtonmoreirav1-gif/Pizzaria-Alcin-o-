@@ -160,13 +160,13 @@ export function ProductCustomizer({
     } as Omit<CartLine, 'lineId'>;
     if (editLine) {
       cart.replace(editLine.lineId, payload);
-      toast('Item atualizado no carrinho');
+      toast(`Item atualizado no ${dialog.addedTo}`);
     } else {
       cart.add(payload);
       const chosenDrinks = drinkSel.chosen(drinkList);
       for (const { option, quantity: q } of chosenDrinks) dialog.addDirect(option.product, option.variantId, q, { silent: true });
       const drinkCount = chosenDrinks.reduce((n, d) => n + d.quantity, 0);
-      toast(`Adicionado ao carrinho: ${line.productName}${drinkCount ? ` + ${drinkCount} ${drinkCount === 1 ? 'bebida' : 'bebidas'}` : ''}`);
+      toast(`Adicionado ao ${dialog.addedTo}: ${line.productName}${drinkCount ? ` + ${drinkCount} ${drinkCount === 1 ? 'bebida' : 'bebidas'}` : ''}`);
     }
     onDone?.();
   }

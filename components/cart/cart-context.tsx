@@ -109,7 +109,11 @@ function newId() {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
 }
 
-export function CartProvider({ children }: { children: ReactNode }) {
+/**
+ * `storageKey`: onde o carrinho fica guardado no aparelho. O site usa o padrão; o garçom usa um
+ * por mesa (o pedido em montagem de cada mesa não se mistura).
+ */
+export function CartProvider({ children, storageKey = STORAGE_KEY }: { children: ReactNode; storageKey?: string }) {
   const [state, dispatch] = useReducer(reducer, { lines: [] });
   const [hydrated, setHydrated] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -117,7 +121,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
+      const raw = window.localStorage.getItem(storageKey);
       if (raw) {
         const parsed = JSON.parse(raw) as { lines?: CartLine[] };
         if (Array.isArray(parsed.lines)) dispatch({ type: 'hydrate', lines: parsed.lines.slice(0, 50) });
@@ -127,16 +131,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carrinho lido do localStorage (sistema externo) após hidratar
     setHydrated(true);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ lines: state.lines }));
+      window.localStorage.setItem(storageKey, JSON.stringify({ lines: state.lines }));
     } catch {
       // ignorado
     }
-  }, [state.lines, hydrated]);
+  }, [state.lines, hydrated, storageKey]);
 
   const add = useCallback((line: Omit<CartLine, 'lineId'>) => {
     dispatch({ type: 'add', line: { ...line, lineId: newId() } });

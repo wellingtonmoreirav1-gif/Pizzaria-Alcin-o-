@@ -1,0 +1,200 @@
+import 'server-only';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { toCents, type Cents } from '@/lib/money';
+import type { OrderStatus } from '@/lib/orders/labels';
+import { tableState, type TableState, type TabStatus } from './status';
+
+/*
+ * Leituras do salão (mesas, comandas e rodadas). Rodam só no servidor, com a chave secreta,
+ * DEPOIS de a página conferir o papel (requireStaff). Trazem apenas o que o salão e a
+ * cozinha precisam: nada de nome, telefone ou endereço de clientes do site.
+ */
+
+export interface FloorTable {
+  id: string;
+  label: string;
+  state: TableState;
+  tabId: string | null;
+  openedAt: string | null;
+  /** Quem abriu a mesa (garçom responsável). */
+  waiterName: string | null;
+  total: Cents;
+  rounds: number;
+}
+
+export interface RoundItem {
+  name: string;
+  variantName: string | null;
+  quantity: number;
+  lineTotal: Cents;
+  notes: string | null;
+  /** Escolhas e adicionais (ex.: "Borda: Catupiry", "½ Calabresa + ½ Frango"). */
+  details: string[];
+}
+
+export interface Round {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  createdAt: string;
+  total: Cents;
+  staffId: string | null;
+  staffName: string | null;
+  notes: string | null;
+  items: RoundItem[];
+}
+
+export interface TableTab {
+  table: { id: string; label: string; isActive: boolean };
+  tab: { id: string; status: TabStatus; openedAt: string; billRequestedAt: string | null; waiterName: string | null } | null;
+  state: TableState;
+  rounds: Round[];
+  /** Soma das rodadas não canceladas (o que a mesa consumiu até agora). */
+  total: Cents;
+}
+
+type TabRow = { id: string; table_id: string; status: TabStatus; opened_at: string; bill_requested_at: string | null; opened_by: string | null };
+type RoundRow = {
+  id: string;
+  code: string;
+  tab_id: string;
+  status: OrderStatus;
+  created_at: string;
+  total: string | number;
+  staff_id: string | null;
+  notes: string | null;
+};
+
+const money = (value: string | number | null | undefined): Cents => toCents(value ?? 0);
+
+async function staffNames(ids: (string | null)[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  if (unique.length === 0) return new Map();
+  const { data } = await createAdminClient().from('profiles').select('id, full_name').in('id', unique);
+  // Só o primeiro nome: é o que a equipe usa no salão.
+  return new Map((data ?? []).map((p: { id: string; full_name: string | null }) => [p.id, (p.full_name ?? '').trim().split(/\s+/)[0] || 'Equipe']));
+}
+
+/** Todas as mesas ativas com a comanda aberta (se houver) e o resumo para a grade do salão. */
+export async function getFloorTables(): Promise<FloorTable[]> {
+  const db = createAdminClient();
+  const [tables, tabs] = await Promise.all([
+    db.from('dining_tables').select('id, label').eq('is_active', true).is('deleted_at', null).order('sort_order').order('label'),
+    db.from('table_tabs').select('id, table_id, status, opened_at, bill_requested_at, opened_by').in('status', ['open', 'closing']),
+  ]);
+  if (tables.error) throw tables.error;
+  if (tabs.error) throw tabs.error;
+  const openTabs = (tabs.data ?? []) as TabRow[];
+  const rounds = openTabs.length
+    ? ((
+        await db
+          .from('orders')
+          .select('id, code, tab_id, status, created_at, total, staff_id, notes')
+          .in(
+            'tab_id',
+            openTabs.map((t) => t.id),
+          )
+      ).data ?? [])
+    : [];
+  const byTab = new Map<string, RoundRow[]>();
+  for (const r of rounds as RoundRow[]) byTab.set(r.tab_id, [...(byTab.get(r.tab_id) ?? []), r]);
+  const names = await staffNames(openTabs.map((t) => t.opened_by));
+  const tabByTable = new Map(openTabs.map((t) => [t.table_id, t]));
+
+  return ((tables.data ?? []) as { id: string; label: string }[]).map((t) => {
+    const tab = tabByTable.get(t.id) ?? null;
+    const list = tab ? (byTab.get(tab.id) ?? []) : [];
+    const live = list.filter((r) => r.status !== 'cancelled');
+    return {
+      id: t.id,
+      label: t.label,
+      state: tableState(
+        tab,
+        list.map((r) => r.status),
+      ),
+      tabId: tab?.id ?? null,
+      openedAt: tab?.opened_at ?? null,
+      waiterName: tab?.opened_by ? (names.get(tab.opened_by) ?? null) : null,
+      total: live.reduce((sum, r) => sum + money(r.total), 0) as Cents,
+      rounds: live.length,
+    };
+  });
+}
+
+/** Uma mesa com a comanda aberta e todas as rodadas (itens agrupados por horário de envio). */
+export async function getTableTab(tableId: string): Promise<TableTab | null> {
+  const db = createAdminClient();
+  const { data: table } = await db.from('dining_tables').select('id, label, is_active').eq('id', tableId).is('deleted_at', null).maybeSingle();
+  if (!table) return null;
+  const { data: tab } = await db
+    .from('table_tabs')
+    .select('id, table_id, status, opened_at, bill_requested_at, opened_by')
+    .eq('table_id', tableId)
+    .in('status', ['open', 'closing'])
+    .maybeSingle();
+  const tabRow = tab as TabRow | null;
+  let rounds: Round[] = [];
+  if (tabRow) {
+    const { data, error } = await db
+      .from('orders')
+      .select(
+        'id, code, tab_id, status, created_at, total, staff_id, notes, order_items(product_name, variant_name, quantity, line_total, notes, sort_order, pricing_detail, order_item_options(group_name, value_name, sort_order))',
+      )
+      .eq('tab_id', tabRow.id)
+      .order('created_at');
+    if (error) throw error;
+    const rows = (data ?? []) as unknown as (RoundRow & {
+      order_items: {
+        product_name: string;
+        variant_name: string | null;
+        quantity: number;
+        line_total: string;
+        notes: string | null;
+        sort_order: number;
+        pricing_detail: { summary?: string[] } | null;
+        order_item_options: { group_name: string; value_name: string; sort_order: number }[];
+      }[];
+    })[];
+    const names = await staffNames([...rows.map((r) => r.staff_id), tabRow.opened_by]);
+    rounds = rows.map((r) => ({
+      id: r.id,
+      code: r.code,
+      status: r.status,
+      createdAt: r.created_at,
+      total: money(r.total),
+      staffId: r.staff_id,
+      staffName: r.staff_id ? (names.get(r.staff_id) ?? null) : null,
+      notes: r.notes,
+      items: [...r.order_items]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((i) => ({
+          name: i.product_name,
+          variantName: i.variant_name,
+          quantity: i.quantity,
+          lineTotal: money(i.line_total),
+          notes: i.notes,
+          details: i.pricing_detail?.summary?.length
+            ? i.pricing_detail.summary
+            : [...i.order_item_options].sort((a, b) => a.sort_order - b.sort_order).map((o) => `${o.group_name}: ${o.value_name}`),
+        })),
+    }));
+    const waiter = tabRow.opened_by ? (names.get(tabRow.opened_by) ?? null) : null;
+    return {
+      table: { id: table.id, label: table.label, isActive: table.is_active },
+      tab: { id: tabRow.id, status: tabRow.status, openedAt: tabRow.opened_at, billRequestedAt: tabRow.bill_requested_at, waiterName: waiter },
+      state: tableState(
+        tabRow,
+        rounds.map((r) => r.status),
+      ),
+      rounds,
+      total: rounds.filter((r) => r.status !== 'cancelled').reduce((sum, r) => sum + r.total, 0) as Cents,
+    };
+  }
+  return {
+    table: { id: table.id, label: table.label, isActive: table.is_active },
+    tab: null,
+    state: 'free',
+    rounds,
+    total: 0 as Cents,
+  };
+}
