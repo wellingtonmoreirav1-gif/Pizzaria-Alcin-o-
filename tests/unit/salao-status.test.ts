@@ -50,3 +50,28 @@ describe('turno do salão', () => {
     expect(salonShifts(config(), at('2026-10-19T09:00:00'))).toBeNull();
   });
 });
+
+describe('cozinha', () => {
+  it('mostra a origem do pedido sem dados do cliente', async () => {
+    const { kitchenOrigin } = await import('@/lib/salao/status');
+    expect(kitchenOrigin({ isRound: true, tableLabel: 'Mesa 3', fulfillment: 'dine_in' })).toBe('Mesa 3');
+    expect(kitchenOrigin({ isRound: false, tableLabel: null, fulfillment: 'delivery' })).toBe('Entrega');
+    expect(kitchenOrigin({ isRound: false, tableLabel: null, fulfillment: 'pickup' })).toBe('Retirada');
+    expect(kitchenOrigin({ isRound: false, tableLabel: 'Varanda', fulfillment: 'dine_in' })).toBe('Varanda (site)');
+  });
+
+  it('conta os minutos de espera', async () => {
+    const { waitingMinutes } = await import('@/lib/salao/status');
+    const now = new Date('2026-12-16T20:30:00Z');
+    expect(waitingMinutes('2026-12-16T20:18:30Z', now)).toBe(11);
+    expect(waitingMinutes('2026-12-16T20:31:00Z', now)).toBe(0);
+  });
+
+  it('próximo passo: preparo → pronto → entregue (só mesa); site pronto fica com o atendente', async () => {
+    const { kitchenNextStep } = await import('@/lib/salao/status');
+    expect(kitchenNextStep({ status: 'accepted', isRound: false })?.to).toBe('preparing');
+    expect(kitchenNextStep({ status: 'preparing', isRound: true })?.to).toBe('ready');
+    expect(kitchenNextStep({ status: 'ready', isRound: true })).toEqual({ to: 'completed', label: 'Entregue' });
+    expect(kitchenNextStep({ status: 'ready', isRound: false })).toBeNull();
+  });
+});

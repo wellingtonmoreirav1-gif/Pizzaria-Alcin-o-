@@ -40,8 +40,8 @@ export async function requireStaff(roles: AppRole[] = ['admin', 'manager', 'atte
   const user = await getSessionUser();
   if (!user) redirect('/admin/login');
   const ctx = await getStaffContext();
-  // Garçom fora da área dele vai para as mesas (o escritório não é para ele).
-  if (!ctx || !roles.includes(ctx.role)) redirect(ctx?.role === 'waiter' ? '/garcom' : '/admin/sem-permissao');
+  // Garçom e cozinha fora da área deles voltam para a tela deles (o escritório não é para eles).
+  if (!ctx || !roles.includes(ctx.role)) redirect(ctx?.role === 'waiter' ? '/garcom' : ctx?.role === 'kitchen' ? '/cozinha' : '/admin/sem-permissao');
   return ctx;
 }
 
@@ -75,6 +75,8 @@ export const PERMISSIONS = {
   tables: ['admin', 'manager'],
   /** Salão: atender mesas pelo celular (garçom e quem já atende no escritório). */
   floor: ['admin', 'manager', 'attendant', 'waiter'],
+  /** Cozinha: fila de pedidos e status de preparo. */
+  kitchen: ['admin', 'manager', 'attendant', 'kitchen'],
   audit: ['admin', 'manager'],
 } as const satisfies Record<string, AppRole[]>;
 

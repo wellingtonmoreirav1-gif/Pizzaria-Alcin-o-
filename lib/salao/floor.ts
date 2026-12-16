@@ -67,6 +67,35 @@ type RoundRow = {
 
 const money = (value: string | number | null | undefined): Cents => toCents(value ?? 0);
 
+/** Itens com escolhas e observações (o que a cozinha precisa ler). */
+const ITEMS_SELECT =
+  'order_items(product_name, variant_name, quantity, line_total, notes, sort_order, pricing_detail, order_item_options(group_name, value_name, sort_order))';
+type ItemRow = {
+  product_name: string;
+  variant_name: string | null;
+  quantity: number;
+  line_total: string | number;
+  notes: string | null;
+  sort_order: number;
+  pricing_detail: { summary?: string[] } | null;
+  order_item_options: { group_name: string; value_name: string; sort_order: number }[];
+};
+
+function mapItems(items: ItemRow[]): RoundItem[] {
+  return [...items]
+    .sort((a, b) => a.sort_order - b.sort_order)
+    .map((i) => ({
+      name: i.product_name,
+      variantName: i.variant_name,
+      quantity: i.quantity,
+      lineTotal: money(i.line_total),
+      notes: i.notes,
+      details: i.pricing_detail?.summary?.length
+        ? i.pricing_detail.summary
+        : [...i.order_item_options].sort((a, b) => a.sort_order - b.sort_order).map((o) => `${o.group_name}: ${o.value_name}`),
+    }));
+}
+
 async function staffNames(ids: (string | null)[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
   if (unique.length === 0) return new Map();
@@ -137,24 +166,11 @@ export async function getTableTab(tableId: string): Promise<TableTab | null> {
   if (tabRow) {
     const { data, error } = await db
       .from('orders')
-      .select(
-        'id, code, tab_id, status, created_at, total, staff_id, notes, order_items(product_name, variant_name, quantity, line_total, notes, sort_order, pricing_detail, order_item_options(group_name, value_name, sort_order))',
-      )
+      .select(`id, code, tab_id, status, created_at, total, staff_id, notes, ${ITEMS_SELECT}`)
       .eq('tab_id', tabRow.id)
       .order('created_at');
     if (error) throw error;
-    const rows = (data ?? []) as unknown as (RoundRow & {
-      order_items: {
-        product_name: string;
-        variant_name: string | null;
-        quantity: number;
-        line_total: string;
-        notes: string | null;
-        sort_order: number;
-        pricing_detail: { summary?: string[] } | null;
-        order_item_options: { group_name: string; value_name: string; sort_order: number }[];
-      }[];
-    })[];
+    const rows = (data ?? []) as unknown as (RoundRow & { order_items: ItemRow[] })[];
     const names = await staffNames([...rows.map((r) => r.staff_id), tabRow.opened_by]);
     rounds = rows.map((r) => ({
       id: r.id,
@@ -165,18 +181,7 @@ export async function getTableTab(tableId: string): Promise<TableTab | null> {
       staffId: r.staff_id,
       staffName: r.staff_id ? (names.get(r.staff_id) ?? null) : null,
       notes: r.notes,
-      items: [...r.order_items]
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .map((i) => ({
-          name: i.product_name,
-          variantName: i.variant_name,
-          quantity: i.quantity,
-          lineTotal: money(i.line_total),
-          notes: i.notes,
-          details: i.pricing_detail?.summary?.length
-            ? i.pricing_detail.summary
-            : [...i.order_item_options].sort((a, b) => a.sort_order - b.sort_order).map((o) => `${o.group_name}: ${o.value_name}`),
-        })),
+      items: mapItems(r.order_items),
     }));
     const waiter = tabRow.opened_by ? (names.get(tabRow.opened_by) ?? null) : null;
     return {
@@ -197,4 +202,62 @@ export async function getTableTab(tableId: string): Promise<TableTab | null> {
     rounds,
     total: 0 as Cents,
   };
+}
+
+export interface KitchenOrder {
+  id: string;
+  code: string;
+  status: Extract<OrderStatus, 'accepted' | 'preparing' | 'ready'>;
+  fulfillment: 'delivery' | 'pickup' | 'dine_in';
+  /** Mesa da rodada do garçom (ou a mesa informada pelo cliente no site). */
+  tableLabel: string | null;
+  /** Rodada do salão (garçom) — só elas são "entregues" pela cozinha. */
+  isRound: boolean;
+  /** Quando entrou na cozinha: envio do garçom ou aceite do atendente. */
+  sentAt: string;
+  staffName: string | null;
+  notes: string | null;
+  items: RoundItem[];
+}
+
+/**
+ * Fila da cozinha: rodadas dos garçons e pedidos do site já aceitos, do mais antigo para o
+ * mais novo. Sem nome, telefone ou endereço de clientes.
+ */
+export async function getKitchenQueue(): Promise<KitchenOrder[]> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from('orders')
+    .select(`id, code, status, fulfillment, table_label, tab_id, staff_id, notes, created_at, accepted_at, ${ITEMS_SELECT}`)
+    .in('status', ['accepted', 'preparing', 'ready'])
+    .order('accepted_at', { ascending: true, nullsFirst: false })
+    .order('created_at', { ascending: true })
+    .limit(150);
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    code: string;
+    status: KitchenOrder['status'];
+    fulfillment: KitchenOrder['fulfillment'];
+    table_label: string | null;
+    tab_id: string | null;
+    staff_id: string | null;
+    notes: string | null;
+    created_at: string;
+    accepted_at: string | null;
+    order_items: ItemRow[];
+  }[];
+  const names = await staffNames(rows.map((r) => r.staff_id));
+  return rows.map((r) => ({
+    id: r.id,
+    code: r.code,
+    status: r.status,
+    fulfillment: r.fulfillment,
+    tableLabel: r.table_label,
+    isRound: r.tab_id !== null,
+    sentAt: r.accepted_at ?? r.created_at,
+    staffName: r.staff_id ? (names.get(r.staff_id) ?? null) : null,
+    notes: r.notes,
+    items: mapItems(r.order_items),
+  }));
 }

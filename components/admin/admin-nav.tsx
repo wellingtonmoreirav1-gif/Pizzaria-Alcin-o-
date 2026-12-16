@@ -6,6 +6,7 @@ import { useState } from 'react';
 import {
   Armchair,
   BadgeCheck,
+  ChefHat,
   BarChart3,
   CalendarClock,
   Camera,
@@ -49,6 +50,7 @@ const ICONS = {
   prices: BadgeCheck,
   photos: Camera,
   tables: Armchair,
+  kitchen: ChefHat,
 } as const;
 
 export interface NavItem {

@@ -60,3 +60,32 @@ export function salonShifts(hours: HoursConfig, now: Date): ('lunch' | 'dinner')
   const status = computeStoreStatus({ ...hours, settings: { ...hours.settings, acceptingOrders: true, pausedUntil: null } }, now);
   return status.openShifts.length > 0 ? status.openShifts : null;
 }
+
+/** De onde veio o pedido, como a cozinha lê: "Mesa 3", "Entrega", "Retirada" ou "No local". */
+export function kitchenOrigin(order: { isRound: boolean; tableLabel: string | null; fulfillment: 'delivery' | 'pickup' | 'dine_in' }): string {
+  if (order.isRound) return order.tableLabel ?? 'Mesa';
+  if (order.fulfillment === 'delivery') return 'Entrega';
+  if (order.fulfillment === 'pickup') return 'Retirada';
+  return order.tableLabel ? `${order.tableLabel} (site)` : 'No local (site)';
+}
+
+/** Minutos esperando desde que entrou na cozinha (nunca negativo). */
+export function waitingMinutes(sentAt: string, now: Date): number {
+  return Math.max(0, Math.floor((now.getTime() - new Date(sentAt).getTime()) / 60_000));
+}
+
+/** Passou do tempo combinado: o cartão fica em destaque na cozinha. */
+export const KITCHEN_LATE_MINUTES = 25;
+
+/**
+ * Próximo passo na cozinha. Pedido do site pronto fica com o atendente (entrega/retirada);
+ * rodada do salão pronta a cozinha (ou o garçom) marca como entregue.
+ */
+export function kitchenNextStep(order: {
+  status: 'accepted' | 'preparing' | 'ready';
+  isRound: boolean;
+}): { to: 'preparing' | 'ready' | 'completed'; label: string } | null {
+  if (order.status === 'accepted') return { to: 'preparing', label: 'Começar preparo' };
+  if (order.status === 'preparing') return { to: 'ready', label: 'Pronto' };
+  return order.isRound ? { to: 'completed', label: 'Entregue' } : null;
+}
