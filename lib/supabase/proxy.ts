@@ -27,7 +27,8 @@ export async function updateSession(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims();
   const path = request.nextUrl.pathname;
-  const isAdminArea = path.startsWith('/admin') && !path.startsWith('/admin/login');
+  // Painel, atendimento das mesas (garçom) e cozinha exigem login.
+  const isAdminArea = (path.startsWith('/admin') && !path.startsWith('/admin/login')) || path.startsWith('/garcom') || path.startsWith('/cozinha');
   if (isAdminArea && !data?.claims) {
     const login = request.nextUrl.clone();
     login.pathname = '/admin/login';

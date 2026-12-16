@@ -68,6 +68,35 @@ export function quoteLines(
   });
 }
 
+/** Itens do pedido no formato das funções do banco (create_order e salao_add_round). */
+export function orderItemsPayload(lines: PricedLine[]) {
+  return lines.map((line) => ({
+    product_id: line.productId,
+    variant_id: line.variantId,
+    category_id: line.categoryId,
+    promotion_id: line.promotionId,
+    product_kind: line.kind,
+    product_name: line.productName,
+    variant_name: line.variantName,
+    category_name: line.categoryName,
+    quantity: line.quantity,
+    unit_regular_price: centsToDecimal(line.unitRegular),
+    unit_discount: centsToDecimal(line.unitDiscount),
+    unit_price: centsToDecimal(line.unitPrice),
+    line_total: centsToDecimal(line.lineTotal),
+    notes: line.notes,
+    pricing_detail: { ...line.detail, summary: line.summary },
+    options: line.options.map((o) => ({
+      group_id: o.groupId,
+      option_value_id: o.valueId,
+      group_kind: o.groupKind,
+      group_name: o.groupName,
+      value_name: o.valueName,
+      price: centsToDecimal(o.price),
+    })),
+  }));
+}
+
 export interface CreatedOrder {
   code: string;
   accessToken: string;
@@ -207,31 +236,7 @@ export async function createOrder(input: CheckoutPayload, opts: { customerId: st
     delivery_fee_status: feeStatus,
     total: centsToDecimal(total),
     ip_hash: ipHash,
-    items: lines.map((line) => ({
-      product_id: line.productId,
-      variant_id: line.variantId,
-      category_id: line.categoryId,
-      promotion_id: line.promotionId,
-      product_kind: line.kind,
-      product_name: line.productName,
-      variant_name: line.variantName,
-      category_name: line.categoryName,
-      quantity: line.quantity,
-      unit_regular_price: centsToDecimal(line.unitRegular),
-      unit_discount: centsToDecimal(line.unitDiscount),
-      unit_price: centsToDecimal(line.unitPrice),
-      line_total: centsToDecimal(line.lineTotal),
-      notes: line.notes,
-      pricing_detail: { ...line.detail, summary: line.summary },
-      options: line.options.map((o) => ({
-        group_id: o.groupId,
-        option_value_id: o.valueId,
-        group_kind: o.groupKind,
-        group_name: o.groupName,
-        value_name: o.valueName,
-        price: centsToDecimal(o.price),
-      })),
-    })),
+    items: orderItemsPayload(lines),
   };
 
   const { data, error } = await admin.rpc('create_order', { p_order: payload });

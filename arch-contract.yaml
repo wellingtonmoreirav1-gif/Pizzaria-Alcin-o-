@@ -30,6 +30,8 @@ layers:
       - "lib/validation/**/*.ts"
       - "lib/whatsapp/**/*.ts"
       - "lib/banners/**/*.ts"
+      - "lib/salao/tables.ts"
+      - "lib/salao/status.ts"
       - "lib/utils.ts"
       - "lib/orders/labels.ts"
       - "types/**/*.ts"

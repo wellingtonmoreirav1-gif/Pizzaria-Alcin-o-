@@ -28,7 +28,7 @@ A permissão é conferida em três camadas: o `proxy.ts` (redirecionamento para 
 Observações:
 
 - O atendente vê nome, telefone e endereço **dos pedidos**, pois precisa deles para atender; não acessa a lista de clientes nem relatórios.
-- **Garçom e cozinha** (desde 16/12/2026, Issue #56) não entram em nenhuma área do escritório e **não leem** os pedidos do site com dados pessoais: no banco, `is_staff()` passou a valer só para administrador, gerente e atendente. As telas do salão e da cozinha recebem do servidor apenas o necessário (mesa, itens, observações, horário). As linhas de "Salão" e "Cozinha" acima passam a valer conforme as telas forem publicadas (etapas 2 a 5).
+- **Garçom e cozinha** (desde 16/12/2026, Issue #56) não entram em nenhuma área do escritório e **não leem** os pedidos do site com dados pessoais: no banco, `is_staff()` passou a valer só para administrador, gerente e atendente. As telas do salão e da cozinha recebem do servidor apenas o necessário (mesa, itens, observações, horário). As linhas de "Salão" valem desde a etapa 2 (tela do garçom em `/garcom`, Issue #58); as de "Cozinha" e "Fechar conta" passam a valer quando essas telas forem publicadas (etapas 3 a 5). Garçom que abre uma tela do escritório é levado para as mesas.
 - Nenhum papel do painel vê credenciais técnicas: chaves ficam somente nas variáveis de ambiente da Vercel.
 - Não é possível remover o último administrador.
 - O primeiro administrador só pode ser criado pela função `bootstrap_first_admin` no SQL Editor do Supabase.

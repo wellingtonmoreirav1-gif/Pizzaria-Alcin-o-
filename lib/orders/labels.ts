@@ -108,6 +108,18 @@ export const DB_ERROR_MESSAGES: Record<string, string> = {
   invalid_pause: 'Tempo de pausa inválido.',
   invalid_entity: 'Item inválido.',
   not_found: 'Registro não encontrado.',
+  // Salão (mesas e comandas)
+  table_not_found: 'Mesa não encontrada ou desativada.',
+  tab_not_found: 'Comanda não encontrada. Atualize a tela.',
+  tab_closed: 'A conta desta mesa já foi fechada. Atualize a tela.',
+  rounds_in_kitchen: 'Ainda há pedido desta mesa na cozinha. Espere ficar pronto para fechar a conta.',
+  tab_empty: 'Esta mesa ainda não tem consumo.',
+  payments_required: 'Informe como a conta foi paga.',
+  payments_mismatch: 'Os pagamentos não somam o total da conta.',
+  invalid_payment: 'Algum pagamento está inválido. Confira os valores.',
+  round_total_mismatch: 'Os valores do pedido não conferem. Atualize a tela e envie de novo.',
+  idempotency_conflict: 'Este pedido já foi enviado. Atualize a tela.',
+  tab_has_rounds: 'Esta mesa já tem pedidos.',
 };
 
 export function friendlyDbError(error: { message?: string } | null | undefined): string {

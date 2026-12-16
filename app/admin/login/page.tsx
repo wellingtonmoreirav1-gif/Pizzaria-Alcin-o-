@@ -24,6 +24,6 @@ export default function AdminLoginPage({ searchParams }: PageProps<'/admin/login
 
 async function LoginForm({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
-  const next = typeof sp.next === 'string' && sp.next.startsWith('/admin') && !sp.next.startsWith('//') ? sp.next : '/admin';
+  const next = typeof sp.next === 'string' && /^\/(admin|garcom|cozinha)(\/|$|\?)/.test(sp.next) ? sp.next : '/admin';
   return <AuthForm next={next} allowSignup={false} title="Painel da equipe" />;
 }

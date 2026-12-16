@@ -62,6 +62,13 @@
   --color-muted-strong: #4e3a35;
 
   --color-success-600: #1f7a3f;
+  /* Estados das mesas do salão: livre (verde), ocupada (vermelho), em preparo (amarelo),
+     pronto para levar (azul) e conta pedida (cinza). Iguais nos temas claro e escuro. */
+  --color-table-free: #2fae68;
+  --color-table-busy: #e0413c;
+  --color-table-preparing: #e9b44c;
+  --color-table-ready: #4a90e2;
+  --color-table-closing: #9c8f87;
   /* Verde do WhatsApp: botões de enviar (600/700) e a chamada final "Peça pelo WhatsApp". */
   --color-whatsapp-100: #9ff0c0;
   --color-whatsapp-400: #25d366;
