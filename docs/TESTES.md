@@ -9,7 +9,7 @@ Cada Pull Request roda o workflow **CI** (`.github/workflows/ci.yml`):
 | Qualidade | Biome, ESLint, TypeScript, Knip, Arch-Contract (veja [QUALIDADE.md](QUALIDADE.md)) |
 | Mensagens de commit | Commitlint nos commits do PR |
 | Testes unitários + cobertura | `npm run test:coverage` → Codecov (flag `unitarios`) |
-| Integração + ponta a ponta | sobe o mesmo ambiente local abaixo (PostgreSQL + Supabase Auth + PostgREST, binários copiados das imagens oficiais), roda `tests/db` com cobertura (Codecov, flag `integracao`), faz o build de produção e roda o Playwright. Se falhar, o relatório fica no artefato `playwright-report` |
+| Integração + ponta a ponta | sobe o mesmo ambiente local abaixo (PostgreSQL + Supabase Auth + PostgREST, binários oficiais baixados das páginas de lançamento no GitHub — PostgREST v12.2.12 e Supabase Auth v2.177.0, sem Docker), roda `tests/db` com cobertura (Codecov, flag `integracao`), faz o build de produção e roda o Playwright. Se falhar, o relatório fica no artefato `playwright-report` |
 
 O teste de mutação (Stryker) roda toda segunda-feira e sob demanda (workflow **Teste de mutação**).
 
@@ -34,6 +34,8 @@ npm run test:e2e         # ponta a ponta (Playwright) no build de produção, po
 - **Supabase Auth (GoTrue)** — binário oficial `supabase/auth` (variável `GOTRUE_BIN`, padrão `/opt/svc/auth/auth`);
 - **PostgREST** — binário oficial (variável `POSTGREST_BIN`, padrão `/opt/svc/postgrest`);
 - um gateway em Node que expõe `/auth/v1` e `/rest/v1` em `http://127.0.0.1:54321`, como o Supabase.
+
+Os dois binários vêm das páginas oficiais de lançamento (os mesmos endereços do CI, em `.github/workflows/ci.yml`): `postgrest-v12.2.12-linux-static-x86-64.tar.xz` (github.com/PostgREST/postgrest/releases) e `auth-v2.177.0-x86.tar.gz` (github.com/supabase/auth/releases, já com a pasta `migrations`).
 
 Gere as chaves locais com `node scripts/local-supabase/keys.mjs` e coloque no `.env.local`:
 
