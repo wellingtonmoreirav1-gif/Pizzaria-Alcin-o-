@@ -13,6 +13,7 @@ A permissão é conferida em três camadas: o `proxy.ts` (redirecionamento para 
 | Salão: marcar rodada como entregue | ✔ | ✔ | ✔ | ✔ | ✔ | — | — |
 | Salão: cancelar rodada ainda não iniciada | ✔ | ✔ | ✔ | só a própria | — | — | — |
 | Cozinha: em preparo / pronto (salão e site) | ✔ | ✔ | ✔ | — | ✔ | — | — |
+| Painel do salão no notebook (mesas, comandas, impressão) | ✔ | ✔ | ✔ | — | — | — | — |
 | Fechar conta da mesa e ver pagamentos | ✔ | ✔ | ✔ | — | — | — | — |
 | Cancelar comanda **com consumo** (com motivo) | ✔ | ✔ | — | — | — | — | — |
 | Mesas e impressão (cadastrar mesas, papel da impressora) | ✔ | ✔ | — | — | — | — | — |

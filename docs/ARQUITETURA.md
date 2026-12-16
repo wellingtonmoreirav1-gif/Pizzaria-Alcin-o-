@@ -69,7 +69,7 @@ Nunca é calculada por distância. A equipe registra a taxa (`public.set_deliver
 
 ## Salão: mesas, comandas, garçons e cozinha (em construção — Issues #56 em diante)
 
-Etapas 1 (banco e permissões), 2 (garçom no celular, Issue #58) e 3 (cozinha, Issue #60) prontas; painel do salão com impressão e fechamento vêm nas próximas etapas.
+Etapas 1 (banco e permissões), 2 (garçom no celular, Issue #58), 3 (cozinha, Issue #60) e 4 (painel do salão e impressão, Issue #63) prontas; o fechamento de conta vem na etapa 5.
 
 | Peça | Onde |
 |---|---|
@@ -101,6 +101,12 @@ Regras:
 - **Fila** (`getKitchenQueue` em `lib/salao/floor.ts`): rodadas dos garçons e pedidos do site **já aceitos** pelo atendente, do mais antigo para o mais novo, em três colunas: **Recebido → Em preparo → Pronto**. Cada cartão: mesa (ou "Entrega"/"Retirada" — **sem nome, telefone ou endereço**), código, horário de envio, minutos esperando (destaque vermelho a partir de 25 min), garçom, itens com quantidade, escolhas e observações.
 - **Botões:** "Começar preparo" → "Pronto" → "Entregue" (só nas rodadas das mesas; pedido do site pronto fica com o atendente). O banco confere o papel em cada mudança (`update_order_status`) e o celular do garçom e o salão veem na hora.
 - **Som de aviso** opcional (três toques curtos, sem arquivo) quando chega pedido novo; a preferência fica no aparelho.
+
+### Painel do salão e impressão (`/admin/salao`)
+
+- No notebook do caixa (admin, gerente e atendente; menu "Salão"). Grade de todas as mesas com as cores, consumo em aberto e resumo; clicar abre a **comanda completa** (`/admin/salao/mesa/[id]`): pedidos por horário, garçom, itens, escolhas, observações, status, subtotal de cada pedido e total (sem taxa de serviço). "Lançar pedido nesta mesa" abre a tela do garçom.
+- **Impressão** (`components/salao/auto-printer.tsx`, papel em `lib/salao/ticket.ts`): cada pedido dos garçons sai sozinho na impressora térmica USB do caixa, no tamanho escolhido em Mesas e impressão (58 ou 80 mm). Só imprime no computador marcado em "Imprimir neste computador"; ao marcar, o que já estava na tela conta como impresso; cada pedido sai **uma vez** (lista dos impressos guardada no computador; duas abas no mesmo computador não imprimem em dobro). Se a tela ficou fechada, ao abrir imprime o que ainda está na cozinha e não saiu. "Imprimir de novo" faz a 2ª via (marcada no papel). Pedidos do site não são impressos (escolha do dono).
+- O navegador imprime pela impressora padrão. Para não aparecer a janela de impressão: atalho do Chrome/Edge com `--kiosk-printing` (passo a passo na própria tela e em `docs/PENDENCIAS.md`).
 
 ## WhatsApp
 
