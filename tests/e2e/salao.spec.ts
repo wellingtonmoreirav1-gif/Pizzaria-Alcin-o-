@@ -167,3 +167,71 @@ test('cozinha recebe o pedido do garçom na hora, prepara e o garçom vê "Pront
     await kitchenCtx.close();
   }
 });
+
+test('salão no notebook: pedido do garçom aparece na grade, sai impresso uma vez e a comanda mostra tudo', async ({ browser }) => {
+  const options = {
+    ...devices['Desktop Chrome'],
+    viewport: { width: 1366, height: 768 },
+    baseURL: test.info().project.use.baseURL ?? `http://localhost:${process.env.E2E_PORT ?? 3100}`,
+    locale: 'pt-BR',
+    timezoneId: 'America/Fortaleza',
+  };
+  const salonCtx = await browser.newContext(options);
+  const waiterCtx = await browser.newContext({ ...options, ...devices['Pixel 7'] });
+  // Conta as impressões (o navegador imprime numa moldura invisível) e guarda o texto do papel.
+  await salonCtx.addInitScript(() => {
+    window.print = () => {
+      const top = window.top as Window & { __prints?: string[] };
+      top.__prints = [...(top.__prints ?? []), document.body?.textContent ?? ''];
+    };
+  });
+  const salon = await salonCtx.newPage();
+  const waiter = await waiterCtx.newPage();
+  const prints = () => salon.evaluate(() => (window as Window & { __prints?: string[] }).__prints ?? []);
+  try {
+    await login(salon, USERS.manager, '/admin/salao');
+    await salon.goto('/admin/salao');
+    await expect(salon.getByRole('heading', { name: 'Salão', level: 1 })).toBeVisible();
+    await salon.getByTestId('auto-printer-toggle').click();
+    await expect(salon.getByTestId('auto-printer')).toHaveAttribute('data-printing', 'on');
+
+    await login(waiter, USERS.waiter);
+    await waiter.getByTestId('table-card').filter({ hasText: 'Mesa 2' }).click();
+    await waiter.getByTestId('waiter-add-items').click();
+    await waiter.getByTestId('waiter-menu-item').filter({ hasText: '[EXEMPLO] Refrigerante' }).click();
+    await waiter.getByRole('dialog').getByText('2 litros (exemplo)').click();
+    await waiter.getByTestId('add-to-cart').filter({ visible: true }).click();
+    await waiter.getByTestId('waiter-review').click();
+    await waiter.getByLabel('Observação para a cozinha (opcional)').fill('Copo com gelo');
+    await waiter.getByTestId('waiter-send').click();
+    await expect(waiter.getByText(/Pedido enviado para a cozinha/)).toBeVisible();
+
+    // Sem recarregar: a mesa muda de cor e o papel sai sozinho, uma vez.
+    await expect(salon.getByTestId('table-card').filter({ hasText: 'Mesa 2' })).toHaveAttribute('data-state', 'preparing', { timeout: 25_000 });
+    await expect.poll(async () => (await prints()).length, { timeout: 15_000 }).toBe(1);
+    const [ticket] = await prints();
+    expect(ticket).toContain('Mesa 2');
+    expect(ticket).toContain('[EXEMPLO] Refrigerante');
+    expect(ticket).toContain('Copo com gelo');
+    expect(ticket).not.toContain('2ª VIA');
+
+    // Recarregar a tela não imprime de novo.
+    await salon.reload();
+    await expect(salon.getByTestId('auto-printer')).toHaveAttribute('data-printing', 'on');
+    await salon.waitForTimeout(1500);
+    expect(await prints()).toHaveLength(0);
+
+    // Comanda completa, com total e 2ª via.
+    await salon.getByTestId('table-card').filter({ hasText: 'Mesa 2' }).click();
+    await expect(salon.getByRole('heading', { name: 'Mesa 2', level: 1 })).toBeVisible();
+    const [row] = await sql<{ total: string }>(`select total::text from public.orders where tab_id is not null`);
+    await expect(salon.getByTestId('tab-total')).toContainText(Number(row?.total).toLocaleString('pt-BR', { minimumFractionDigits: 2 }));
+    await expect(salon.getByTestId('tab-round')).toHaveCount(1);
+    await salon.getByRole('button', { name: 'Imprimir de novo' }).click();
+    await expect.poll(async () => (await prints()).length).toBe(1);
+    expect((await prints())[0]).toContain('2ª VIA');
+  } finally {
+    await salonCtx.close();
+    await waiterCtx.close();
+  }
+});

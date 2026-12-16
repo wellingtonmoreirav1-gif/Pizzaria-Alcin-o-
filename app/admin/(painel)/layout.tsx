@@ -11,6 +11,7 @@ export const instant = false;
 const ITEMS: (NavItem & { area: keyof typeof PERMISSIONS })[] = [
   { href: '/admin', label: 'Início', icon: 'dashboard', section: 'Pedidos', area: 'orders' },
   { href: '/admin/pedidos', label: 'Pedidos', icon: 'orders', section: 'Pedidos', area: 'orders' },
+  { href: '/admin/salao', label: 'Salão', icon: 'tables', section: 'Pedidos', area: 'salon' },
   { href: '/garcom', label: 'Atender mesas', icon: 'tables', section: 'Pedidos', area: 'floor' },
   { href: '/cozinha', label: 'Cozinha', icon: 'kitchen', section: 'Pedidos', area: 'kitchen' },
   { href: '/admin/operacao', label: 'Operação do dia', icon: 'operation', section: 'Pedidos', area: 'operation' },

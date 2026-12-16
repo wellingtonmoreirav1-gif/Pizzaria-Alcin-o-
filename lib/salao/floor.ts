@@ -261,3 +261,59 @@ export async function getKitchenQueue(): Promise<KitchenOrder[]> {
     items: mapItems(r.order_items),
   }));
 }
+
+export interface PrintableRound {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  tableLabel: string | null;
+  createdAt: string;
+  staffName: string | null;
+  notes: string | null;
+  items: RoundItem[];
+}
+
+/** Rodadas dos garçons das últimas horas, com itens: o que o computador do caixa imprime. */
+export async function getRecentRounds(hours = 6): Promise<PrintableRound[]> {
+  const db = createAdminClient();
+  const since = new Date(Date.now() - hours * 3_600_000).toISOString();
+  const { data, error } = await db
+    .from('orders')
+    .select(`id, code, status, table_label, staff_id, notes, created_at, ${ITEMS_SELECT}`)
+    .not('tab_id', 'is', null)
+    .gte('created_at', since)
+    .order('created_at', { ascending: true })
+    .limit(300);
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as {
+    id: string;
+    code: string;
+    status: OrderStatus;
+    table_label: string | null;
+    staff_id: string | null;
+    notes: string | null;
+    created_at: string;
+    order_items: ItemRow[];
+  }[];
+  const names = await staffNames(rows.map((r) => r.staff_id));
+  return rows.map((r) => ({
+    id: r.id,
+    code: r.code,
+    status: r.status,
+    tableLabel: r.table_label,
+    createdAt: r.created_at,
+    staffName: r.staff_id ? (names.get(r.staff_id) ?? null) : null,
+    notes: r.notes,
+    items: mapItems(r.order_items),
+  }));
+}
+
+/** Papel da impressora (58/80 mm), se imprime sozinho e o nome da casa no cabeçalho do papel. */
+export async function getPrintSettings(): Promise<{ paperMm: 58 | 80; autoPrint: boolean; businessName: string }> {
+  const { data } = await createAdminClient().from('business_settings').select('print_paper_mm, auto_print_rounds, business_name').eq('id', 1).maybeSingle();
+  return {
+    paperMm: data?.print_paper_mm === 58 ? 58 : 80,
+    autoPrint: data?.auto_print_rounds ?? true,
+    businessName: data?.business_name ?? 'Alcinão',
+  };
+}

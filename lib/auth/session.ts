@@ -75,6 +75,8 @@ export const PERMISSIONS = {
   tables: ['admin', 'manager'],
   /** Salão: atender mesas pelo celular (garçom e quem já atende no escritório). */
   floor: ['admin', 'manager', 'attendant', 'waiter'],
+  /** Painel do salão no notebook do caixa (mesas, comandas e impressão). */
+  salon: ['admin', 'manager', 'attendant'],
   /** Cozinha: fila de pedidos e status de preparo. */
   kitchen: ['admin', 'manager', 'attendant', 'kitchen'],
   audit: ['admin', 'manager'],
