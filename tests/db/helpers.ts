@@ -22,7 +22,7 @@ export async function connect() {
   return client;
 }
 
-export async function createUser(client: pg.Client, email: string, role?: 'admin' | 'manager' | 'attendant') {
+export async function createUser(client: pg.Client, email: string, role?: 'admin' | 'manager' | 'attendant' | 'waiter' | 'kitchen') {
   const id = randomUUID();
   await client.query(
     `insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, created_at, updated_at)

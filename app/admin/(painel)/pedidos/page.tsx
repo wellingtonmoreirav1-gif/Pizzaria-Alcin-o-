@@ -58,6 +58,8 @@ export default async function OrdersPage({ searchParams }: PageProps<'/admin/ped
       'id, code, created_at, customer_name, customer_phone, fulfillment, status, total, total_is_final, delivery_fee_status, payment_method, needs_customer_approval, whatsapp_opened_at, order_items(quantity, product_name)' +
         (productId ? ', filtro:order_items!inner(product_id)' : ''),
     )
+    // Rodadas dos garçons ficam nas comandas do salão, não na lista de pedidos do site.
+    .is('tab_id', null)
     .gte('created_at', new Date(`${from}T00:00:00-03:00`).toISOString())
     .lt('created_at', new Date(new Date(`${to}T00:00:00-03:00`).getTime() + 86400000).toISOString())
     .order('created_at', { ascending: false })

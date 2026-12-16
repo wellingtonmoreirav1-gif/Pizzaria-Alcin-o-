@@ -19,6 +19,7 @@ const ITEMS: (NavItem & { area: keyof typeof PERMISSIONS })[] = [
   { href: '/admin/precos', label: 'Conferência de preços', icon: 'prices', section: 'Cardápio', area: 'catalog' },
   { href: '/admin/promocoes', label: 'Promoções', icon: 'promotions', section: 'Cardápio', area: 'catalog' },
   { href: '/admin/banners', label: 'Gerenciar banners', icon: 'banners', section: 'Loja', area: 'banners' },
+  { href: '/admin/mesas', label: 'Mesas e impressão', icon: 'tables', section: 'Loja', area: 'tables' },
   { href: '/admin/horarios', label: 'Horários', icon: 'hours', section: 'Loja', area: 'hours' },
   { href: '/admin/entrega', label: 'Entrega e pagamento', icon: 'delivery', section: 'Loja', area: 'delivery' },
   { href: '/admin/configuracoes', label: 'Configurações', icon: 'settings', section: 'Loja', area: 'settings' },

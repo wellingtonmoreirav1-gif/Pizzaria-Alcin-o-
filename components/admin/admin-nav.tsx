@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import {
+  Armchair,
   BadgeCheck,
   BarChart3,
   CalendarClock,
@@ -47,6 +48,7 @@ const ICONS = {
   options: Layers,
   prices: BadgeCheck,
   photos: Camera,
+  tables: Armchair,
 } as const;
 
 export interface NavItem {

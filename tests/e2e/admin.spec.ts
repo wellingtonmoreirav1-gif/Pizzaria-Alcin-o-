@@ -212,6 +212,51 @@ test('gerente cadastra a imagem dos Destaques: ela aparece na seção Destaques,
   await sql('delete from public.banners');
 });
 
+test('gerente cadastra as mesas do salão, mesa ocupada não sai e a impressão é configurada', async ({ page }) => {
+  await sql('delete from public.table_tabs');
+  await sql('delete from public.dining_tables');
+  await login(page, USERS.manager);
+  await page.goto('/admin/mesas');
+  await expect(page.getByRole('heading', { name: 'Mesas e impressão' })).toBeVisible();
+  await expect(page.getByText('Nenhuma mesa cadastrada')).toBeVisible();
+  await page.getByLabel('Até a mesa').fill('3');
+  await page.getByRole('button', { name: 'Criar mesas' }).click();
+  await expect(page.getByText('3 mesas criadas.')).toBeVisible();
+  const list = page.getByRole('list', { name: 'Mesas cadastradas' });
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+  // Repetir não duplica.
+  await page.getByLabel('Até a mesa').fill('3');
+  await page.getByRole('button', { name: 'Criar mesas' }).click();
+  await expect(page.getByText('Essas mesas já estavam cadastradas.')).toBeVisible();
+  await expect(list.getByRole('listitem')).toHaveCount(3);
+
+  // Mesa com conta aberta aparece ocupada e não pode ser removida.
+  await sql(`insert into public.table_tabs (table_id) select id from public.dining_tables where label = 'Mesa 2'`);
+  await page.reload();
+  const mesa2 = list.getByRole('listitem').filter({ hasText: 'Mesa 2' });
+  await expect(mesa2).toContainText('Ocupada');
+  await expect(mesa2.getByRole('button', { name: 'Remover mesa' })).toHaveCount(0);
+  await expect(list.getByRole('listitem').filter({ hasText: 'Mesa 1' })).toContainText('Livre');
+
+  await page.getByLabel('Largura do papel').selectOption('58');
+  await page.getByRole('button', { name: 'Salvar impressão' }).click();
+  await expect(page.getByText('Impressão salva.')).toBeVisible();
+  const [s] = await sql<{ print_paper_mm: number }>('select print_paper_mm from public.business_settings');
+  expect(s?.print_paper_mm).toBe(58);
+
+  await sql('delete from public.table_tabs');
+  await sql('delete from public.dining_tables');
+  await sql('update public.business_settings set print_paper_mm = 80');
+});
+
+test('garçom não entra nas áreas do escritório', async ({ page }) => {
+  await login(page, USERS.waiter);
+  for (const path of ['/admin/pedidos', '/admin/mesas', '/admin/relatorios']) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { name: 'Acesso não autorizado' })).toBeVisible();
+  }
+});
+
 test('operação: pausar pedidos e encerrar almoço refletem no site', async ({ page }) => {
   await login(page, USERS.attendant);
   await page.goto('/admin/operacao');

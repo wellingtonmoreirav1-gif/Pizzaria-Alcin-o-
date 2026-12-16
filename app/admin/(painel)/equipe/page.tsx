@@ -58,6 +58,8 @@ export default async function TeamPage() {
             <TextField label="E-mail da conta" name="email" type="email" required />
             <SelectField label="Papel" name="role" defaultValue="attendant">
               <option value="attendant">Atendente</option>
+              <option value="waiter">Garçom (só o atendimento das mesas)</option>
+              <option value="kitchen">Cozinha (só os pedidos em preparo)</option>
               <option value="manager">Gerente</option>
               <option value="admin">Administrador</option>
             </SelectField>

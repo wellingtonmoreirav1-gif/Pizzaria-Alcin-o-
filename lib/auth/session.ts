@@ -2,7 +2,8 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { createSessionClient } from '@/lib/supabase/server';
 
-export type AppRole = 'admin' | 'manager' | 'attendant';
+/** Escritório: admin, manager, attendant. Salão: waiter (garçom). Cozinha: kitchen. */
+export type AppRole = 'admin' | 'manager' | 'attendant' | 'waiter' | 'kitchen';
 
 export interface SessionUser {
   id: string;
@@ -53,6 +54,8 @@ export const ROLE_LABEL: Record<AppRole, string> = {
   admin: 'Administrador',
   manager: 'Gerente',
   attendant: 'Atendente',
+  waiter: 'Garçom',
+  kitchen: 'Cozinha',
 };
 
 /** Permissões por papel (documentadas em docs/PERMISSOES.md). */
@@ -68,6 +71,7 @@ export const PERMISSIONS = {
   customers: ['admin', 'manager'],
   settings: ['admin', 'manager'],
   team: ['admin'],
+  tables: ['admin', 'manager'],
   audit: ['admin', 'manager'],
 } as const satisfies Record<string, AppRole[]>;
 
