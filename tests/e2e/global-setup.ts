@@ -7,6 +7,7 @@ export const USERS = {
   manager: 'gerente@alcinao.test',
   attendant: 'atendente@alcinao.test',
   waiter: 'garcom@alcinao.test',
+  kitchen: 'cozinha@alcinao.test',
   customer: 'cliente@alcinao.test',
 } as const;
 
@@ -29,4 +30,5 @@ export default async function globalSetup() {
   await sql(`insert into public.user_roles (user_id, role) select id, 'manager' from auth.users where email = $1`, [USERS.manager]);
   await sql(`insert into public.user_roles (user_id, role) select id, 'attendant' from auth.users where email = $1`, [USERS.attendant]);
   await sql(`insert into public.user_roles (user_id, role) select id, 'waiter' from auth.users where email = $1`, [USERS.waiter]);
+  await sql(`insert into public.user_roles (user_id, role) select id, 'kitchen' from auth.users where email = $1`, [USERS.kitchen]);
 }

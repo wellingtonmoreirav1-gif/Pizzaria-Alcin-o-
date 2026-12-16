@@ -12,6 +12,7 @@ const ITEMS: (NavItem & { area: keyof typeof PERMISSIONS })[] = [
   { href: '/admin', label: 'Início', icon: 'dashboard', section: 'Pedidos', area: 'orders' },
   { href: '/admin/pedidos', label: 'Pedidos', icon: 'orders', section: 'Pedidos', area: 'orders' },
   { href: '/garcom', label: 'Atender mesas', icon: 'tables', section: 'Pedidos', area: 'floor' },
+  { href: '/cozinha', label: 'Cozinha', icon: 'kitchen', section: 'Pedidos', area: 'kitchen' },
   { href: '/admin/operacao', label: 'Operação do dia', icon: 'operation', section: 'Pedidos', area: 'operation' },
   { href: '/admin/cardapio', label: 'Cardápio', icon: 'catalog', section: 'Cardápio', area: 'catalog' },
   { href: '/admin/categorias', label: 'Categorias', icon: 'categories', section: 'Cardápio', area: 'catalog' },
@@ -56,8 +57,9 @@ async function Shell() {
   if (!user) redirect('/admin/login');
   const ctx = await getStaffContext();
   if (!ctx) redirect('/admin/sem-permissao');
-  // Garçom não usa o painel: vai direto para as mesas.
+  // Garçom e cozinha não usam o painel: vão direto para a tela deles.
   if (ctx.role === 'waiter') redirect('/garcom');
+  if (ctx.role === 'kitchen') redirect('/cozinha');
   const items = ITEMS.filter((i) => can(ctx.role, i.area)).map(({ area: _area, ...rest }) => rest);
   return <AdminNav items={items} userLabel={ctx.user.email ?? ''} roleLabel={ROLE_LABEL[ctx.role]} signOut={signOut} />;
 }

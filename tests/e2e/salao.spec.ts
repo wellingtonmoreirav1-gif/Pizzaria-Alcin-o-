@@ -1,10 +1,10 @@
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import { openAllDay, sql } from './db';
 import { PASSWORD, USERS } from './global-setup';
 
 /** Salão, etapa 2 (garçom no celular): mesa → cardápio → conferir → enviar → acompanhar. */
-async function login(page: Page, email: string) {
-  await page.goto('/admin/login?next=/garcom');
+async function login(page: Page, email: string, next = '/garcom') {
+  await page.goto(`/admin/login?next=${next}`);
   await page.waitForLoadState('networkidle');
   await page.getByLabel('E-mail').fill(email);
   await page.getByLabel('Senha').fill(PASSWORD);
@@ -107,4 +107,63 @@ test('garçom cancela a própria rodada antes do preparo; pedido em montagem é 
   await expect(page.getByTestId('waiter-round').first()).toHaveAttribute('data-status', 'cancelled');
   const [row] = await sql<{ status: string }>(`select status from public.orders where tab_id is not null`);
   expect(row?.status).toBe('cancelled');
+});
+
+test('cozinha recebe o pedido do garçom na hora, prepara e o garçom vê "Pronto"', async ({ browser }) => {
+  // Dois aparelhos ao mesmo tempo: o celular do garçom e a tela da cozinha.
+  const options = {
+    ...devices['Pixel 7'],
+    baseURL: test.info().project.use.baseURL ?? `http://localhost:${process.env.E2E_PORT ?? 3100}`,
+    locale: 'pt-BR',
+    timezoneId: 'America/Fortaleza',
+  };
+  const waiterCtx = await browser.newContext(options);
+  const kitchenCtx = await browser.newContext(options);
+  const waiter = await waiterCtx.newPage();
+  const kitchen = await kitchenCtx.newPage();
+  try {
+    await login(kitchen, USERS.kitchen, '/cozinha');
+    // A cozinha vai direto para a tela dela, mesmo se tentar o painel.
+    await kitchen.goto('/admin/pedidos');
+    await expect(kitchen).toHaveURL(/\/cozinha$/);
+    await expect(kitchen.getByTestId('kitchen-col-accepted')).toContainText('Nenhum pedido aqui.');
+
+    await login(waiter, USERS.waiter);
+    await waiter.getByTestId('table-card').filter({ hasText: 'Mesa 1' }).click();
+    await waiter.getByTestId('waiter-add-items').click();
+    await waiter.getByTestId('waiter-menu-item').filter({ hasText: '[EXEMPLO] Refrigerante' }).click();
+    await waiter.getByRole('dialog').getByText('2 litros (exemplo)').click();
+    await waiter.getByTestId('add-to-cart').filter({ visible: true }).click();
+    await waiter.getByTestId('waiter-review').click();
+    await waiter.getByLabel('Observação para a cozinha (opcional)').fill('Sem gelo');
+    await waiter.getByTestId('waiter-send').click();
+    await expect(waiter.getByText(/Pedido enviado para a cozinha/)).toBeVisible();
+
+    // Sem recarregar: a cozinha confere sozinha (tempo real ou a cada 15 s).
+    const card = kitchen.getByTestId('kitchen-order').filter({ hasText: 'Mesa 1' });
+    await expect(card).toBeVisible({ timeout: 25_000 });
+    await expect(card).toContainText('1×');
+    await expect(card).toContainText('[EXEMPLO] Refrigerante');
+    await expect(card).toContainText('Sem gelo');
+    await expect(card).toHaveAttribute('data-status', 'accepted');
+
+    await card.getByTestId('kitchen-advance').click();
+    await expect(card).toHaveAttribute('data-status', 'preparing');
+    await expect(waiter.getByTestId('waiter-round').first()).toHaveAttribute('data-status', 'preparing', { timeout: 25_000 });
+    await card.getByTestId('kitchen-advance').click();
+    await expect(card).toHaveAttribute('data-status', 'ready');
+    await expect(waiter.getByTestId('waiter-round').first()).toHaveAttribute('data-status', 'ready', { timeout: 25_000 });
+
+    // Entregue pela cozinha: sai da fila.
+    await card.getByTestId('kitchen-advance').click();
+    await expect(kitchen.getByTestId('kitchen-order').filter({ hasText: 'Mesa 1' })).toHaveCount(0);
+    const [row] = await sql<{ status: string; role: string }>(
+      `select o.status, (select changed_by_role::text from public.order_status_history h where h.order_id = o.id and h.to_status = 'ready') as role
+       from public.orders o where o.tab_id is not null`,
+    );
+    expect(row).toEqual({ status: 'completed', role: 'kitchen' });
+  } finally {
+    await waiterCtx.close();
+    await kitchenCtx.close();
+  }
 });

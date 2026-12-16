@@ -69,7 +69,7 @@ Nunca é calculada por distância. A equipe registra a taxa (`public.set_deliver
 
 ## Salão: mesas, comandas, garçons e cozinha (em construção — Issues #56 em diante)
 
-Etapa 1 (banco e permissões) e etapa 2 (garçom no celular, Issue #58) prontas; cozinha, painel do salão com impressão e fechamento vêm nas próximas etapas.
+Etapas 1 (banco e permissões), 2 (garçom no celular, Issue #58) e 3 (cozinha, Issue #60) prontas; painel do salão com impressão e fechamento vêm nas próximas etapas.
 
 | Peça | Onde |
 |---|---|
@@ -94,6 +94,13 @@ Regras:
 - **Mesa** (`app/garcom/mesa/[id]`, `components/salao/waiter-table.tsx`): pedido em montagem **por mesa** (o mesmo carrinho do site, guardado no aparelho com uma chave por mesa), cardápio compacto (`waiter-menu.tsx`) com o **mesmo montador de produto do site** (tamanhos, 2/3 sabores, bordas, observações), observação geral e **Enviar para a cozinha**; lista dos pedidos da mesa com status; "Levei à mesa" quando pronto; cancelar o próprio pedido antes do preparo; "Cliente pediu a conta".
 - **Envio** (`lib/salao/rounds.ts`): valida (`lib/validation/salao.ts`), recalcula preços com o cardápio atual (mesmas regras do site; turno do horário de hoje, mesmo com o site pausado — `salonShifts`), abre a comanda se a mesa estiver livre e grava a rodada. A chave de envio fica no aparelho até o servidor aceitar: tocar de novo depois de a internet cair **não duplica**; se o pedido mudou depois de já ter sido gravado, o servidor avisa e não grava nada.
 - **Tempo real** (`components/salao/live-refresh.tsx`): escuta o canal privado e busca os dados de novo; sem tempo real, confere a cada 15 s e ao voltar para a tela ("Ao vivo" / "Conferindo a cada 15 s" no topo).
+
+### Cozinha (`/cozinha`)
+
+- Para tablet, notebook ou TV (`components/salao/kitchen-board.tsx`). O papel **Cozinha** entra direto aqui; a equipe do escritório acessa pelo menu "Cozinha".
+- **Fila** (`getKitchenQueue` em `lib/salao/floor.ts`): rodadas dos garçons e pedidos do site **já aceitos** pelo atendente, do mais antigo para o mais novo, em três colunas: **Recebido → Em preparo → Pronto**. Cada cartão: mesa (ou "Entrega"/"Retirada" — **sem nome, telefone ou endereço**), código, horário de envio, minutos esperando (destaque vermelho a partir de 25 min), garçom, itens com quantidade, escolhas e observações.
+- **Botões:** "Começar preparo" → "Pronto" → "Entregue" (só nas rodadas das mesas; pedido do site pronto fica com o atendente). O banco confere o papel em cada mudança (`update_order_status`) e o celular do garçom e o salão veem na hora.
+- **Som de aviso** opcional (três toques curtos, sem arquivo) quando chega pedido novo; a preferência fica no aparelho.
 
 ## WhatsApp
 

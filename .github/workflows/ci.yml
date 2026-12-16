@@ -98,8 +98,10 @@ jobs:
       POSTGREST_BIN: ${{ github.workspace }}/.svc/postgrest
       GOTRUE_BIN: ${{ github.workspace }}/.svc/auth/auth
       GOTRUE_MIGRATIONS: ${{ github.workspace }}/.svc/auth/migrations
-      POSTGREST_IMAGE: postgrest/postgrest:v12.2.12
-      AUTH_IMAGE: supabase/gotrue:v2.177.0
+      # Versões oficiais baixadas das páginas de lançamento no GitHub (sem Docker Hub, que
+      # recusou downloads nos servidores do GitHub em 16/12/2026 — Issue #61).
+      POSTGREST_VERSION: v12.2.12
+      AUTH_VERSION: v2.177.0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,19 +112,17 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Binários do PostgREST e do Supabase Auth (copiados das imagens oficiais)
+      - name: Binários do PostgREST e do Supabase Auth (lançamentos oficiais no GitHub)
         run: |
           set -euo pipefail
-          mkdir -p .svc/auth .svc/tmp-auth
-          docker create --name pgrst "$POSTGREST_IMAGE" >/dev/null
-          docker cp pgrst:/bin/postgrest .svc/postgrest
-          docker create --name gotrue "$AUTH_IMAGE" >/dev/null
-          docker cp gotrue:/usr/local/. .svc/tmp-auth/
-          bin=$(find .svc/tmp-auth -type f \( -name auth -o -name gotrue \) -perm -u+x | head -1)
-          mig=$(find .svc/tmp-auth -type d -name migrations | head -1)
-          test -n "$bin" && test -n "$mig"
-          cp "$bin" .svc/auth/auth
-          cp -r "$mig" .svc/auth/migrations
+          mkdir -p .svc/auth .svc/tmp
+          curl -fsSL --retry 4 --retry-delay 5 -o .svc/tmp/postgrest.tar.xz \
+            "https://github.com/PostgREST/postgrest/releases/download/$POSTGREST_VERSION/postgrest-$POSTGREST_VERSION-linux-static-x86-64.tar.xz"
+          curl -fsSL --retry 4 --retry-delay 5 -o .svc/tmp/auth.tar.gz \
+            "https://github.com/supabase/auth/releases/download/$AUTH_VERSION/auth-$AUTH_VERSION-x86.tar.gz"
+          tar -xJf .svc/tmp/postgrest.tar.xz -C .svc
+          tar -xzf .svc/tmp/auth.tar.gz -C .svc/auth
+          test -x .svc/auth/auth && test -d .svc/auth/migrations
           chmod +x .svc/postgrest .svc/auth/auth
           .svc/postgrest --version
 
