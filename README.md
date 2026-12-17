@@ -259,6 +259,7 @@ Não há promessa de custo zero. Análise completa, o que acontece ao atingir li
 - [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — arquitetura, fluxo do pedido, WhatsApp, banco de dados, segurança, cache.
 - [docs/REGRAS-DE-PRECO.md](docs/REGRAS-DE-PRECO.md) — como os preços são calculados (pizzas, combos, promoções).
 - [docs/PERMISSOES.md](docs/PERMISSOES.md) — o que cada papel pode fazer.
+- [docs/SALAO.md](docs/SALAO.md) — manual do salão: mesas, garçom, cozinha, impressora e fechamento de conta.
 - [docs/RELATORIOS.md](docs/RELATORIOS.md) — definição de cada indicador.
 - [docs/LGPD.md](docs/LGPD.md) — dados coletados, retenção, como atender pedidos dos titulares.
 - [docs/LOGO-E-IMAGENS.md](docs/LOGO-E-IMAGENS.md) — logo oficial, direção de arte e produção das fotos.

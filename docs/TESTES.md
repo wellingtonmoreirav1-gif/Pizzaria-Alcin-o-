@@ -90,6 +90,16 @@ Limitações do ambiente local: não há serviço **Storage** (o envio real de i
 | 29 | Acessibilidade essencial | `e2e/storefront.spec.ts` (axe WCAG 2 A/AA, sem violações graves) |
 | 30 | Erros de rede e banco | `e2e/storefront.spec.ts` (sem conexão e 503: mensagem clara, carrinho mantido, sem duplicar) |
 
+## Salão (mesas, cozinha e caixa)
+
+| Verificação | Onde é testado |
+|---|---|
+| **Fluxo completo** com 5 aparelhos ao mesmo tempo: pedido do site aceito vai para a cozinha sem dados pessoais; garçom lança na mesa; papel sai uma vez no caixa; cozinha prepara e marca pronto; garçom leva à mesa; venda ainda não conta; cliente pede a conta; caixa fecha; mesa livre; relatório conta a conta paga | `e2e/salao-fluxo.spec.ts` |
+| Garçom: abrir mesa, montar, enviar, cancelar, pedir a conta; cozinha em tempo real; impressão sem repetir; 2ª via | `e2e/salao.spec.ts` |
+| Fechar conta dividida com troco, recibo, mesa livre, histórico | `e2e/salao.spec.ts` |
+| Regras do banco: papéis, comanda única por mesa, rodada idempotente, fechar só com pagamentos exatos, cancelar comanda, relatórios só com conta paga | `db/salao.test.ts` |
+| Estado das mesas, papel do pedido e da conta, divisão e troco, dia do histórico | `unit/salao-*.test.ts` |
+
 ## Cardápio oficial (15 verificações obrigatórias)
 
 | # | Verificação | Onde é testado |
