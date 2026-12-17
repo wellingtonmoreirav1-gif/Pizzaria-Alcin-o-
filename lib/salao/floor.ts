@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { toCents, type Cents } from '@/lib/money';
 import type { OrderStatus } from '@/lib/orders/labels';
 import { tableState, type TableState, type TabStatus } from './status';
+import type { TabPaymentMethod } from './payment';
 
 /*
  * Leituras do salão (mesas, comandas e rodadas). Rodam só no servidor, com a chave secreta,
@@ -96,6 +97,32 @@ function mapItems(items: ItemRow[]): RoundItem[] {
     }));
 }
 
+/** Rodadas de uma comanda com itens e nomes da equipe (garçons e quem mais for pedido em `extraIds`). */
+async function loadRounds(tabId: string, extraIds: (string | null)[] = []): Promise<{ rounds: Round[]; names: Map<string, string> }> {
+  const { data, error } = await createAdminClient()
+    .from('orders')
+    .select(`id, code, tab_id, status, created_at, total, staff_id, notes, ${ITEMS_SELECT}`)
+    .eq('tab_id', tabId)
+    .order('created_at');
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as (RoundRow & { order_items: ItemRow[] })[];
+  const names = await staffNames([...rows.map((r) => r.staff_id), ...extraIds]);
+  return {
+    names,
+    rounds: rows.map((r) => ({
+      id: r.id,
+      code: r.code,
+      status: r.status,
+      createdAt: r.created_at,
+      total: money(r.total),
+      staffId: r.staff_id,
+      staffName: r.staff_id ? (names.get(r.staff_id) ?? null) : null,
+      notes: r.notes,
+      items: mapItems(r.order_items),
+    })),
+  };
+}
+
 async function staffNames(ids: (string | null)[]): Promise<Map<string, string>> {
   const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
   if (unique.length === 0) return new Map();
@@ -164,25 +191,9 @@ export async function getTableTab(tableId: string): Promise<TableTab | null> {
   const tabRow = tab as TabRow | null;
   let rounds: Round[] = [];
   if (tabRow) {
-    const { data, error } = await db
-      .from('orders')
-      .select(`id, code, tab_id, status, created_at, total, staff_id, notes, ${ITEMS_SELECT}`)
-      .eq('tab_id', tabRow.id)
-      .order('created_at');
-    if (error) throw error;
-    const rows = (data ?? []) as unknown as (RoundRow & { order_items: ItemRow[] })[];
-    const names = await staffNames([...rows.map((r) => r.staff_id), tabRow.opened_by]);
-    rounds = rows.map((r) => ({
-      id: r.id,
-      code: r.code,
-      status: r.status,
-      createdAt: r.created_at,
-      total: money(r.total),
-      staffId: r.staff_id,
-      staffName: r.staff_id ? (names.get(r.staff_id) ?? null) : null,
-      notes: r.notes,
-      items: mapItems(r.order_items),
-    }));
+    const loaded = await loadRounds(tabRow.id, [tabRow.opened_by]);
+    rounds = loaded.rounds;
+    const names = loaded.names;
     const waiter = tabRow.opened_by ? (names.get(tabRow.opened_by) ?? null) : null;
     return {
       table: { id: table.id, label: table.label, isActive: table.is_active },
@@ -316,4 +327,89 @@ export async function getPrintSettings(): Promise<{ paperMm: 58 | 80; autoPrint:
     autoPrint: data?.auto_print_rounds ?? true,
     businessName: data?.business_name ?? 'Alcinão',
   };
+}
+
+export interface TabPaymentRow {
+  method: TabPaymentMethod;
+  amount: Cents;
+  received: Cents | null;
+}
+
+export interface ClosedTabSummary {
+  id: string;
+  tableLabel: string;
+  status: 'closed' | 'cancelled';
+  openedAt: string;
+  closedAt: string;
+  total: Cents;
+  change: Cents;
+  payments: TabPaymentRow[];
+  waiterName: string | null;
+  closedByName: string | null;
+  cancelNote: string | null;
+}
+
+type ClosedRow = {
+  id: string;
+  status: 'closed' | 'cancelled';
+  opened_at: string;
+  closed_at: string;
+  total: string | number | null;
+  change_given: string | number | null;
+  cancel_note: string | null;
+  opened_by: string | null;
+  closed_by: string | null;
+  dining_tables: { label: string } | null;
+  tab_payments: { method: TabPaymentMethod; amount: string | number; received: string | number | null; id: number }[];
+};
+const CLOSED_SELECT =
+  'id, status, opened_at, closed_at, total, change_given, cancel_note, opened_by, closed_by, dining_tables(label), tab_payments(id, method, amount, received)';
+
+function mapClosed(row: ClosedRow, names: Map<string, string>): ClosedTabSummary {
+  return {
+    id: row.id,
+    tableLabel: row.dining_tables?.label ?? 'Mesa',
+    status: row.status,
+    openedAt: row.opened_at,
+    closedAt: row.closed_at,
+    total: money(row.total),
+    change: money(row.change_given),
+    payments: [...row.tab_payments]
+      .sort((a, b) => a.id - b.id)
+      .map((p) => ({ method: p.method, amount: money(p.amount), received: p.received === null ? null : money(p.received) })),
+    waiterName: row.opened_by ? (names.get(row.opened_by) ?? null) : null,
+    closedByName: row.closed_by ? (names.get(row.closed_by) ?? null) : null,
+    cancelNote: row.cancel_note,
+  };
+}
+
+/** Contas fechadas e canceladas no período (mais recentes primeiro). */
+export async function getClosedTabs(from: string, to: string): Promise<ClosedTabSummary[]> {
+  const { data, error } = await createAdminClient()
+    .from('table_tabs')
+    .select(CLOSED_SELECT)
+    .in('status', ['closed', 'cancelled'])
+    .gte('closed_at', from)
+    .lt('closed_at', to)
+    .order('closed_at', { ascending: false })
+    .limit(300);
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as ClosedRow[];
+  const names = await staffNames(rows.flatMap((r) => [r.opened_by, r.closed_by]));
+  return rows.map((r) => mapClosed(r, names));
+}
+
+/** Uma conta encerrada com os pedidos, itens e pagamentos (recibo). */
+export async function getClosedTab(tabId: string): Promise<(ClosedTabSummary & { tableId: string; rounds: Round[] }) | null> {
+  const { data, error } = await createAdminClient()
+    .from('table_tabs')
+    .select(`${CLOSED_SELECT}, table_id`)
+    .eq('id', tabId)
+    .in('status', ['closed', 'cancelled'])
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const row = data as unknown as ClosedRow & { table_id: string };
+  const { rounds, names } = await loadRounds(row.id, [row.opened_by, row.closed_by]);
+  return { ...mapClosed(row, names), tableId: row.table_id, rounds };
 }

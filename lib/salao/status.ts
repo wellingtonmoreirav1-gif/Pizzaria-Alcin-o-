@@ -89,3 +89,23 @@ export function kitchenNextStep(order: {
   if (order.status === 'preparing') return { to: 'ready', label: 'Pronto' };
   return order.isRound ? { to: 'completed', label: 'Entregue' } : null;
 }
+
+/**
+ * Dia do histórico de contas (fuso de Fortaleza, UTC−3 o ano todo): intervalo UTC [from, to),
+ * dia anterior e seguinte (sem passar de hoje). Data inválida ou futura vira hoje.
+ */
+export function historyDay(input: string | undefined, now: Date) {
+  const shift = (day: string, days: number) => new Date(Date.parse(`${day}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  const today = new Date(now.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
+  const valid = typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input) && !Number.isNaN(Date.parse(`${input}T12:00:00Z`));
+  const day = valid && input <= today ? input : today;
+  const from = new Date(`${day}T00:00:00-03:00`).toISOString();
+  return {
+    day,
+    from,
+    to: new Date(Date.parse(from) + 86_400_000).toISOString(),
+    prev: shift(day, -1),
+    next: day < today ? shift(day, 1) : null,
+    isToday: day === today,
+  };
+}

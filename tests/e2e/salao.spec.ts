@@ -235,3 +235,89 @@ test('salão no notebook: pedido do garçom aparece na grade, sai impresso uma v
     await waiterCtx.close();
   }
 });
+
+test('caixa fecha a conta dividida com troco, a mesa fica livre e a conta vai para o histórico', async ({ browser }) => {
+  const options = {
+    ...devices['Desktop Chrome'],
+    viewport: { width: 1366, height: 900 },
+    baseURL: test.info().project.use.baseURL ?? `http://localhost:${process.env.E2E_PORT ?? 3100}`,
+    locale: 'pt-BR',
+    timezoneId: 'America/Fortaleza',
+  };
+  const cashCtx = await browser.newContext(options);
+  const waiterCtx = await browser.newContext({ ...options, ...devices['Pixel 7'] });
+  await cashCtx.addInitScript(() => {
+    window.print = () => {
+      const top = window.top as Window & { __prints?: string[] };
+      top.__prints = [...(top.__prints ?? []), document.body?.textContent ?? ''];
+    };
+  });
+  const cash = await cashCtx.newPage();
+  const waiter = await waiterCtx.newPage();
+  const brl = (cents: number) => (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+  try {
+    await login(waiter, USERS.waiter);
+    await waiter.getByTestId('table-card').filter({ hasText: 'Mesa 1' }).click();
+    await waiter.getByTestId('waiter-add-items').click();
+    await waiter.getByTestId('waiter-menu-item').filter({ hasText: '[EXEMPLO] Refrigerante' }).click();
+    await waiter.getByRole('dialog').getByText('2 litros (exemplo)').click();
+    await waiter.getByTestId('add-to-cart').filter({ visible: true }).click();
+    await waiter.getByTestId('waiter-review').click();
+    await waiter.getByTestId('waiter-send').click();
+    await expect(waiter.getByText(/Pedido enviado para a cozinha/)).toBeVisible();
+    const [round] = await sql<{ total: string }>(`select total::text from public.orders where tab_id is not null`);
+    const total = Math.round(Number(round?.total) * 100);
+
+    await login(cash, USERS.attendant, '/admin/salao');
+    await cash.goto('/admin/salao');
+    await cash.getByTestId('table-card').filter({ hasText: 'Mesa 1' }).click();
+    const panel = cash.getByTestId('close-tab');
+    await expect(panel).toContainText(brl(total));
+    // Pedido ainda na cozinha: não fecha até marcar como servido.
+    await expect(panel.getByRole('button', { name: /Fechar conta/ })).toBeDisabled();
+    await panel.getByRole('button', { name: 'Já foi servido: marcar pronto' }).click();
+    await expect(panel.getByText(/ainda está na cozinha/)).toBeHidden();
+
+    // Conferência para o cliente.
+    await cash.getByRole('button', { name: 'Imprimir conta' }).click();
+    await expect.poll(async () => (await cash.evaluate(() => (window as Window & { __prints?: string[] }).__prints ?? [])).length).toBe(1);
+
+    // Divide em 2: metade no Pix, metade em dinheiro com troco.
+    await panel.getByRole('button', { name: 'Dividir', exact: true }).click();
+    await expect(panel.getByTestId('payment-line')).toHaveCount(2);
+    const second = panel.getByTestId('payment-line').nth(1);
+    await second.getByText('Dinheiro', { exact: true }).click();
+    const half = total - Math.ceil(total / 2);
+    await second.getByLabel('Cliente entregou').fill(brl(half + 1000));
+    await expect(second.getByTestId('change')).toContainText('10,00');
+    await expect(panel.getByTestId('remaining')).toContainText('0,00');
+    await panel.getByRole('button', { name: /Fechar conta/ }).click();
+
+    await cash.waitForURL(/\/admin\/salao\/contas\/[0-9a-f-]+\?fechada=1/);
+    await expect(cash.getByText('Conta fechada. Mesa 1 está livre.')).toBeVisible();
+    await expect(cash.getByRole('complementary', { name: 'Pagamento' }).getByText('Troco')).toBeVisible();
+    const [tab] = await sql<{ status: string; total: string; change_given: string; pays: string }>(
+      `select t.status, t.total::text, t.change_given::text, (select count(*) from public.tab_payments p where p.tab_id = t.id)::text as pays from public.table_tabs t`,
+    );
+    expect(tab).toEqual({ status: 'closed', total: (total / 100).toFixed(2), change_given: '10.00', pays: '2' });
+
+    await cash.evaluate(() => {
+      (window as Window & { __prints?: string[] }).__prints = [];
+    });
+    await cash.getByRole('button', { name: 'Imprimir recibo' }).click();
+    await expect.poll(async () => (await cash.evaluate(() => (window as Window & { __prints?: string[] }).__prints ?? [])).length).toBe(1);
+    const [receipt] = await cash.evaluate(() => (window as Window & { __prints?: string[] }).__prints ?? []);
+    expect(receipt).toContain('CONTA PAGA');
+    expect(receipt).toContain('TROCO');
+
+    // Mesa livre de novo e conta no histórico do dia.
+    await cash.goto('/admin/salao');
+    await expect(cash.getByTestId('table-card').filter({ hasText: 'Mesa 1' })).toHaveAttribute('data-state', 'free');
+    await cash.goto('/admin/salao/contas');
+    await expect(cash.getByTestId('history-row')).toHaveCount(1);
+    await expect(cash.getByTestId('history-total')).toContainText(brl(total));
+  } finally {
+    await cashCtx.close();
+    await waiterCtx.close();
+  }
+});

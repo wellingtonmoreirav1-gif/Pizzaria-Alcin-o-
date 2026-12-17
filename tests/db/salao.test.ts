@@ -259,3 +259,73 @@ describe('pedido do site continua igual', () => {
     expect(ok.created).toBe(true);
   });
 });
+
+describe('relatórios contam o salão só com a conta paga (etapa 5)', () => {
+  const from = '2000-01-01T00:00:00Z';
+  const to = '2100-01-01T00:00:00Z';
+  const overview = async () =>
+    (await user(manager, (c) => c.query('select public.report_overview($1, $2) as r', [from, to]))).rows[0].r as {
+      revenue: number;
+      orders_completed: number;
+      salon_open: number;
+      salon_completed: number;
+    };
+  const soldQty = async () => {
+    const { rows } = await user(manager, (c) =>
+      c.query('select coalesce(sum(quantity), 0)::int as n from public.report_top_products($1, $2, 200)', [from, to]),
+    );
+    return rows[0].n as number;
+  };
+  const salonPayments = async () =>
+    (
+      await user(manager, (c) =>
+        c.query(`select dimension, revenue::text from public.report_breakdown($1, $2, 'fulfillment') where dimension = 'salon'`, [from, to]),
+      )
+    ).rows;
+
+  it('pedido entregue na mesa não é venda até fechar a conta; a comanda inteira é uma venda', async () => {
+    const before = await overview();
+    const qtyBefore = await soldQty();
+    const tab = await openTab(await newTable('Mesa 20'));
+    const r1 = await addRound(tab);
+    const r2 = await addRound(tab);
+    for (const r of [r1, r2]) {
+      await setStatus(kitchen, r.order_id, 'preparing');
+      await setStatus(kitchen, r.order_id, 'ready');
+    }
+    // Garçom entregou um deles: ainda não é venda.
+    await setStatus(waiter, r1.order_id, 'completed');
+    const open = await overview();
+    expect(open.revenue).toBe(before.revenue);
+    expect(open.orders_completed).toBe(before.orders_completed);
+    expect(open.salon_open).toBe(before.salon_open + 1);
+    expect(await soldQty()).toBe(qtyBefore);
+    // Painel do dia: as rodadas não entram nas contagens de pedidos do site.
+    const dash = (await user(manager, (c) => c.query('select public.dashboard_today() as d'))).rows[0].d;
+    expect(dash.tabs_open).toBeGreaterThanOrEqual(1);
+
+    await service((c) =>
+      c.query('select * from public.salao_close_tab($1, $2, $3, $4)', [
+        tab,
+        JSON.stringify([
+          { method: 'pix', amount: 30 },
+          { method: 'debit_card', amount: 6 },
+        ]),
+        attendant,
+        'attendant',
+      ]),
+    );
+    const closed = await overview();
+    expect(closed.revenue).toBeCloseTo(before.revenue + 36, 2);
+    expect(closed.orders_completed).toBe(before.orders_completed + 1);
+    expect(closed.salon_completed).toBe(before.salon_completed + 1);
+    expect(closed.salon_open).toBe(before.salon_open);
+    expect(await soldQty()).toBeGreaterThan(qtyBefore);
+    expect((await salonPayments()).length).toBe(1);
+    const pay = await user(manager, (c) => c.query(`select dimension, revenue::text from public.report_breakdown($1, $2, 'payment_method')`, [from, to]));
+    expect(pay.rows).toContainEqual({ dimension: 'debit_card', revenue: '6.00' });
+    const dashAfter = (await user(manager, (c) => c.query('select public.dashboard_today() as d'))).rows[0].d;
+    expect(dashAfter.tabs_closed_today).toBeGreaterThanOrEqual(1);
+    expect(Number(dashAfter.salon_revenue_today)).toBeGreaterThanOrEqual(36);
+  });
+});
