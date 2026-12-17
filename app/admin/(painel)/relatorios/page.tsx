@@ -24,7 +24,13 @@ interface Overview {
   delivery_fees: number;
   revenue: number;
   average_ticket: number;
+  salon_completed: number;
+  salon_revenue: number;
+  salon_open: number;
 }
+
+/** Modalidade "salon" = comandas das mesas (cada conta paga é uma venda). */
+const modalityLabel = (d: string) => (d === 'salon' ? 'Mesas do salão (contas pagas)' : (FULFILLMENT_LABEL[d as Fulfillment] ?? d));
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -70,7 +76,7 @@ export default async function ReportsPage({ searchParams }: PageProps<'/admin/re
     <div className="space-y-6">
       <PageHeader
         title="Relatórios"
-        description="Dados reais do banco. Vendas e faturamento consideram somente pedidos concluídos; cancelados aparecem à parte. Faturamento não é lucro (o sistema não conhece custos)."
+        description="Dados reais do banco. Vendas e faturamento consideram somente pedidos concluídos e, no salão, contas de mesa já pagas (cada conta é uma venda); cancelados aparecem à parte. Faturamento não é lucro (o sistema não conhece custos)."
       />
       <form className="flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-white p-4" aria-label="Filtros do relatório">
         <SelectField label="Período" name="periodo" defaultValue={range.preset}>
@@ -109,6 +115,11 @@ export default async function ReportsPage({ searchParams }: PageProps<'/admin/re
         <Tile label="Descontos concedidos" value={formatBRL(c(o.discounts))} />
         <Tile label="Taxas de entrega" value={formatBRL(c(o.delivery_fees))} />
         <Tile label="Cancelados" value={String(o.orders_cancelled)} hint={formatBRL(c(o.cancelled_value))} />
+        <Tile
+          label="Salão (contas pagas)"
+          value={formatBRL(c(o.salon_revenue ?? 0))}
+          hint={`${o.salon_completed ?? 0} conta(s) · ${o.salon_open ?? 0} mesa(s) ainda em aberto, fora do faturamento`}
+        />
       </section>
 
       <Card title="Faturamento por período" actions={<ExportLink href={exportLink('vendas')} />}>
@@ -151,13 +162,16 @@ export default async function ReportsPage({ searchParams }: PageProps<'/admin/re
         <Card title="Modalidade" description="Pedidos concluídos por modalidade.">
           <BarList
             data={((fulfillment.data ?? []) as { dimension: string; orders_completed: number; revenue: number }[]).map((x) => ({
-              label: FULFILLMENT_LABEL[x.dimension as Fulfillment] ?? x.dimension,
+              label: modalityLabel(x.dimension),
               value: Number(x.orders_completed),
               secondary: formatBRL(c(x.revenue)),
             }))}
           />
         </Card>
-        <Card title="Formas de pagamento escolhidas" description="Concluídos por forma de pagamento informada pelo cliente.">
+        <Card
+          title="Formas de pagamento"
+          description="Site: forma escolhida pelo cliente. Salão: pagamentos da conta (conta dividida aparece em cada forma usada)."
+        >
           <BarList
             data={((payment.data ?? []) as { dimension: string; orders_completed: number; revenue: number }[]).map((x) => ({
               label: PAYMENT_LABEL[x.dimension as PaymentMethod] ?? x.dimension,

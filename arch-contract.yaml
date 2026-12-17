@@ -33,6 +33,7 @@ layers:
       - "lib/salao/tables.ts"
       - "lib/salao/status.ts"
       - "lib/salao/ticket.ts"
+      - "lib/salao/payment.ts"
       - "lib/utils.ts"
       - "lib/orders/labels.ts"
       - "types/**/*.ts"

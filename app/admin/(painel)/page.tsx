@@ -30,6 +30,9 @@ interface Dashboard {
   revenue_month?: number;
   registered_value_today?: number;
   average_ticket_month?: number;
+  tabs_open?: number;
+  tabs_closed_today?: number;
+  salon_revenue_today?: number;
 }
 
 function Stat({ label, value, hint, href, tone }: { label: string; value: string | number; hint?: string; href?: string; tone?: 'brand' }) {
@@ -69,7 +72,10 @@ export default async function AdminHome() {
   return (
     <div className="space-y-6">
       <AutoRefresh seconds={60} />
-      <PageHeader title="Início" description="Resumo de hoje (fuso America/Fortaleza). Cancelados não contam como vendas." />
+      <PageHeader
+        title="Início"
+        description="Resumo de hoje (fuso America/Fortaleza). Pedidos = site; mesas ficam em Salão. Cancelados não contam como vendas."
+      />
       <Notice
         tone={status.acceptingOrders ? 'success' : 'warning'}
         title={status.acceptingOrders ? 'Site recebendo pedidos' : 'Site NÃO está recebendo pedidos'}
@@ -102,7 +108,7 @@ export default async function AdminHome() {
       ) : null}
 
       <section aria-label="Pedidos de hoje" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Pedidos hoje" value={d.today_total ?? 0} href="/admin/pedidos" />
+        <Stat label="Pedidos do site hoje" value={d.today_total ?? 0} href="/admin/pedidos" />
         <Stat
           label="Aguardando confirmação"
           value={(d.registered ?? 0) + (d.customer_confirmed ?? 0)}
@@ -116,12 +122,14 @@ export default async function AdminHome() {
         <Stat label="Em preparação" value={d.preparing ?? 0} href="/admin/pedidos?status=preparing" />
         <Stat label="Em entrega" value={d.out_for_delivery ?? 0} href="/admin/pedidos?status=out_for_delivery" />
         <Stat label="Concluídos" value={d.completed ?? 0} hint={`${d.cancelled ?? 0} cancelado(s)`} href="/admin/pedidos?status=completed" />
+        <Stat label="Mesas abertas" value={d.tabs_open ?? 0} hint="Contas ainda não pagas" href="/admin/salao" />
+        <Stat label="Contas fechadas hoje" value={d.tabs_closed_today ?? 0} href="/admin/salao/contas" />
       </section>
 
       {d.can_see_money ? (
-        <Card title="Vendas" description="Vendas = pedidos concluídos (itens após descontos + taxas de entrega). Não é lucro.">
+        <Card title="Vendas" description="Vendas = pedidos do site concluídos (itens após descontos + taxas de entrega) e contas de mesa pagas. Não é lucro.">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <Stat label="Vendas hoje" value={m(d.revenue_today)} />
+            <Stat label="Vendas hoje" value={m(d.revenue_today)} hint={`Salão: ${m(d.salon_revenue_today)} em contas pagas`} />
             <Stat label="Vendas na semana" value={m(d.revenue_week)} />
             <Stat label="Vendas no mês" value={m(d.revenue_month)} />
             <Stat label="Ticket médio (mês)" value={m(d.average_ticket_month)} />

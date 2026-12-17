@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HoursConfig } from '@/lib/business-hours';
-import { salonShifts, tableState } from '@/lib/salao/status';
+import { historyDay, salonShifts, tableState } from '@/lib/salao/status';
 
 describe('estado da mesa no salão', () => {
   it('sem comanda aberta a mesa está livre', () => {
@@ -73,5 +73,24 @@ describe('cozinha', () => {
     expect(kitchenNextStep({ status: 'preparing', isRound: true })?.to).toBe('ready');
     expect(kitchenNextStep({ status: 'ready', isRound: true })).toEqual({ to: 'completed', label: 'Entregue' });
     expect(kitchenNextStep({ status: 'ready', isRound: false })).toBeNull();
+  });
+});
+
+describe('dia do histórico de contas', () => {
+  const now = new Date('2026-12-17T02:30:00Z'); // 16/12, 23:30 em Fortaleza
+  it('padrão é hoje no fuso da loja, com intervalo de 24 h em UTC', () => {
+    expect(historyDay(undefined, now)).toEqual({
+      day: '2026-12-16',
+      from: '2026-12-16T03:00:00.000Z',
+      to: '2026-12-17T03:00:00.000Z',
+      prev: '2026-12-15',
+      next: null,
+      isToday: true,
+    });
+  });
+  it('aceita dia passado e recusa data inválida ou futura', () => {
+    expect(historyDay('2026-12-01', now)).toMatchObject({ day: '2026-12-01', next: '2026-12-02', isToday: false });
+    expect(historyDay('2026-12-20', now).day).toBe('2026-12-16');
+    expect(historyDay('ontem', now).day).toBe('2026-12-16');
   });
 });

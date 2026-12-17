@@ -108,6 +108,15 @@ Regras:
 - **Impressão** (`components/salao/auto-printer.tsx`, papel em `lib/salao/ticket.ts`): cada pedido dos garçons sai sozinho na impressora térmica USB do caixa, no tamanho escolhido em Mesas e impressão (58 ou 80 mm). Só imprime no computador marcado em "Imprimir neste computador"; ao marcar, o que já estava na tela conta como impresso; cada pedido sai **uma vez** (lista dos impressos guardada no computador; duas abas no mesmo computador não imprimem em dobro). Se a tela ficou fechada, ao abrir imprime o que ainda está na cozinha e não saiu. "Imprimir de novo" faz a 2ª via (marcada no papel). Pedidos do site não são impressos (escolha do dono).
 - O navegador imprime pela impressora padrão. Para não aparecer a janela de impressão: atalho do Chrome/Edge com `--kiosk-printing` (passo a passo na própria tela e em `docs/PENDENCIAS.md`).
 
+### Fechamento de conta (etapa 5, Issue #65)
+
+- Na comanda da mesa (`/admin/salao/mesa/[id]`), painel **Fechar conta** (`components/salao/close-tab.tsx`): uma ou várias formas de pagamento (Pix, dinheiro, crédito, débito), **dividir por N pessoas** (centavos que sobram vão nas primeiras partes), troco do dinheiro ("Cliente entregou") e conferência ao vivo de quanto falta. O botão só libera quando os pagamentos fecham o total exato e nada está na cozinha. Regras puras em `lib/salao/payment.ts`; o banco confere tudo de novo em `salao_close_tab` (pagamentos = consumo, sem pedido em preparo) e registra quem fechou. A mesa fica livre na hora.
+- Pedido servido mas não marcado "pronto" pela cozinha: "Já foi servido: marcar pronto" (com a sessão de quem está no caixa). Pedido lançado por engano: "Cancelar pedido" tira da conta.
+- **Imprimir conta**: papel de conferência para o cliente (itens somados, total, "sem taxa de serviço", "não é documento fiscal"); depois de fechar, **Imprimir recibo** com as formas de pagamento e o troco (`renderBillHtml` em `lib/salao/ticket.ts`).
+- **Cancelar comanda**: sem consumo, qualquer pessoa do caixa; com consumo, só gerente ou administrador e com motivo (o banco cancela todos os pedidos da mesa).
+- **Histórico** (`/admin/salao/contas`): contas pagas e canceladas por dia, resumo por forma de pagamento e troco dado; cada conta abre o recibo (`/admin/salao/contas/[id]`).
+- **Relatórios e Início** (migration `20261217000100_salao_relatorios.sql`): no salão a **venda é a conta da mesa** e só conta depois de paga (data = pagamento). Veja `docs/RELATORIOS.md`.
+
 ## WhatsApp
 
 - Número central: tabela `business_settings.whatsapp_number` (editável em **/admin/configuracoes**). Padrão de instalação em `config/business.ts` e na variável `NEXT_PUBLIC_WHATSAPP_NUMBER`: `5583999216691`.

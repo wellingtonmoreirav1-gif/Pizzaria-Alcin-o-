@@ -38,9 +38,14 @@ export default async function SalonPage() {
           </span>
         }
         actions={
-          <ButtonLink href="/garcom" variant="outline" size="sm">
-            Lançar pedido (tela do garçom)
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href="/admin/salao/contas" variant="outline" size="sm">
+              Contas fechadas
+            </ButtonLink>
+            <ButtonLink href="/garcom" variant="outline" size="sm">
+              Lançar pedido (tela do garçom)
+            </ButtonLink>
+          </div>
         }
       />
       <AutoPrinter rounds={rounds} settings={settings} />

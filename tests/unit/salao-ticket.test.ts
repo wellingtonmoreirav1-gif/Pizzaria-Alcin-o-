@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderTicketHtml, type TicketRound } from '@/lib/salao/ticket';
+import { billItems, renderBillHtml, renderTicketHtml, type TicketRound } from '@/lib/salao/ticket';
 
 const round: TicketRound = {
   code: 'ALC-ABC123',
@@ -41,5 +41,51 @@ describe('papel do pedido (impressora térmica)', () => {
     expect(html).not.toContain('<script>');
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('Garçom:');
+  });
+});
+
+describe('conta da mesa (conferência e recibo)', () => {
+  const bill = {
+    tableLabel: 'Mesa 3',
+    openedAt: '2026-12-16T22:00:00Z',
+    at: '2026-12-16T23:30:00Z',
+    items: [{ quantity: 2, name: 'Coca-Cola', variantName: 'Lata', details: [], lineTotal: 1200 }],
+    total: 1200,
+  };
+
+  it('conferência: itens com valor, total, sem taxa de serviço e aviso de não fiscal', () => {
+    const html = renderBillHtml(bill, { paperMm: 80, businessName: 'Alcinão' });
+    expect(html).toContain('CONFERÊNCIA DA CONTA');
+    expect(html).toContain('2x Coca-Cola (Lata)');
+    expect(html).toContain('R$ 12,00');
+    expect(html).toContain('Sem taxa de serviço');
+    expect(html).toContain('Não é documento fiscal');
+    expect(html).not.toContain('TROCO');
+  });
+
+  it('recibo: formas de pagamento e troco', () => {
+    const html = renderBillHtml(
+      { ...bill, payments: [{ label: 'Dinheiro', amount: 1200, received: 2000 }], change: 800 },
+      { paperMm: 58, businessName: 'Alcinão' },
+    );
+    expect(html).toContain('CONTA PAGA');
+    expect(html).toContain('Dinheiro');
+    expect(html).toContain('TROCO');
+    expect(html).toContain('R$ 8,00');
+    expect(html).toContain('size: 58mm auto');
+  });
+});
+
+describe('itens da conta', () => {
+  it('soma itens iguais de pedidos diferentes e ignora pedido cancelado', () => {
+    const coke = { quantity: 1, name: 'Coca-Cola', variantName: 'Lata', details: [], lineTotal: 600 };
+    const pizza = { quantity: 1, name: 'Pizza', variantName: 'G', details: ['Borda: Catupiry'], lineTotal: 5000 };
+    const items = billItems([
+      { status: 'completed', items: [coke, pizza] },
+      { status: 'ready', items: [{ ...coke, quantity: 2, lineTotal: 1200 }] },
+      { status: 'cancelled', items: [coke] },
+      { status: 'completed', items: [{ ...pizza, details: [] }] },
+    ]);
+    expect(items).toEqual([{ ...coke, quantity: 3, lineTotal: 1800 }, pizza, { ...pizza, details: [] }]);
   });
 });
