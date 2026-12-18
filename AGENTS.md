@@ -76,6 +76,6 @@ Sentry, Datadog, New Relic e OpenTelemetry já estão integrados e ligam só por
 ## 6. Documentação do projeto
 
 - `README.md` — visão geral, publicação e uso.
-- `docs/ARQUITETURA.md`, `docs/PERMISSOES.md`, `docs/REGRAS-DE-PRECO.md`, `docs/LGPD.md`, `docs/TESTES.md`, `docs/CUSTOS.md`, `docs/OBSERVABILIDADE.md`, `docs/QUALIDADE.md`, `docs/PENDENCIAS.md`.
+- `docs/ARQUITETURA.md`, `docs/PERMISSOES.md`, `docs/REGRAS-DE-PRECO.md`, `docs/LGPD.md`, `docs/TESTES.md`, `docs/CUSTOS.md`, `docs/OBSERVABILIDADE.md`, `docs/QUALIDADE.md`, `docs/PENDENCIAS.md`, `docs/SALAO.md` (manual do salão).
 
 Mantenha a documentação atualizada no mesmo PR da mudança.

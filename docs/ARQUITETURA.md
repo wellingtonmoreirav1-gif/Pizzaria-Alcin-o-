@@ -110,6 +110,8 @@ Regras:
 
 ### Fechamento de conta (etapa 5, Issue #65)
 
+Manual de uso para a equipe: `docs/SALAO.md`.
+
 - Na comanda da mesa (`/admin/salao/mesa/[id]`), painel **Fechar conta** (`components/salao/close-tab.tsx`): uma ou várias formas de pagamento (Pix, dinheiro, crédito, débito), **dividir por N pessoas** (centavos que sobram vão nas primeiras partes), troco do dinheiro ("Cliente entregou") e conferência ao vivo de quanto falta. O botão só libera quando os pagamentos fecham o total exato e nada está na cozinha. Regras puras em `lib/salao/payment.ts`; o banco confere tudo de novo em `salao_close_tab` (pagamentos = consumo, sem pedido em preparo) e registra quem fechou. A mesa fica livre na hora.
 - Pedido servido mas não marcado "pronto" pela cozinha: "Já foi servido: marcar pronto" (com a sessão de quem está no caixa). Pedido lançado por engano: "Cancelar pedido" tira da conta.
 - **Imprimir conta**: papel de conferência para o cliente (itens somados, total, "sem taxa de serviço", "não é documento fiscal"); depois de fechar, **Imprimir recibo** com as formas de pagamento e o troco (`renderBillHtml` em `lib/salao/ticket.ts`).
