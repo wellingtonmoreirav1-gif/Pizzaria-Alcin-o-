@@ -26,6 +26,12 @@ As telas se atualizam sozinhas. Se a internet oscilar, aparece “Conferindo a c
 
 ## Garçom (celular) — **/garcom**
 
+**Ícone na tela inicial (uma vez por celular):** abra **/garcom** já logado e:
+- **Android (Chrome):** menu **⋮** → **Adicionar à tela inicial** (ou **Instalar app**) → **Adicionar**.
+- **iPhone (Safari):** botão **Compartilhar** (quadrado com seta) → **Adicionar à Tela de Início** → **Adicionar**.
+
+O ícone se chama **Garçom** e abre direto nas mesas, em tela cheia. Na cozinha é igual, a partir de **/cozinha** (ícone **Cozinha**).
+
 1. Entre com o seu e-mail e senha. Você cai direto nas mesas.
 2. Toque na mesa. Mesa livre abre na hora; numa mesa já aberta por outro garçom, o seu pedido entra na mesma conta.
 3. **Adicionar itens** → escolha no cardápio (tamanhos, sabores e bordas iguais aos do site) → **Conferir** → observação para a cozinha, se tiver → **Enviar para a cozinha**.

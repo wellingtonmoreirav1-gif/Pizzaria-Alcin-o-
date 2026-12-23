@@ -7,7 +7,17 @@ import { LiveRefresh } from '@/components/salao/live-refresh';
 import { Skeleton } from '@/components/ui/feedback';
 import { signOutAction } from './actions';
 
-export const metadata = { title: 'Mesas', robots: { index: false, follow: false } };
+/**
+ * Manifesto próprio: o ícone salvo na tela inicial do celular abre direto nesta tela
+ * (o do site abre o cardápio). Fica em /apps/ porque /garcom* exige login e o
+ * navegador busca o manifesto sem a sessão.
+ */
+export const metadata = {
+  title: 'Mesas',
+  robots: { index: false, follow: false },
+  manifest: '/apps/garcom.webmanifest',
+  appleWebApp: { capable: true, title: 'Garçom', statusBarStyle: 'black-translucent' as const },
+};
 
 /** Área do garçom no celular: tema escuro do site, barra curta no topo e tudo ao alcance do polegar. */
 export default function WaiterLayout({ children }: LayoutProps<'/garcom'>) {

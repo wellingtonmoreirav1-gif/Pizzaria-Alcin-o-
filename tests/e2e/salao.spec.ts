@@ -321,3 +321,22 @@ test('caixa fecha a conta dividida com troco, a mesa fica livre e a conta vai pa
     await waiterCtx.close();
   }
 });
+
+test('ícone na tela inicial: garçom e cozinha abrem direto na tela deles; o site abre o cardápio', async ({ page, request }) => {
+  for (const [email, path, name] of [
+    [USERS.waiter, '/garcom', 'Garçom Alcinão'],
+    [USERS.kitchen, '/cozinha', 'Cozinha Alcinão'],
+  ] as const) {
+    await page.context().clearCookies();
+    await login(page, email, path);
+    await page.goto(path);
+    const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+    expect(href).toBe(`/apps${path}.webmanifest`);
+    // O navegador busca o manifesto sem a sessão: precisa abrir mesmo sem login.
+    const res = await request.get(href as string, { maxRedirects: 0 });
+    expect(res.status()).toBe(200);
+    expect(await res.json()).toMatchObject({ id: path, start_url: path, name, display: 'standalone' });
+  }
+  await page.goto('/');
+  expect(await page.locator('link[rel="manifest"]').getAttribute('href')).toBe('/manifest.webmanifest');
+});
